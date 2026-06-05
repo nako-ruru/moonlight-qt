@@ -51,7 +51,9 @@ public:
         SetBitrate30000,
         SetBitrate50000,
         SetBitrate100000,
-        MenuActionMax
+        MenuActionMax,
+        SetLandscape,
+        SetPortrait,
     };
 
     enum class MenuItemType {

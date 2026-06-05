@@ -125,6 +125,16 @@ void OverlayMenuPanel::buildMenuLevels()
                          MenuAction::MenuActionMax, 1, true, false, false});
     top.items.push_back({tr("Bitrate"),       QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 2, true, false, true});   // separator
+    top.items.push_back({
+                                tr("Orientation"),
+                                QString(),
+                                MenuItemType::SubMenu,
+                                MenuAction::MenuActionMax,
+                                3,              // 👉 新 level
+                                true,
+                                false,
+                                false
+                        });
     top.items.push_back({tr("Toggle Fullscreen"), QString(), MenuItemType::Action,
                          MenuAction::ToggleFullScreen, 0, true, false, false});
     top.items.push_back({tr("Microphone"),    QString(),  MenuItemType::Toggle,
@@ -174,6 +184,31 @@ void OverlayMenuPanel::buildMenuLevels()
     bitrate.items.push_back({tr("100 Mbps"),  QString(), MenuItemType::Action,
                              MenuAction::SetBitrate100000, 0, true, false, false});
     m_MenuLevels.push_back(bitrate);
+
+// === Level 3: Orientation ===
+    MenuLevel orientation;
+    orientation.title = tr("Orientation");
+    orientation.items.push_back({
+                                        tr("Landscape"),
+                                        QString(),
+                                        MenuItemType::Action,
+                                        MenuAction::SetLandscape,
+                                        0,
+                                        true,
+                                        false,
+                                        false
+                                });
+    orientation.items.push_back({
+                                        tr("Portrait"),
+                                        QString(),
+                                        MenuItemType::Action,
+                                        MenuAction::SetPortrait,
+                                        0,
+                                        true,
+                                        false,
+                                        false
+                                });
+    m_MenuLevels.push_back(orientation);
 }
 
 // ---------------------------------------------------------------------------
