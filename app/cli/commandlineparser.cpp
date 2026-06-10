@@ -374,6 +374,7 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
     parser.addChoiceOption("capture-system-keys", "capture system key combos", m_CaptureSysKeysModeMap.keys());
     parser.addChoiceOption("video-codec", "video codec", m_VideoCodecMap.keys());
     parser.addChoiceOption("video-decoder", "video decoder", m_VideoDecoderMap.keys());
+    parser.addToggleOption("show-orientation-menu-items", "show orientation menu items");
 
     if (!parser.parse(args)) {
         parser.showError(parser.errorText());
@@ -520,6 +521,9 @@ void StreamCommandLineParser::parse(const QStringList &args, StreamingPreference
     if (parser.isSet("video-decoder")) {
         preferences->videoDecoderSelection = mapValue(m_VideoDecoderMap, parser.getChoiceOptionValue("video-decoder"));
     }
+
+    // Resolve --show-orientation-menu-items and --no-show-orientation-menu-items options
+    preferences->showOrientationMenuItems = parser.getToggleOptionValue("show-orientation-menu-items", preferences->showOrientationMenuItems);
 
     // This method will not return and terminates the process if --version or
     // --help is specified

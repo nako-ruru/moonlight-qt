@@ -2375,7 +2375,7 @@ void Session::exec()
     m_WasCapturedBeforeMenu = false;
 
     // Create Qt-based overlay menu panel (rendered by OS compositor, not D3D11)
-    m_MenuPanel = new OverlayMenuPanel();
+    m_MenuPanel = new OverlayMenuPanel(nullptr, m_Preferences);
     m_Toast = new OverlayToast();
     m_MenuPanel->setActionCallback([this](OverlayMenuPanel::MenuAction action) {
         dispatchQtMenuAction(action);

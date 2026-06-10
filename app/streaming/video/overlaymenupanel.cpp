@@ -6,8 +6,9 @@
 #include <QCursor>
 #include <QFontDatabase>
 #include <memory>
+#include "settings/streamingpreferences.h"
 
-OverlayMenuPanel::OverlayMenuPanel(QWindow* parent)
+OverlayMenuPanel::OverlayMenuPanel(QWindow* parent, StreamingPreferences* m_Preferences)
     : QRasterWindow(parent),
       m_CurrentLevel(0),
       m_HoveredIndex(-1),
@@ -17,7 +18,8 @@ OverlayMenuPanel::OverlayMenuPanel(QWindow* parent)
       m_Closing(false),
       m_TargetX(0),
       m_AnchorMode(AnchorMode::RightEdge),
-      m_CursorX(0), m_CursorY(0)
+      m_CursorX(0), m_CursorY(0),
+      m_Preferences(m_Preferences)
 {
     setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
              | Qt::WindowDoesNotAcceptFocus);
@@ -125,16 +127,19 @@ void OverlayMenuPanel::buildMenuLevels()
                          MenuAction::MenuActionMax, 1, true, false, false});
     top.items.push_back({tr("Bitrate"),       QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 2, true, false, true});   // separator
-    top.items.push_back({
-                                tr("Orientation"),
-                                QString(),
-                                MenuItemType::SubMenu,
-                                MenuAction::MenuActionMax,
-                                3,              // 👉 新 level
-                                true,
-                                false,
-                                false
-                        });
+
+    if (m_Preferences->showOrientationMenuItems) {
+        top.items.push_back({
+                                    tr("Orientation"),
+                                    QString(),
+                                    MenuItemType::SubMenu,
+                                    MenuAction::MenuActionMax,
+                                    3,              // 👉 新 level
+                                    true,
+                                    false,
+                                    false
+                            });
+    }
     top.items.push_back({tr("Toggle Fullscreen"), QString(), MenuItemType::Action,
                          MenuAction::ToggleFullScreen, 0, true, false, false});
     top.items.push_back({tr("Microphone"),    QString(),  MenuItemType::Toggle,
@@ -186,29 +191,31 @@ void OverlayMenuPanel::buildMenuLevels()
     m_MenuLevels.push_back(bitrate);
 
 // === Level 3: Orientation ===
-    MenuLevel orientation;
-    orientation.title = tr("Orientation");
-    orientation.items.push_back({
-                                        tr("Landscape"),
-                                        QString(),
-                                        MenuItemType::Action,
-                                        MenuAction::SetLandscape,
-                                        0,
-                                        true,
-                                        false,
-                                        false
-                                });
-    orientation.items.push_back({
-                                        tr("Portrait"),
-                                        QString(),
-                                        MenuItemType::Action,
-                                        MenuAction::SetPortrait,
-                                        0,
-                                        true,
-                                        false,
-                                        false
-                                });
-    m_MenuLevels.push_back(orientation);
+    if (m_Preferences->showOrientationMenuItems) {
+        MenuLevel orientation;
+        orientation.title = tr("Orientation");
+        orientation.items.push_back({
+                                            tr("Landscape"),
+                                            QString(),
+                                            MenuItemType::Action,
+                                            MenuAction::SetLandscape,
+                                            0,
+                                            true,
+                                            false,
+                                            false
+                                    });
+        orientation.items.push_back({
+                                            tr("Portrait"),
+                                            QString(),
+                                            MenuItemType::Action,
+                                            MenuAction::SetPortrait,
+                                            0,
+                                            true,
+                                            false,
+                                            false
+                                    });
+        m_MenuLevels.push_back(orientation);
+    }
 }
 
 // ---------------------------------------------------------------------------

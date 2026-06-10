@@ -233,6 +233,7 @@ public:
     int customVddScreenMode;
     bool enableMicrophone;
     OverlayMenuPosition overlayMenuPosition;
+    bool showOrientationMenuItems;
 
 signals:
     void displayModeChanged();
