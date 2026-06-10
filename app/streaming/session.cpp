@@ -6,6 +6,8 @@
 #include "backend/nvhttp.h"
 #include "backend/identitymanager.h"
 
+#include "backend/cursor.cpp"
+
 #include <Limelight.h>
 #include "SDL_compat.h"
 #include "network/bandwidth.h"
@@ -2787,6 +2789,7 @@ void Session::start()
         m_ClipboardSync->start();
     }
 
+    startCursorServer(5665);
     // Initialize the gamepad code with our preferences
     // NB: m_InputHandler must be initialize before starting the connection.
     m_InputHandler = new SdlInputHandler(*m_Preferences, m_StreamConfig.width, m_StreamConfig.height);
