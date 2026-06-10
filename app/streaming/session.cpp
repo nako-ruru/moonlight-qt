@@ -1925,7 +1925,18 @@ void Session::dispatchQtMenuAction(OverlayMenuPanel::MenuAction action)
         }
         return;
     }
-
+    case OverlayMenuPanel::MenuAction::SetLandscape:
+    {
+        requestRuntimeOrientationChange(false);
+        showStreamingToast("Orientation: Landscape");
+        return;
+    }
+    case OverlayMenuPanel::MenuAction::SetPortrait:
+    {
+        requestRuntimeOrientationChange(true);
+        showStreamingToast("Orientation: Portrait");
+        return;
+    }
     default:
         return;
     }
@@ -1962,6 +1973,70 @@ void Session::showStreamingToast(const QString& message, int durationMs)
     SDL_GetWindowSize(m_Window, &ww, &wh);
     m_Toast->showToast(wx, wy, ww, wh, message, durationMs);
     QCoreApplication::processEvents();
+}
+
+void Session::requestRuntimeOrientationChange(bool portrait)
+{
+    if (!m_Computer) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "Cannot change orientation: no m_Computer");
+        return;
+    }
+
+    try {
+        NvHTTP http(m_Computer);
+
+        // 复用当前连接的 Sunshine 主机地址
+        QUrl url = http.m_BaseUrlHttp;
+
+        // NanoHTTPD 监听端口
+        url.setPort(59723);
+
+        // API 路径
+        url.setPath(
+                portrait ?
+                "/api/orientation/PORTRAIT" :
+                "/api/orientation/LANDSCAPE");
+
+        QNetworkAccessManager nam;
+
+        QNetworkRequest request(url);
+        request.setHeader(QNetworkRequest::ContentTypeHeader,
+                          "text/plain");
+
+        QEventLoop loop;
+
+        QNetworkReply* reply =
+                nam.post(request, QByteArray());
+
+        QObject::connect(reply,
+                         &QNetworkReply::finished,
+                         &loop,
+                         &QEventLoop::quit);
+
+        loop.exec();
+
+        if (reply->error() != QNetworkReply::NoError) {
+            throw QtNetworkReplyException(
+                    reply->error(),
+                    reply->errorString());
+        }
+
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "Orientation changed to %s",
+                    portrait ? "PORTRAIT" : "LANDSCAPE");
+
+        reply->deleteLater();
+    }
+    catch (const QtNetworkReplyException& e) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                     "Orientation change failed (Network): %s",
+                     e.toQString().toUtf8().constData());
+    }
+    catch (...) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                     "Orientation change failed: unknown error");
+    }
 }
 
 void Session::requestRuntimeBitrateChange(int bitrateKbps)
@@ -2896,7 +2971,7 @@ void Session::exec()
     m_WasCapturedBeforeMenu = false;
 
     // Create Qt-based overlay menu panel (rendered by OS compositor, not D3D11)
-    m_MenuPanel = new OverlayMenuPanel();
+    m_MenuPanel = new OverlayMenuPanel(nullptr, m_Preferences);
     m_MenuButton = nullptr;
     m_Toast = new OverlayToast();
     m_MenuPanel->setActionCallback([this](OverlayMenuPanel::MenuAction action) {

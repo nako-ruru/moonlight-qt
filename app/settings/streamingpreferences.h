@@ -252,6 +252,7 @@ public:
     bool enableMicrophone;
     OverlayMenuPosition overlayMenuPosition;
     bool autoUpdateCheck;
+    bool showOrientationMenuItems;
 
 signals:
     void displayModeChanged();

@@ -10,6 +10,7 @@
 #include <QVariantAnimation>
 #include <functional>
 #include <vector>
+#include "settings/streamingpreferences.h"
 
 /**
  * OverlayMenuPanel - Multi-level Qt overlay menu for streaming sessions.
@@ -53,7 +54,9 @@ public:
         SetBitrate30000,
         SetBitrate50000,
         SetBitrate100000,
-        MenuActionMax
+        MenuActionMax,
+        SetLandscape,
+        SetPortrait,
     };
 
     enum class MenuItemType {
@@ -66,7 +69,7 @@ public:
     using ActionCallback = std::function<void(MenuAction)>;
     using CloseCallback  = std::function<void()>;
 
-    explicit OverlayMenuPanel(QWindow* parent = nullptr);
+    explicit OverlayMenuPanel(QWindow* parent, StreamingPreferences* m_Preferences);
     ~OverlayMenuPanel() override;
 
     void setActionCallback(ActionCallback cb) { m_ActionCallback = cb; }
@@ -177,4 +180,6 @@ private:
     // Menu anchor mode and cursor position (for AtCursor mode)
     AnchorMode m_AnchorMode;
     int m_CursorX, m_CursorY; // SDL pixel coords for AtCursor mode
+
+    StreamingPreferences* m_Preferences;
 };

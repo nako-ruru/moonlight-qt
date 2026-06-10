@@ -191,6 +191,7 @@ private:
     void syncQtOverlayWindowsWithSdlWindowState();
     void dispatchQtMenuAction(OverlayMenuPanel::MenuAction action);
     void requestRuntimeBitrateChange(int bitrateKbps);
+    void requestRuntimeOrientationChange(bool portrait);
     void showStreamingToast(const QString& message, int durationMs = 2000);
 #ifdef Q_OS_WIN32
     void queryDisplayHdrBrightness(float& maxNits, float& minNits, float& maxFullNits);
