@@ -2,16 +2,63 @@
 
 #include <Limelight.h>
 #include "SDL_compat.h"
+#include "streaming/session.h"
 #include "streaming/streamutils.h"
+
+#include <QGuiApplication>
+
+namespace {
+
+bool isSyntheticPointerMouseEvent(Uint32 deviceId)
+{
+    return deviceId == SDL_TOUCH_MOUSEID || deviceId == SDL_PEN_MOUSEID;
+}
+
+}
+
+void SdlInputHandler::notifyMouseLeave()
+{
+    if (m_NeedsManualCaptureOnLeave) {
+        // SDL on Windows doesn't send the mouse button up until the mouse re-enters the window
+        // after leaving it. This breaks some of the Aero snap gestures, so we'll capture it to
+        // allow us to receive the mouse button up events later.
+        //
+        // On macOS and X11, capturing the mouse allows us to receive mouse motion outside the
+        // window (button up already worked without capture).
+        if (m_AbsoluteMouseMode && isCaptureActive()) {
+            // NB: Not using SDL_GetGlobalMouseState() because we want our state not the system's
+            Uint32 mouseState = SDL_GetMouseState(nullptr, nullptr);
+            for (Uint32 button = SDL_BUTTON_LEFT; button <= SDL_BUTTON_X2; button++) {
+                if (mouseState & SDL_BUTTON(button)) {
+                    SDL_CaptureMouse(SDL_TRUE);
+                    break;
+                }
+            }
+        }
+    }
+}
 
 void SdlInputHandler::handleMouseButtonEvent(SDL_MouseButtonEvent* event)
 {
     int button;
 
-    if (event->which == SDL_TOUCH_MOUSEID) {
-        // Ignore synthetic mouse events
+    if (isSyntheticPointerMouseEvent(event->which)) {
+        // Ignore mouse events synthesized from touch or native pen input.
         return;
     }
+#ifdef HAVE_MACOS_NATIVE_TOUCHPAD
+    else if (shouldSuppressMacTouchpadMouseButtonEvent(event)) {
+        // macOS reports a trackpad click as a regular mouse button event even
+        // when the same gesture is already being sent as native contacts.
+        return;
+    }
+#endif
+#ifdef HAVE_WINDOWS_RAW_TOUCHPAD
+    else if (shouldSuppressWindowsTouchpadMouseButtonEvent(event)) {
+        // The click state is carried by the native touchpad frame.
+        return;
+    }
+#endif
     else if (!isCaptureActive()) {
         if (event->button == SDL_BUTTON_LEFT && event->state == SDL_RELEASED &&
                 isMouseInVideoRegion(event->x, event->y)) {
@@ -74,10 +121,17 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
         // Not capturing
         return;
     }
-    else if (event->which == SDL_TOUCH_MOUSEID) {
-        // Ignore synthetic mouse events
+    else if (isSyntheticPointerMouseEvent(event->which)) {
+        // Ignore mouse events synthesized from touch or native pen input.
         return;
     }
+#ifdef HAVE_WINDOWS_RAW_TOUCHPAD
+    else if (shouldSuppressWindowsTouchpadMouseEvent(event->which)) {
+        // The same Windows Precision Touchpad input is being sent through the
+        // native touchpad protocol. Drop the system-promoted pointer motion.
+        return;
+    }
+#endif
 
     // Batch all pending mouse motion events to save CPU time
     Sint32 x = event->x, y = event->y, xrel = event->xrel, yrel = event->yrel;
@@ -85,13 +139,19 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
     while (SDL_PeepEvents(&nextEvent, 1, SDL_GETEVENT, SDL_MOUSEMOTION, SDL_MOUSEMOTION) > 0) {
         event = &nextEvent.motion;
 
-        // Ignore synthetic mouse events
-        if (event->which != SDL_TOUCH_MOUSEID) {
-            x = event->x;
-            y = event->y;
-            xrel += event->xrel;
-            yrel += event->yrel;
+        if (isSyntheticPointerMouseEvent(event->which)) {
+            continue;
         }
+#ifdef HAVE_WINDOWS_RAW_TOUCHPAD
+        if (shouldSuppressWindowsTouchpadMouseEvent(event->which)) {
+            continue;
+        }
+#endif
+
+        x = event->x;
+        y = event->y;
+        xrel += event->xrel;
+        yrel += event->yrel;
     }
 
     // We should not reference the original event anymore
@@ -99,7 +159,7 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
 
     if (m_AbsoluteMouseMode) {
         int windowWidth, windowHeight;
-        SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+        getWindowCoordinateSize(&windowWidth, &windowHeight);
 
         SDL_Rect src, dst;
         bool mouseInVideoRegion;
@@ -128,8 +188,10 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
         Uint32 buttonState = SDL_GetMouseState(nullptr, nullptr);
         if (buttonState == 0) {
             if (m_PendingMouseButtonsAllUpOnVideoRegionLeave) {
-                // Stop capturing the mouse now
-                SDL_CaptureMouse(SDL_FALSE);
+                if (m_NeedsManualCaptureOnLeave) {
+                    // Stop capturing the mouse now
+                    SDL_CaptureMouse(SDL_FALSE);
+                }
                 m_PendingMouseButtonsAllUpOnVideoRegionLeave = false;
             }
         }
@@ -139,7 +201,9 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
 
         // Adjust the cursor visibility if applicable
         if (mouseInVideoRegion ^ m_MouseWasInVideoRegion) {
-            SDL_ShowCursor((mouseInVideoRegion && m_MouseCursorCapturedVisibilityState == SDL_DISABLE) ? SDL_DISABLE : SDL_ENABLE);
+            SDL_ShowCursor((mouseInVideoRegion &&
+                            getCapturedCursorVisibilityState() == SDL_DISABLE) ?
+                               SDL_DISABLE : SDL_ENABLE);
             if (!mouseInVideoRegion && buttonState != 0) {
                 // If we still have a button pressed on leave, wait for that to come up
                 // before we stop sending mouse position events.
@@ -160,10 +224,30 @@ void SdlInputHandler::handleMouseWheelEvent(SDL_MouseWheelEvent* event)
         // Not capturing
         return;
     }
-    else if (event->which == SDL_TOUCH_MOUSEID) {
-        // Ignore synthetic mouse events
+    else if (isSyntheticPointerMouseEvent(event->which)) {
+        // Ignore mouse events synthesized from touch or native pen input.
         return;
     }
+    else if (m_NativeTouchpadEnabled &&
+             (m_NativeTouchpadTransport == NTT_FRAME ||
+              m_NativeTouchpadTransport == NTT_INDIVIDUAL) &&
+             (m_ActiveTouchpadContacts.size() >= 2 ||
+              (m_LastTouchpadScrollTimestamp != 0 &&
+               event->timestamp - m_LastTouchpadScrollTimestamp <=
+                   TOUCHPAD_SCROLL_SUPPRESSION_TIMEOUT_MS))) {
+        // SDL may still report a native two-finger trackpad gesture as a mouse
+        // wheel event even when the contacts are being sent via the native
+        // touchpad protocol. Keep extending a short suppression window for
+        // momentum events that arrive after the fingers have been released.
+        m_LastTouchpadScrollTimestamp = event->timestamp;
+        return;
+    }
+#ifdef HAVE_WINDOWS_RAW_TOUCHPAD
+    else if (shouldSuppressWindowsTouchpadMouseEvent(event->which)) {
+        // Native touchpad frames replace Windows' promoted scroll gestures.
+        return;
+    }
+#endif
 
     if (m_AbsoluteMouseMode) {
         int mouseX, mouseY;
@@ -240,7 +324,7 @@ bool SdlInputHandler::isMouseInVideoRegion(int mouseX, int mouseY, int windowWid
     SDL_Rect src, dst;
 
     if (windowWidth < 0 || windowHeight < 0) {
-        SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+        getWindowCoordinateSize(&windowWidth, &windowHeight);
     }
 
     src.x = src.y = 0;
@@ -270,9 +354,19 @@ void SdlInputHandler::updatePointerRegionLock()
     // have full control over it and we don't touch it anymore.
     if (!m_PointerRegionLockToggledByUser) {
         // Lock the pointer in true full-screen mode or in any fullscreen mode when only a single monitor is present
-        Uint32 fullscreenFlags = SDL_GetWindowFlags(m_Window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
-        m_PointerRegionLockActive = (fullscreenFlags == SDL_WINDOW_FULLSCREEN) ||
-                                    (fullscreenFlags != 0 && SDL_GetNumVideoDisplays() == 1);
+        if (Session* session = Session::get();
+            session != nullptr && session->usesQtWaylandStreamWindow()) {
+            // Native Wayland has only compositor-managed fullscreen. Preserve
+            // the established borderless policy: confine on a single-display
+            // desktop, but let the pointer cross outputs on multi-display
+            // desktops.
+            m_PointerRegionLockActive =
+                session->isStreamingWindowFullscreen() && QGuiApplication::screens().size() == 1;
+        } else {
+            Uint32 fullscreenFlags = SDL_GetWindowFlags(m_Window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+            m_PointerRegionLockActive = (fullscreenFlags == SDL_WINDOW_FULLSCREEN) ||
+                                        (fullscreenFlags != 0 && SDL_GetNumVideoDisplays() == 1);
+        }
     }
 
     // If region lock is enabled, grab the cursor so it can't accidentally leave our window.
@@ -285,7 +379,7 @@ void SdlInputHandler::updatePointerRegionLock()
         src.h = m_StreamHeight;
 
         dst.x = dst.y = 0;
-        SDL_GetWindowSize(m_Window, &dst.w, &dst.h);
+        getWindowCoordinateSize(&dst.w, &dst.h);
 
         // Use the stream and window sizes to determine the video region
         StreamUtils::scaleSourceToDestinationSurface(&src, &dst);

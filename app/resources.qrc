@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>res/backgrounds/pipw_review_index.json</file>
         <file>res/ic_videogame_asset_white_48px.svg</file>
         <file>res/desktop_windows-48px.svg</file>
         <file>res/ic_add_to_queue_white_48px.svg</file>
@@ -24,6 +25,37 @@
         <file>res/moonlight-dance.gif</file>
         <file>res/gura.png</file>
         <file>res/qq-2.svg</file>
+        <file>res/fluent/cat-basic.svg</file>
+        <file>res/fluent/cat-audio.svg</file>
+        <file>res/fluent/cat-host.svg</file>
+        <file>res/fluent/cat-ui.svg</file>
+        <file>res/fluent/cat-input.svg</file>
+        <file>res/fluent/cat-gamepad.svg</file>
+        <file>res/fluent/cat-display.svg</file>
+        <file>res/fluent/cat-advanced.svg</file>
+        <file>res/fluent/cat-about.svg</file>
+        <file>res/fluent/cat-ecosystem.svg</file>
+        <file>res/fluent/cat-peripherals.svg</file>
+        <file>res/fluent/download.svg</file>
+        <file>res/fluent/tb-back.svg</file>
+        <file>res/fluent/tb-add-pc.svg</file>
+        <file>res/fluent/tb-update.svg</file>
+        <file>res/fluent/tb-help.svg</file>
+        <file>res/fluent/tb-gamepad.svg</file>
+        <file>res/fluent/tb-network.svg</file>
+        <file>res/fluent/tb-display.svg</file>
+        <file>res/fluent/tb-settings.svg</file>
+        <file>res/fluent/tb-search.svg</file>
+        <file>res/fluent/menu-position.svg</file>
+        <file>res/fluent/menu-bitrate.svg</file>
+        <file>res/fluent/menu-files.svg</file>
+        <file>res/fluent/menu-microphone.svg</file>
+        <file>res/fluent/menu-close.svg</file>
+        <file>res/fluent/menu-next.svg</file>
+        <file>res/fonts/Manrope-Regular.ttf</file>
+        <file>res/fonts/Manrope-SemiBold.ttf</file>
+        <file>res/fonts/Manrope-ExtraBold.ttf</file>
+        <file>res/fonts/DMMono-Regular.ttf</file>
         <file>languages/qml_de.ts</file>
         <file>languages/qml_de.qm</file>
         <file>languages/qml_fr.ts</file>
@@ -100,5 +132,6 @@
         <file alias="d3d11_y410_pixel.fxc">shaders/d3d11_y410_pixel.fxc</file>
         <file alias="vt_renderer.metal">shaders/vt_renderer.metal</file>
         <file alias="install-portable-update.ps1">deploy/windows/install-portable-update.ps1</file>
+        <file alias="install-dmg-update.sh">deploy/macos/install-dmg-update.sh</file>
     </qresource>
 </RCC>

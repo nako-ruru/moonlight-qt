@@ -7,6 +7,27 @@
 
 #include <QtMath>
 
+bool SdlInputHandler::isPenTouchDevice(SDL_TouchID touchId)
+{
+    if (touchId == SDL_PEN_TOUCHID) {
+        return true;
+    }
+
+#if SDL_VERSION_ATLEAST(2, 0, 22)
+    const int numTouchDevices = SDL_GetNumTouchDevices();
+    for (int i = 0; i < numTouchDevices; i++) {
+        if (touchId == SDL_GetTouchDevice(i)) {
+            const char* touchName = SDL_GetTouchName(i);
+            return touchName &&
+                    (SDL_strcmp(touchName, "pen") == 0 ||
+                     SDL_strcmp(touchName, "pen_input") == 0);
+        }
+    }
+#endif
+
+    return false;
+}
+
 // How long the fingers must be stationary to start a right click
 #define LONG_PRESS_ACTIVATION_DELAY 650
 
@@ -64,7 +85,7 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
     SDL_Rect src, dst;
     int windowWidth, windowHeight;
 
-    SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+    getWindowCoordinateSize(&windowWidth, &windowHeight);
 
     src.x = src.y = 0;
     src.w = m_StreamWidth;
@@ -111,27 +132,11 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
 
     // Try to send it as a native pen/touch event, otherwise fall back to our touch emulation
     if (LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS) {
-#if SDL_VERSION_ATLEAST(2, 0, 22)
-        bool isPen = false;
-
-        int numTouchDevices = SDL_GetNumTouchDevices();
-        for (int i = 0; i < numTouchDevices; i++) {
-            if (event->touchId == SDL_GetTouchDevice(i)) {
-                const char* touchName = SDL_GetTouchName(i);
-
-                // SDL will report "pen" as the name of pen input devices on Windows.
-                // https://github.com/libsdl-org/SDL/pull/5926
-                isPen = touchName && SDL_strcmp(touchName, "pen") == 0;
-                break;
-            }
-        }
-
-        if (isPen) {
+        if (isPenTouchDevice(event->touchId)) {
             LiSendPenEvent(eventType, LI_TOOL_TYPE_PEN, 0, vidrelx / dst.w, vidrely / dst.h, event->pressure,
                            0.0f, 0.0f, LI_ROT_UNKNOWN, LI_TILT_UNKNOWN);
         }
         else
-#endif
         {
             LiSendTouchEvent(eventType, pointerId, vidrelx / dst.w, vidrely / dst.h, event->pressure,
                              0.0f, 0.0f, LI_ROT_UNKNOWN);
@@ -169,7 +174,7 @@ void SdlInputHandler::emulateAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
     SDL_Rect src, dst;
     int windowWidth, windowHeight;
 
-    SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
+    getWindowCoordinateSize(&windowWidth, &windowHeight);
 
     src.x = src.y = 0;
     src.w = m_StreamWidth;
@@ -182,7 +187,8 @@ void SdlInputHandler::emulateAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
     // Use the stream and window sizes to determine the video region
     StreamUtils::scaleSourceToDestinationSurface(&src, &dst);
 
-    if (qSqrt(qPow(event->x - m_LastTouchDownEvent.x, 2) + qPow(event->y - m_LastTouchDownEvent.y, 2)) > LONG_PRESS_ACTIVATION_DELTA) {
+    if (qSqrt(qPow(event->x - m_LastTouchDownEvent.x, 2) +
+              qPow(event->y - m_LastTouchDownEvent.y, 2)) > LONG_PRESS_ACTIVATION_DELTA) {
         // Moved too far since touch down. Cancel the long press timer.
         SDL_RemoveTimer(m_LongPressTimer);
         m_LongPressTimer = 0;
@@ -190,8 +196,9 @@ void SdlInputHandler::emulateAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
 
     // Don't reposition for finger down events within the deadzone. This makes double-clicking easier.
     if (event->type != SDL_FINGERDOWN ||
-            event->timestamp - m_LastTouchUpEvent.timestamp > DOUBLE_TAP_DEAD_ZONE_DELAY ||
-            qSqrt(qPow(event->x - m_LastTouchUpEvent.x, 2) + qPow(event->y - m_LastTouchUpEvent.y, 2)) > DOUBLE_TAP_DEAD_ZONE_DELTA) {
+        event->timestamp - m_LastTouchUpEvent.timestamp > DOUBLE_TAP_DEAD_ZONE_DELAY ||
+        qSqrt(qPow(event->x - m_LastTouchUpEvent.x, 2) + qPow(event->y - m_LastTouchUpEvent.y, 2)) >
+            DOUBLE_TAP_DEAD_ZONE_DELTA) {
         // Scale window-relative events to be video-relative and clamp to video region
         short x = qMin(qMax((int)(event->x * windowWidth), dst.x), dst.x + dst.w);
         short y = qMin(qMax((int)(event->y * windowHeight), dst.y), dst.y + dst.h);

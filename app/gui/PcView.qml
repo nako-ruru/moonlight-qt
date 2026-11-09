@@ -1,6 +1,7 @@
 import QtQuick 2.9
-import QtQuick.Controls 2.2
+import QtQuick.Controls
 import QtQuick.Layouts 1.3
+import QtQuick.Window 2.2
 import Qt.labs.platform 1.1
 import QtCore
 
@@ -12,14 +13,44 @@ import SystemProperties 1.0
 import SdlGamepadKeyNavigation 1.0
 import ImageUtils 1.0
 
+import "theme"
+import "Brand.js" as Brand
+
 CenteredGridView {
+    // 这一页自带壁纸，main.qml 不用再垫一层
+    readonly property bool usesOwnBackground: true
     property ComputerModel computerModel : createModel()
-    property string currentBgUrl: backgroundImage.currentImageUrl  // 添加根组件属性用于外部访问
+    readonly property string currentBgUrl: backgroundImage.currentImageUrl
+
+    function reloadBackgroundFromPreferences(forceRefresh) {
+        backgroundImage.reloadFromPreferences(forceRefresh === true)
+    }
+
+    function applyLocalBackgroundImage(fileUrl) {
+        var validationError = imageUtils.validateLocalBackgroundImage(fileUrl)
+        if (validationError !== "") {
+            errorDialog.text = validationError
+            errorDialog.open()
+            return false
+        }
+
+        StreamingPreferences.backgroundImageLocalPath = fileUrl
+        StreamingPreferences.save()
+        return true
+    }
+
+    // 壁纸由这一页负责抓取和刷新，但整个窗口都要用，所以每次变化都同步给 ApplicationWindow。
+    // 这样离开这一页之后（连接进度页、退出页、设置页）背景不会突然变成一块纯色。
+    onCurrentBgUrlChanged: {
+        if (Window.window) {
+            Window.window.backgroundImageUrl = currentBgUrl
+        }
+    }
 
     id: pcGrid
     focus: true
     activeFocusOnTab: true
-    topMargin: 80
+    topMargin: 72   // 工具栏 56 + 一格间距
     bottomMargin: 5
     cellWidth: 240; cellHeight: 280;
     objectName: qsTr("Computers")
@@ -41,6 +72,15 @@ CenteredGridView {
         // Highlight the first item if a gamepad is connected
         if (currentIndex === -1 && SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
             currentIndex = 0
+        }
+
+        backgroundImage.reloadFromPreferences(false)
+    }
+
+    Connections {
+        target: StreamingPreferences
+        function onBackgroundConfigurationChanged() {
+            pcGrid.reloadBackgroundFromPreferences(true)
         }
     }
 
@@ -67,7 +107,7 @@ CenteredGridView {
             errorDialog.text = qsTr("Unable to connect to the specified PC.")
 
             if (detectedPortBlocking) {
-                errorDialog.text += "\n\n" + qsTr("This PC's Internet connection is blocking Moonlight. Streaming over the Internet may not work while connected to this network.")
+                errorDialog.text += "\n\n" + Brand.text(qsTr("This PC's Internet connection is blocking Moonlight. Streaming over the Internet may not work while connected to this network."))
             }
             else {
                 errorDialog.helpText = qsTr("Click the Help button for possible solutions.")
@@ -88,81 +128,144 @@ CenteredGridView {
 
     function openAppView(computerIndex, computerName, showHiddenGames)
     {
+        // 造不出来时 createObject 返回 null，push(null) 只会往日志里丢一句
+        // 「nothing to push」就完了 —— 界面上表现为「点了没反应」，非常难查。
+        // status 和 createObject 的返回值都要看：status 只说明文件加载成功了，
+        // 实例化本身还可能失败（属性赋值出错等）。
+        function fail(reason) {
+            console.error("Failed to open AppView.qml: " + reason)
+            errorDialog.text = qsTr("Unable to open the app list for %1.").arg(computerName)
+            errorDialog.helpText = reason
+            errorDialog.open()
+        }
+
         var component = Qt.createComponent("AppView.qml")
+        if (component.status !== Component.Ready) {
+            fail(component.errorString())
+            return
+        }
+
         var properties = {"computerIndex": computerIndex, "objectName": computerName}
         if (showHiddenGames === true) {
             properties.showHiddenGames = true
         }
+
         var appView = component.createObject(stackView, properties)
+        if (!appView) {
+            fail(component.errorString())
+            return
+        }
+
         stackView.push(appView)
     }
 
     function showAddressSelectionForComputer(computerIndex, computerName, openAppAfterSelection)
     {
         var addresses = computerModel.getConnectionAddressesForComputer(computerIndex)
-        if (addresses.length === 0) {
+
+        // 列表里第一项是「自动」这个伪条目，判断有没有可选地址得数真地址。
+        var realAddressCount = 0
+        for (var i = 0; i < addresses.length; i++) {
+            if (!addresses[i].isAuto) {
+                realAddressCount++
+            }
+        }
+
+        if (realAddressCount === 0) {
             errorDialog.text = qsTr("No connection IP addresses are available for %1.").arg(computerName)
             errorDialog.helpText = ""
             errorDialog.open()
             return
         }
 
-        if (addresses.length === 1) {
+        if (realAddressCount === 1) {
             if (openAppAfterSelection === true) {
                 openAppView(computerIndex, computerName, false)
             }
             return
         }
 
-        var formattedAddresses = []
-        for (var i = 0; i < addresses.length; i++) {
-            var address = addresses[i]
-            formattedAddresses.push({
-                "address": address.address,
-                "port": address.port,
-                "displayText": address.display,
-                "type": address.type,
-                "isActive": address.isActive,
-                "isTested": address.isTested
-            })
-        }
-
+        // 预选交给 SelectAddressDialog 自己按 isActive 算
         selectAddressDialog.pcIndex = computerIndex
         selectAddressDialog.pcName = computerName
         selectAddressDialog.openAppAfterSelection = openAppAfterSelection === true
-        selectAddressDialog.addresses = formattedAddresses
+        selectAddressDialog.addresses = addresses
+        selectAddressDialog.promptText = qsTr("Choose the IP address to connect to %1:").arg(computerName)
         selectAddressDialog.open()
     }
 
-    Row {
+    // 搜索状态：Manrope 800 大标题 + DM Mono 说明行 + 斜条纹读条，
+    // 都咬着同一条左基线。
+    Column {
         anchors.centerIn: parent
-        spacing: 5
+        width: Math.min(parent.width - Theme.spaceXl * 2, 560)
+        spacing: Theme.spaceMd
         visible: pcGrid.count === 0
 
-        BusyIndicator {
-            id: searchSpinner
-            visible: StreamingPreferences.enableMdns
-            running: visible
+        Text {
+            width: parent.width
+            text: StreamingPreferences.enableMdns ? qsTr("Searching") : qsTr("No Computers")
+            color: Theme.text
+            font.family: Theme.fontSans
+            font.pointSize: 26
+            font.weight: Font.ExtraBold
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: Theme.trackingTight(26)
+            // 标题和说明都咬着读条的左基线，不居中 —— 和加载页、退出页一致
+            horizontalAlignment: Text.AlignLeft
         }
 
-        Label {
-            height: searchSpinner.height
-            elide: Label.ElideRight
+        // 关掉 mDNS 时读条停在暗态：这里本来就没有在扫描，一台没通电的仪表比
+        // 一条空轨道更说明问题。
+        HardProgress {
+            width: parent.width
+            running: StreamingPreferences.enableMdns
+        }
+
+        Text {
+            width: parent.width
             text: StreamingPreferences.enableMdns ? qsTr("Searching for compatible hosts on your local network...")
                                                   : qsTr("Automatic PC discovery is disabled. Add your PC manually.")
-            font.pointSize: 20
-            verticalAlignment: Text.AlignVCenter
+            color: Theme.textDim
+            font.family: Theme.fontMono
+            font.pointSize: Theme.fontBody
+            horizontalAlignment: Text.AlignLeft
             wrapMode: Text.Wrap
         }
     }
 
     model: computerModel
 
+    // 这一项刻意不跟着换成 Panel 硬卡片：月球头像是这一页的创意主体，
+    // 一旦套上方角卡片和硬投影，月球就从「浮在壁纸上的天体」变成「贴纸」，
+    // 而且卡片自带的 hover 高亮块会和头像抢注意力。样式和交互都按改造前保留。
     delegate: NavigableItemDelegate {
         width: 240; height: 240;
         grid: pcGrid
 
         property alias pcContextMenu : pcContextMenuLoader.item
+
+        // 右键菜单是异步 Loader 造的，刚进视野的条目上 item 还是 null。四个调用点
+        // 以前都直接用，读 null 的成员会抛 TypeError，这一次点击就被静默吃掉 ——
+        // 表现正是「点了没反应，再点一次才出来」。这里记下意图，等造好再开。
+        // 0 = 没有待处理，1 = open()，2 = popup()（跟着鼠标位置）
+        property int pendingMenuRequest: 0
+
+        function openContextMenu(atCursor) {
+            if (!pcContextMenuLoader.item) {
+                pendingMenuRequest = atCursor ? 2 : 1
+                return
+            }
+
+            pendingMenuRequest = 0
+            if (atCursor && pcContextMenuLoader.item.popup) {
+                pcContextMenuLoader.item.popup()
+            }
+            else {
+                // Qt 5.9 没有 popup()；键盘触发时也走这条，菜单落在条目上而不是光标处
+                pcContextMenuLoader.item.open()
+            }
+        }
 
         Rectangle {
             id: pcIcon
@@ -185,14 +288,14 @@ CenteredGridView {
                 }
                 return color;
             }
-            
+
             Image {
                 id: moonMask
                 anchors.fill: parent
                 source: "qrc:/res/moon-mask.png"
                 opacity: 0.7
                 fillMode: Image.PreserveAspectFit
-                
+
                 // 根据PC名称生成旋转角度
                 property real rotationAngle: {
                     var hash = 0;
@@ -201,10 +304,10 @@ CenteredGridView {
                     }
                     return (hash % 180);
                 }
-                
+
                 rotation: rotationAngle
             }
-            
+
             Text {
                 anchors.centerIn: parent
                 text: model.name ? model.name.charAt(0).toUpperCase() : "?"
@@ -241,14 +344,14 @@ CenteredGridView {
             height: 160
             color: "transparent"
             visible: model.statusUnknown
-            
+
             Image {
                 id: spinnerImage
                 anchors.centerIn: parent
                 width: 160
                 height: 160
                 source: "qrc:/res/loading.svg"
-                
+
                 RotationAnimation {
                     target: spinnerImage
                     property: "rotation"
@@ -278,6 +381,19 @@ CenteredGridView {
         Loader {
             id: pcContextMenuLoader
             asynchronous: true
+            onLoaded: {
+                // 造好之前有人点过，把那次点击补上。但要确认这一页还在最前面 ——
+                // 点完立刻返回或进入某台主机的话，菜单会弹在新页面上。
+                if (pcContextMenuLoader.parent.pendingMenuRequest !== 0) {
+                    if (pcGrid.StackView.status === StackView.Active) {
+                        pcContextMenuLoader.parent.openContextMenu(
+                            pcContextMenuLoader.parent.pendingMenuRequest === 2)
+                    }
+                    else {
+                        pcContextMenuLoader.parent.pendingMenuRequest = 0
+                    }
+                }
+            }
             sourceComponent: NavigableMenu {
                 id: pcContextMenu
                 initiator: pcContextMenuLoader.parent
@@ -340,7 +456,7 @@ CenteredGridView {
         onClicked: {
             if (model.online) {
                 if (!model.serverSupported) {
-                    errorDialog.text = qsTr("The version of GeForce Experience on %1 is not supported by this build of Moonlight. You must update Moonlight to stream from %1.").arg(model.name)
+                    errorDialog.text = Brand.text(qsTr("The version of GeForce Experience on %1 is not supported by this build of Moonlight. You must update Moonlight to stream from %1.")).arg(model.name)
                     errorDialog.helpText = ""
                     errorDialog.open()
                 }
@@ -360,19 +476,13 @@ CenteredGridView {
                 }
             } else if (!model.online) {
                 // Using open() here because it may be activated by keyboard
-                pcContextMenu.open()
+                openContextMenu(false)
             }
         }
 
         onPressAndHold: {
             // popup() ensures the menu appears under the mouse cursor
-            if (pcContextMenu.popup) {
-                pcContextMenu.popup()
-            }
-            else {
-                // Qt 5.9 doesn't have popup()
-                pcContextMenu.open()
-            }
+            openContextMenu(true)
         }
 
         MouseArea {
@@ -386,7 +496,7 @@ CenteredGridView {
         Keys.onMenuPressed: {
             // We must use open() here so the menu is positioned on
             // the ItemDelegate and not where the mouse cursor is
-            pcContextMenu.open()
+            openContextMenu(false)
         }
 
         Keys.onDeletePressed: {
@@ -437,22 +547,22 @@ CenteredGridView {
         standardButtons: DialogButtonBox.Ok
 
         onAboutToShow: {
-            testConnectionDialog.text = qsTr("Moonlight is testing your network connection to determine if any required ports are blocked.") + "\n\n" + qsTr("This may take a few seconds…")
+            testConnectionDialog.text = Brand.text(qsTr("Moonlight is testing your network connection to determine if any required ports are blocked.")) + "\n\n" + qsTr("This may take a few seconds…")
             showSpinner = true
         }
 
         function connectionTestComplete(result, blockedPorts)
         {
             if (result === -1) {
-                text = qsTr("The network test could not be performed because none of Moonlight's connection testing servers were reachable from this PC. Check your Internet connection or try again later.")
+                text = Brand.text(qsTr("The network test could not be performed because none of Moonlight's connection testing servers were reachable from this PC. Check your Internet connection or try again later."))
                 imageSrc = "qrc:/res/baseline-warning-24px.svg"
             }
             else if (result === 0) {
-                text = qsTr("This network does not appear to be blocking Moonlight. If you still have trouble connecting, check your PC's firewall settings.") + "\n\n" + qsTr("If you are trying to stream over the Internet, install the Moonlight Internet Hosting Tool on your gaming PC and run the included Internet Streaming Tester to check your gaming PC's Internet connection.")
+                text = Brand.text(qsTr("This network does not appear to be blocking Moonlight. If you still have trouble connecting, check your PC's firewall settings.") + "\n\n" + qsTr("If you are trying to stream over the Internet, install the Moonlight Internet Hosting Tool on your gaming PC and run the included Internet Streaming Tester to check your gaming PC's Internet connection."))
                 imageSrc = "qrc:/res/baseline-check_circle_outline-24px.svg"
             }
             else {
-                text = qsTr("Your PC's current network connection seems to be blocking Moonlight. Streaming over the Internet may not work while connected to this network.") + "\n\n" + qsTr("The following network ports were blocked:") + "\n"
+                text = Brand.text(qsTr("Your PC's current network connection seems to be blocking Moonlight. Streaming over the Internet may not work while connected to this network.")) + "\n\n" + qsTr("The following network ports were blocked:") + "\n"
                 text += blockedPorts
                 imageSrc = "qrc:/res/baseline-error_outline-24px.svg"
             }
@@ -473,6 +583,7 @@ CenteredGridView {
         onOpened: {
             // Force keyboard focus on the textbox so keyboard navigation works
             editText.forceActiveFocus()
+            oskHint.visible = SdlGamepadKeyNavigation.getConnectedGamepads() > 0
         }
 
         onClosed: {
@@ -486,12 +597,16 @@ CenteredGridView {
         }
 
         ColumnLayout {
-            Label {
+            Text {
                 text: renamePcDialog.label
-                font.bold: true
+                color: Theme.text
+                font.family: Theme.fontSans
+                font.pointSize: Theme.fontRowTitle
+                font.weight: Font.DemiBold
+                Layout.fillWidth: true
             }
 
-            TextField {
+            HardTextField {
                 id: editText
                 placeholderText: renamePcDialog.originalName
                 Layout.fillWidth: true
@@ -505,39 +620,33 @@ CenteredGridView {
                     renamePcDialog.accept()
                 }
             }
+
+            Text {
+                id: oskHint
+                visible: false
+                text: qsTr("No keyboard? Press %1 to open the on-screen keyboard.").arg(SdlGamepadKeyNavigation.faceButtonGlyph(2))
+                color: Theme.textFaint
+                font.family: Theme.fontMono
+                font.pointSize: Theme.fontBody
+                Layout.fillWidth: true
+            }
         }
     }
 
-    NavigableDialog {
+    // 屏幕键盘由 main.qml 的 gamepadOsk 单例提供,HardTextField 自动接入
+
+    // 和 AppView 的地址选择框是同一个组件，只有提示语和落地方式不同
+    SelectAddressDialog {
         id: selectAddressDialog
         property int pcIndex: -1
         property string pcName: ""
         property bool openAppAfterSelection: false
-        property var addresses: []
 
-        title: qsTr("Select Connection IP")
-        standardButtons: DialogButtonBox.Ok | DialogButtonBox.Cancel
-        width: Math.max(320, Math.min(560, pcGrid.width - 40))
-
-        onOpened: {
-            var activeIndex = 0
-            for (var i = 0; i < addresses.length; i++) {
-                if (addresses[i].isActive) {
-                    activeIndex = i
-                    break
-                }
-            }
-            addressCombo.currentIndex = activeIndex
-            addressCombo.forceActiveFocus()
-        }
-
-        onAccepted: {
-            if (addressCombo.currentIndex < 0 || addressCombo.currentIndex >= addresses.length) {
-                return
-            }
-
-            var selectedAddress = addresses[addressCombo.currentIndex]
-            if (!computerModel.setActiveAddressForComputer(pcIndex, selectedAddress.address, selectedAddress.port)) {
+        onAddressSelected: function(address) {
+            var ok = address.isAuto
+                    ? computerModel.resetToAutomaticAddressForComputer(pcIndex)
+                    : computerModel.setActiveAddressForComputer(pcIndex, address.address, address.port)
+            if (!ok) {
                 errorDialog.text = qsTr("Unable to switch the connection IP for %1.").arg(pcName)
                 errorDialog.helpText = ""
                 errorDialog.open()
@@ -554,35 +663,6 @@ CenteredGridView {
             openAppAfterSelection = false
             pcIndex = -1
             pcName = ""
-        }
-
-        ColumnLayout {
-            width: parent.width
-            spacing: 8
-
-            Label {
-                text: qsTr("Choose the IP address to connect to %1:").arg(selectAddressDialog.pcName)
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-            }
-
-            AutoResizingComboBox {
-                id: addressCombo
-                model: selectAddressDialog.addresses
-                textRole: "displayText"
-                maximumWidth: parent.width
-                popup.width: width
-                Layout.fillWidth: true
-            }
-
-            Label {
-                visible: addressCombo.currentIndex >= 0 &&
-                         addressCombo.currentIndex < selectAddressDialog.addresses.length
-                text: visible ? qsTr("Address type: %1").arg(selectAddressDialog.addresses[addressCombo.currentIndex].type) : ""
-                color: "#CCCCCC"
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-            }
         }
     }
 
@@ -603,80 +683,208 @@ CenteredGridView {
         fillMode: Image.PreserveAspectCrop
         z: -2
         property string currentImageUrl: ""
-        
+        property string activeRequestKey: ""
+        property bool lastRequestWasBusy: false
+        property bool fetchPending: false
+        property bool networkBackgroundInitialized: false
+
         Settings {
             id: settings
             property string cachedImagePath: ""
+            property string cachedSourceKey: ""
             property real lastRefreshTime: Date.now()
         }
-        
+
         onStatusChanged: {
             if (status === Image.Loading) {
                 loadingIndicator.visible = true
             } else if (status === Image.Ready) {
-                loadingIndicator.visible = false
+                loadingIndicator.visible = fetchPending
             } else if (status === Image.Error) {
                 loadingIndicator.visible = false
-                getBackgroundImage() // 如果缓存图加载失败，尝试加载新图片
+                if (StreamingPreferences.backgroundSource === StreamingPreferences.BGS_LOCAL) {
+                    errorDialog.text = qsTr("The local background could not be loaded. Photography has been restored.")
+                    errorDialog.open()
+                    restorePhotographyFromInvalidLocalImage()
+                }
+                else if (usesNetworkSource()) {
+                    getBackgroundImage()
+                }
             }
         }
 
-        function getBackgroundImage() {
-            loadingIndicator.visible = true
-            
-            var cachePath = imageUtils.fetchAndSaveRandomBackground("https://img-api.pipw.top/")
+        function usesNetworkSource() {
+            return StreamingPreferences.backgroundSource !== StreamingPreferences.BGS_LOCAL &&
+                   StreamingPreferences.backgroundSource !== StreamingPreferences.BGS_NONE
+        }
+
+        function configuredCacheKey() {
+            switch (StreamingPreferences.backgroundSource) {
+            case StreamingPreferences.BGS_PHOTOGRAPHY:
+                return "photography:picsum"
+            case StreamingPreferences.BGS_ANIME:
+                return "anime:pipw-reviewed-v1:pc"
+            case StreamingPreferences.BGS_API:
+                var apiUrl = StreamingPreferences.backgroundImageApi.trim()
+                return apiUrl === "" ? "photography:picsum" :
+                       (imageUtils.isPipwSource(apiUrl) ? "pipw-reviewed-v1:" : "api:") + apiUrl
+            case StreamingPreferences.BGS_LOCAL:
+                return "local:" + StreamingPreferences.backgroundImageLocalPath
+            case StreamingPreferences.BGS_NONE:
+                return "none"
+            default:
+                return "photography:picsum"
+            }
+        }
+
+        function configuredNetworkUrl() {
+            switch (StreamingPreferences.backgroundSource) {
+            case StreamingPreferences.BGS_PHOTOGRAPHY:
+                return "https://picsum.photos/1920/1080?random=" + Date.now()
+            case StreamingPreferences.BGS_API:
+                var apiUrl = StreamingPreferences.backgroundImageApi.trim()
+                return apiUrl === ""
+                       ? "https://picsum.photos/1920/1080?random=" + Date.now()
+                       : apiUrl
+            case StreamingPreferences.BGS_ANIME:
+                return "https://img-api.pipw.top"
+            default:
+                return ""
+            }
+        }
+
+        function cacheFileUrl(cachePath) {
+            return "file:///" + cachePath.replace(/\\/g, "/").replace(/^\/+/, "")
+        }
+
+        function hasCachedBackground(cacheKey, requestUrl) {
+            return settings.cachedImagePath !== "" && settings.cachedSourceKey === cacheKey &&
+                   (imageUtils.isPipwSource(requestUrl)
+                    ? imageUtils.isReviewedBackground(settings.cachedImagePath, requestUrl)
+                    : imageUtils.fileExists(settings.cachedImagePath))
+        }
+
+        function showBackground(imageUrl) {
+            source = imageUrl
+            currentImageUrl = imageUrl
+        }
+
+        function clearBackground() {
+            loadNewImageTimer.stop()
+            fetchPending = false
             loadingIndicator.visible = false
-            
-            if (cachePath) {
-                handleImageResponse(cachePath)
-            } else {
-                handleImageError("fetchAndSaveRandomBackground returned empty")
+            source = ""
+            currentImageUrl = ""
+        }
+
+        function restorePhotographyFromInvalidLocalImage() {
+            clearBackground()
+            // Clearing the local path also restores BGS_PHOTOGRAPHY in StreamingPreferences.
+            StreamingPreferences.backgroundImageLocalPath = ""
+            StreamingPreferences.save()
+        }
+
+        function reloadFromPreferences(forceRefresh) {
+            loadNewImageTimer.stop()
+            imageUtils.cancelBackgroundFetch()
+            fetchPending = false
+
+            if (!StreamingPreferences.backgroundSetupCompleted) {
+                clearBackground()
+                return
+            }
+
+            if (StreamingPreferences.backgroundSource === StreamingPreferences.BGS_NONE) {
+                clearBackground()
+                return
+            }
+
+            if (StreamingPreferences.backgroundSource === StreamingPreferences.BGS_LOCAL) {
+                var localUrl = StreamingPreferences.backgroundImageLocalPath
+                var validationError = imageUtils.validateLocalBackgroundImage(localUrl)
+                if (localUrl !== "" && validationError === "") {
+                    loadingIndicator.visible = false
+                    showBackground(localUrl)
+                    return
+                }
+
+                if (validationError !== "") {
+                    errorDialog.text = validationError + "\n\n" + qsTr("Photography has been restored.")
+                    errorDialog.open()
+                }
+                restorePhotographyFromInvalidLocalImage()
+                return
+            }
+
+            var cacheKey = configuredCacheKey()
+            var firstNetworkLoad = !networkBackgroundInitialized
+            networkBackgroundInitialized = true
+            if (hasCachedBackground(cacheKey, configuredNetworkUrl())) {
+                settings.cachedSourceKey = cacheKey
+                loadingIndicator.visible = false
+                showBackground(cacheFileUrl(settings.cachedImagePath))
+
+                var oneWeek = 60 * 60 * 1000 * 24 * 7
+                if (forceRefresh || firstNetworkLoad || Date.now() - settings.lastRefreshTime > oneWeek) {
+                    loadNewImageTimer.start()
+                }
+                return
+            }
+
+            getBackgroundImage()
+        }
+
+        function getBackgroundImage() {
+            var requestUrl = configuredNetworkUrl()
+            if (requestUrl === "") {
+                reloadFromPreferences(false)
+                return
+            }
+
+            loadingIndicator.visible = true
+            fetchPending = true
+            var requestKey = configuredCacheKey()
+            var displayingActiveCache = hasCachedBackground(requestKey, requestUrl) &&
+                    status !== Image.Error &&
+                    currentImageUrl === cacheFileUrl(settings.cachedImagePath)
+            if (!displayingActiveCache) {
+                source = "qrc:/res/gura.png"
+                currentImageUrl = ""
+            }
+            lastRequestWasBusy = false
+            var requestStarted = imageUtils.fetchAndSaveRandomBackground(requestUrl)
+            if (requestStarted || !lastRequestWasBusy) {
+                activeRequestKey = requestKey
             }
         }
 
         function handleImageResponse(cachePath) {
+            if (activeRequestKey !== configuredCacheKey()) {
+                reloadFromPreferences(true)
+                return
+            }
+
             settings.cachedImagePath = cachePath
-            console.log("handleImageResponse: " + cachePath)
-            var fileUrl = "file:///" + cachePath.replace(/\\/g, "/").replace(/^\/+/, "")
-            source = ""
-            source = fileUrl
-            currentImageUrl = fileUrl
-            pcGrid.currentBgUrl = fileUrl
+            settings.cachedSourceKey = activeRequestKey
+            showBackground(cacheFileUrl(cachePath))
             settings.lastRefreshTime = Date.now()
         }
 
-        function handleImageError(status) {
-            console.error("Background image load failed:", status)
-            if (!source.toString().startsWith("file://")) {
-                source = "qrc:/res/gura.jpg"
+        function handleImageError(errorMessage) {
+            console.error("Background image load failed:", errorMessage)
+            if (activeRequestKey !== configuredCacheKey()) {
+                reloadFromPreferences(true)
+                return
+            }
+
+            var displayingActiveCache = hasCachedBackground(activeRequestKey, configuredNetworkUrl()) &&
+                    source.toString() === cacheFileUrl(settings.cachedImagePath)
+            if (!displayingActiveCache) {
+                source = "qrc:/res/gura.png"
+                currentImageUrl = ""
             }
         }
-        
-        Component.onCompleted: {
-            // 先检查缓存图是否存在
-            if (settings.cachedImagePath && imageUtils.fileExists(settings.cachedImagePath)) {
-                try {
-                    var fileUrl = "file:///" + settings.cachedImagePath.replace(/\\/g, "/").replace(/^\/+/, "");
-                    source = fileUrl;
-                    console.log("loadBackgroundImageFromCache: " + fileUrl);
-                    currentImageUrl = fileUrl;
-                    pcGrid.currentBgUrl = fileUrl;  // 初始化时同步属性
-                    
-                    // 检查是否需要刷新（如果上次刷新时间超过1小时）
-                    var oneHour = 60 * 60 * 1000 * 24 * 7;
-                    if (Date.now() - settings.lastRefreshTime > oneHour) {
-                        loadNewImageTimer.start();
-                    }
-                } catch (e) {
-                    console.log("fail loadBackgroundImageFromCache: " + e);
-                    getBackgroundImage();
-                }
-            } else {
-                // 如果没有缓存，立即获取新图片
-                getBackgroundImage();
-            }
-        }
-        
+
         Timer {
             id: loadNewImageTimer
             interval: 1000 // 延迟1秒加载新图片
@@ -690,31 +898,21 @@ CenteredGridView {
     DropArea {
         anchors.fill: parent
         onEntered: function(drag) {
-            drag.accept(Qt.LinkAction)
-            dragBorder.visible = true
+            if (drag.hasUrls) {
+                drag.accept(Qt.LinkAction)
+                dragBorder.visible = true
+            }
         }
         onExited: dragBorder.visible = false
         onDropped: function(drop) {
             dragBorder.visible = false
-            if (drop.hasUrls) {
-                // 获取拖入的第一个文件路径
-                var filePath = drop.urls[0]
-                // 检查文件格式
-                var ext = filePath.toString().split('.').pop().toLowerCase()
-                if (["jpg", "jpeg", "png", "webp"].indexOf(ext) !== -1) {
-                    // 更新缓存路径和刷新时间
-                    settings.cachedImagePath = filePath.toString().substring(8)
-                    settings.lastRefreshTime = Date.now()
-                    
-                    // 更新背景图
-                    backgroundImage.source = filePath;
-                    currentImageUrl = filePath;
-                    pcGrid.currentBgUrl = filePath;  // 拖放时同步属性
-                } else {
-                    errorDialog.text = qsTr("不支持的图片格式")
-                    errorDialog.open()
-                }
+            if (!drop.hasUrls || drop.urls.length !== 1) {
+                errorDialog.text = qsTr("Drop one local image at a time.")
+                errorDialog.open()
+                return
             }
+
+            pcGrid.applyLocalBackgroundImage(drop.urls[0].toString())
         }
     }
 
@@ -723,20 +921,34 @@ CenteredGridView {
         id: dragBorder
         anchors.fill: parent
         color: "transparent"
-        border.color: "#4CAF50"
+        border.color: Theme.acid
         border.width: 4
         visible: false
         z: 1
     }
 
     // 拖放提示文字
-    Label {
+    Column {
         anchors.centerIn: parent
-        text: qsTr("拖放图片设置背景")
-        font.pointSize: 24
-        color: "white"
+        spacing: Theme.spaceSm
         visible: dragBorder.visible
         z: 1
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Drop To Set Wallpaper")
+            color: Theme.acid
+            font.family: Theme.fontSans
+            font.pointSize: 22
+            font.weight: Font.ExtraBold
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: Theme.tracking(22, 0.08)
+        }
+
+        MicroLabel {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "JPG / PNG / WEBP / BMP"
+        }
     }
 
     // 添加右键菜单功能
@@ -745,7 +957,7 @@ CenteredGridView {
         acceptedButtons: Qt.RightButton
         propagateComposedEvents: true
         z: -1  // 确保这个MouseArea位于PC条目之下
-        
+
         onClicked: function(mouse) {
             if (mouse.button === Qt.RightButton) {
                 if (backgroundImage.currentImageUrl) {
@@ -755,33 +967,33 @@ CenteredGridView {
             }
         }
     }
-    
+
     // 添加上下文菜单
     NavigableMenu {
         id: backgroundContextMenu
         property real lastRefreshTime: 0  // Date.now() is a 13-digit millisecond timestamp
-        
+
         NavigableMenuItem {
             parentMenu: backgroundContextMenu
-            text: qsTr("下载背景图片")
+            text: qsTr("Save wallpaper")
             onTriggered: {
                 console.log("触发下载背景图片")
-                saveFileDialog.open()
+                saveFileDialog.openForBackground()
             }
         }
-        
+
         NavigableMenuItem {
             parentMenu: backgroundContextMenu
-            text: qsTr("刷新背景图片")
+            text: qsTr("Refresh wallpaper")
             onTriggered: {
                 var currentTime = Date.now();
                 if (currentTime - backgroundContextMenu.lastRefreshTime < 10000) {
-                    saveNotification.text = "请稍等片刻再刷新（至少间隔10秒）"
+                    saveNotification.text = qsTr("Please wait at least 10 seconds between refreshes.")
                     saveNotification.open()
                     return;
                 }
                 backgroundContextMenu.lastRefreshTime = currentTime;
-                
+
                 loadingIndicator.visible = true
                 refreshTimer.start()
             }
@@ -794,49 +1006,58 @@ CenteredGridView {
         interval: 200  // 延迟200毫秒
         repeat: false
         onTriggered: {
-            backgroundImage.getBackgroundImage()
+            backgroundImage.reloadFromPreferences(true)
         }
     }
 
     // 文件保存对话框
     FileDialog {
         id: saveFileDialog
-        title: qsTr("选择保存位置")
-        nameFilters: ["图片文件 (*.jpg *.jpeg *.png *.webp)"]
+        title: qsTr("Choose where to save")
+        nameFilters: [qsTr("Image files (*.jpg *.jpeg *.png *.webp)"),
+                      qsTr("Pipw images (*.avif *.gif *.bmp)")]
         fileMode: FileDialog.SaveFile
-        
-        currentFile: {
+        property string exportSource: ""
+
+        function openForBackground() {
+            exportSource = backgroundImage.currentImageUrl
+            if (!imageUtils.prepareBackgroundExport(exportSource)) return
             var timestamp = new Date().getTime()
             // 从URL中提取文件扩展名
             var extension = ".jpg"
-            if (backgroundImage.currentImageUrl) {
-                var urlPath = backgroundImage.currentImageUrl.toString()
-                var extMatch = urlPath.match(/\.(jpg|jpeg|png|webp)($|\?)/i)
+            if (exportSource) {
+                var urlPath = imageUtils.backgroundExportUrl(exportSource)
+                var extMatch = urlPath.match(/\.(jpg|jpeg|png|webp|avif|gif|bmp)($|\?)/i)
                 if (extMatch) {
                     extension = "." + extMatch[1].toLowerCase()
                 }
             }
-            return "file:///setu_" + timestamp + extension
+            var directory = imageUtils.backgroundExportDirectory().toString()
+            if (directory === "") {
+                imageUtils.cancelBackgroundExport()
+                return
+            }
+            folder = directory
+            currentFile = directory + "/vplus-background-" + timestamp + extension
+            open()
         }
-        
+
         onAccepted: {
-            var finalPath = saveFileDialog.fileUrl || saveFileDialog.currentFile || saveFileDialog.file
-    
+            var finalPath = saveFileDialog.file
+
             console.log("原始路径: " + finalPath)
-            
+
             if (finalPath) {
                 var ext = finalPath.toString().split('.').pop().toLowerCase()
-                if (["jpg", "jpeg", "png", "webp"].indexOf(ext) === -1) {
+                if (["jpg", "jpeg", "png", "webp", "avif", "gif", "bmp"].indexOf(ext) === -1) {
                     finalPath = finalPath + ".jpg"  // 添加默认扩展名
                 }
-                imageUtils.saveImageToFile(backgroundImage.currentImageUrl, finalPath)
+                imageUtils.saveImageToFile(exportSource, finalPath)
             } else {
-                var timestamp = new Date().getTime()
-                finalPath = "file:///setu_" + timestamp + ".jpg"
-                console.log("使用默认路径: " + finalPath)
-                imageUtils.saveImageToFile(backgroundImage.currentImageUrl, finalPath)
+                imageUtils.cancelBackgroundExport()
             }
         }
+        onRejected: imageUtils.cancelBackgroundExport()
     }
 
     // moonlight-dance
@@ -855,22 +1076,36 @@ CenteredGridView {
         fillMode: Image.PreserveAspectFit
         visible: false
     }
-    
+
+    // 壁纸遮罩强度由软件设置统一控制，默认值仍是原来的 72%。
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.6)
+        visible: StreamingPreferences.backgroundSource !== StreamingPreferences.BGS_NONE
+        color: Qt.rgba(Theme.ink.r, Theme.ink.g, Theme.ink.b,
+                       StreamingPreferences.backgroundOverlayOpacity / 100.0)
         z: -1
     }
 
     ImageUtils {
         id: imageUtils
+        onBackgroundReady: function(filePath) {
+            backgroundImage.fetchPending = false
+            loadingIndicator.visible = false
+            backgroundImage.handleImageResponse(filePath)
+        }
+        onBackgroundError: function(errorMessage) {
+            backgroundImage.fetchPending = false
+            loadingIndicator.visible = false
+            backgroundImage.handleImageError(errorMessage)
+        }
+        onBackgroundBusy: backgroundImage.lastRequestWasBusy = true
         onSaveCompleted: function(success, message) {
             if (success) {
-                saveNotification.text = "图片已保存到: " + message
+                saveNotification.text = qsTr("Image saved to: %1").arg(message)
                 // 自动关闭通知
                 autoCloseTimer.start()
             } else {
-                saveNotification.text = "保存失败: " + message
+                saveNotification.text = qsTr("Save failed: %1").arg(message)
             }
             saveNotification.open()
         }
@@ -878,9 +1113,9 @@ CenteredGridView {
 
     NavigableMessageDialog {
         id: saveNotification
-        title: qsTr("保存结果")
+        title: qsTr("Save result")
         standardButtons: DialogButtonBox.Ok
-        
+
         // 添加自动关闭计时器
         Timer {
             id: autoCloseTimer

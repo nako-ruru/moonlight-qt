@@ -17,13 +17,17 @@ jobs:
         submodules: recursive
         fetch-depth: 0
 
+    # 跟 build.yml 的 Windows job 保持一致：发布版 aqtinstall 解析不了 Qt 6.12.0 的
+    # 仓库 XML（Failed to locate XML data for Qt version '6.12.0'），必须走 naqt。
     - name: Install Qt
-      uses: jurplel/install-qt-action@v3
+      uses: jdpurcell/install-qt-action@v5
       with:
-        version: '6.8.3'
-        arch: 'win64_msvc2022_64'
+        arch: win64_msvc2022_64
+        host: windows
+        target: desktop
+        version: '6.12.0'
         modules: 'qtmultimedia'
-        cache: true
+        use-naqt: true
 
     - name: Get version
       shell: cmd
@@ -72,9 +76,11 @@ jobs:
       run: |
         git config user.name github-actions
         git config user.email github-actions@github.com
-        $modifiedFiles = $(git status --porcelain)
-        if ($modifiedFiles) {
-          git add .
+        # 只提交翻译产物。之前用 `git add .` 会把 aqtinstall.log 等
+        # 构建过程文件一并扫进来自动提交（重复发生了 60+ 次）。
+        git add -- app/languages/*.qm
+        $stagedFiles = $(git diff --cached --name-only)
+        if ($stagedFiles) {
           $date = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
           git commit -m "chore: 自动构建翻译文件 $date"
           git push

@@ -1,16 +1,25 @@
 #pragma once
 
-#include <QRasterWindow>
+#include "overlayrasterwindow.h"
 #include <QPainter>
 #include <QMouseEvent>
+#include <QWheelEvent>
+#include <QPoint>
 #include <QFont>
+#include <QIcon>
+#include <QHash>
 #include <QSurfaceFormat>
 #include <QElapsedTimer>
+#include <QTimer>
 #include <QPropertyAnimation>
 #include <QVariantAnimation>
 #include <functional>
+#include <optional>
+#include <utility>
 #include <vector>
-#include "settings/streamingpreferences.h"
+
+#include "streaming/input/gamepadglyphs.h"
+#include "overlaywindowpolicy.h"
 
 /**
  * OverlayMenuPanel - Multi-level Qt overlay menu for streaming sessions.
@@ -19,14 +28,18 @@
  * D3D11/SDL/EGL video rendering pipeline.
  *
  * Menu structure:
- *   Level 0 (Top):      Quick Actions >, Bitrate >, Fullscreen, Microphone [toggle], Disconnect
+ *   Level 0 (Top):      Quick Actions >, Menu Position >, Bitrate >, Fullscreen,
+ *                        Microphone [toggle], Disconnect
  *   Level 1 (Actions):  Quit, Performance Stats, Mouse Mode, Cursor, Minimize, ...
- *   Level 2 (Bitrate):  1/2/5/10/20/30/50/100 Mbps
+ *   Level 2 (Bitrate):  piecewise-linear scrubber row + 1/2/5/10/20/30/50/100 Mbps presets
+ *   Level 3 (Position): Top, Right, Left, Floating button, Disabled
+ *   Developer builds may append a function-test panel entry.
  *
  * Sub-level navigation uses a title bar with back button (◂ Title).
- * Win11 dark theme with Segoe MDL2 Assets icons, drop shadow, and slide animations.
+ * Square industrial theme matching Theme.qml, with hard shadows and brand accents.
  */
-class OverlayMenuPanel : public QRasterWindow {
+class OverlayMenuPanel : public OverlayRasterWindow
+{
     Q_OBJECT
 public:
     enum class MenuAction {
@@ -41,22 +54,52 @@ public:
         UngrabInput,
         PasteText,
         TogglePointerRegionLock,
+        ShowHostFiles,
+        SelectRemoteUsbDevice,
+        ReleaseRemoteUsbDevice,
         // Microphone
         ToggleMicrophone,
         // Gamepad mouse emulation
         ToggleGamepadMouse,
-        // Bitrate presets (kbps)
-        SetBitrate1000,
-        SetBitrate2000,
-        SetBitrate5000,
-        SetBitrate10000,
-        SetBitrate20000,
-        SetBitrate30000,
-        SetBitrate50000,
-        SetBitrate100000,
-        MenuActionMax,
-        SetLandscape,
-        SetPortrait,
+        // Set bitrate to the kbps value carried in MenuItem::payload.
+        // Handled inside the panel (slider row + presets); never dispatched.
+        SetBitrate,
+        SetMenuPlacementTop,
+        SetMenuPlacementRight,
+        SetMenuPlacementLeft,
+        SetMenuPlacementButton,
+        SetMenuPlacementDisabled,
+#ifdef MOONLIGHT_ENABLE_FUNCTION_TESTS
+        OpenStylusReplayPanel,
+#endif
+        MenuActionMax
+    };
+
+    enum class FileMappingState {
+        Unknown,
+        Checking,
+        Unavailable,
+        Available,
+        Mounting,
+        Open,
+        Error
+    };
+
+    enum class RemoteUsbState {
+        Unavailable,
+        Discovering,
+        Available,
+        Opening,
+        Open,
+        Stopping,
+        Error
+    };
+
+    struct RemoteUsbDevice {
+        QString id;
+        QString label;
+        QString detail;
+        bool supported = true;
     };
 
     enum class MenuItemType {
@@ -64,28 +107,58 @@ public:
         SubMenu,    // navigate to sub-level
         Toggle,     // dispatch action, toggle visual state, keep menu open
         Back,       // navigate back to top level
+        Slider,     // in-row value scrubber (drag/wheel/gamepad); keeps menu open
     };
 
     using ActionCallback = std::function<void(MenuAction)>;
     using CloseCallback  = std::function<void()>;
+    using RemoteUsbDeviceCallback = std::function<void(const QString&)>;
+    using RemoteUsbReleaseCallback = std::function<void()>;
+    // Fired when a bitrate adjustment settles (debounced while scrubbing,
+    // immediate for preset taps). The value is in kbps.
+    using BitrateChangeCallback = std::function<void(int)>;
 
-    explicit OverlayMenuPanel(QWindow* parent, StreamingPreferences* m_Preferences);
+    explicit OverlayMenuPanel(QWindow* parent = nullptr,
+                              OverlayWindowMode windowMode = OverlayWindowMode::Detached);
     ~OverlayMenuPanel() override;
 
     void setActionCallback(ActionCallback cb) { m_ActionCallback = cb; }
     void setCloseCallback(CloseCallback cb)   { m_CloseCallback = cb; }
+    void setRemoteUsbDeviceCallback(RemoteUsbDeviceCallback cb) {
+        m_RemoteUsbDeviceCallback = std::move(cb);
+    }
+    void setRemoteUsbReleaseCallback(RemoteUsbReleaseCallback cb) {
+        m_RemoteUsbReleaseCallback = std::move(cb);
+    }
+    void setBitrateChangeCallback(BitrateChangeCallback cb) {
+        m_BitrateChangeCallback = std::move(cb);
+    }
 
-    // Position the panel at the right edge of the given parent rect (SDL pixel coords)
-    void showAtRightEdge(int parentX, int parentY, int parentW, int parentH);
+    // Human-readable bitrate label shared with toast/log formatting.
+    static QString formatBitrateKbps(int kbps);
 
-    // Position the panel at the left edge of the given parent rect (SDL pixel coords)
-    void showAtLeftEdge(int parentX, int parentY, int parentW, int parentH);
+    // Position the panel at the right edge of the given Qt logical parent rect.
+    void showAtRightEdge(int parentX, int parentY, int parentW, int parentH,
+                         std::optional<QPoint> pointerGlobalPosition = std::nullopt,
+                         bool closeWhenPointerOutside = true);
 
-    // Position the panel at a specific cursor position (SDL pixel coords)
+    // Position the panel at the left edge of the given Qt logical parent rect.
+    void showAtLeftEdge(int parentX, int parentY, int parentW, int parentH,
+                        std::optional<QPoint> pointerGlobalPosition = std::nullopt,
+                        bool closeWhenPointerOutside = true);
+
+    // Position the panel at the top edge of the given Qt logical parent rect.
+    void showAtTopEdge(int parentX, int parentY, int parentW, int parentH,
+                       std::optional<QPoint> pointerGlobalPosition = std::nullopt,
+                       bool closeWhenPointerOutside = true);
+
+    // Position the panel at a specific point in the parent rect's coordinate space.
     void showAtCursor(int parentX, int parentY, int parentW, int parentH,
-                      int cursorX, int cursorY);
+                      const QPoint& cursorPosition, bool pointerTriggered = true);
 
     void closeMenu();
+    void dismissOnOutsideClick(const QPoint& parentPosition);
+    void dismissOnOutsidePointerMove(const QPoint& parentPosition);
     bool isMenuVisible() const { return m_Visible; }
     bool isClosing() const { return m_Closing; }
     bool needsEventProcessing() const { return m_Visible || m_Closing; }
@@ -93,11 +166,27 @@ public:
     // Update dynamic state before showing the menu
     void updateMicrophoneState(bool enabled);
     void updateBitrateState(int bitrateKbps);
+    void updateMenuPositionState(MenuAction activePlacementAction);
     void updateGamepadMouseState(bool enabled);
-    void setHasGamepads(bool has) {
-        if (m_HasGamepads != has) {
+    void updateFileMappingState(FileMappingState state, const QString& detail);
+    void updateRemoteUsbState(bool available,
+                              RemoteUsbState state,
+                              std::vector<RemoteUsbDevice> devices,
+                              const QString& activeDeviceId,
+                              const QString& detail);
+    // 手柄在位状态、UI 风格、swapFaceButtons 与退出组合键 glyph 文案：菜单
+    // 打开前由 Session 推送，任一变化即重建菜单级（手柄专属条目与按键提示
+    // 跟着变）
+    void setGamepadHints(bool has, GamepadUiStyle style, bool swapFaceButtons,
+                         const QString& quitComboGlyphs)
+    {
+        if (m_HasGamepads != has || m_GamepadUiStyle != style ||
+            m_SwapFaceButtons != swapFaceButtons || m_QuitComboGlyphs != quitComboGlyphs) {
             m_HasGamepads = has;
-            buildMenuLevels();  // rebuild to show/hide gamepad items
+            m_GamepadUiStyle = style;
+            m_SwapFaceButtons = swapFaceButtons;
+            m_QuitComboGlyphs = quitComboGlyphs;
+            buildMenuLevels();
         }
     }
 
@@ -106,11 +195,16 @@ public:
     void gamepadMoveDown();
     void gamepadSelect();
     void gamepadBack();
+    // Step the focused slider row (DPAD left/right); direction is -1 or +1.
+    // Rapid consecutive presses accelerate the step size.
+    void gamepadAdjustSlider(int direction);
 
 protected:
-    void paintEvent(QPaintEvent* event) override;
+    void paintOverlay(QPainter& painter) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
     bool event(QEvent* event) override;
 
 private:
@@ -123,6 +217,28 @@ private:
         bool         enabled;
         bool         toggleState;  // for Toggle: current on/off state
         bool         separatorAfter; // draw group separator after this item
+        QString      payload;      // opaque action payload; never rendered
+
+        MenuItem(QString label,
+                 QString detail,
+                 MenuItemType type,
+                 MenuAction action,
+                 int targetLevel,
+                 bool enabled,
+                 bool toggleState,
+                 bool separatorAfter,
+                 QString payload = {})
+            : label(std::move(label)),
+              detail(std::move(detail)),
+              type(type),
+              action(action),
+              targetLevel(targetLevel),
+              enabled(enabled),
+              toggleState(toggleState),
+              separatorAfter(separatorAfter),
+              payload(std::move(payload))
+        {
+        }
     };
 
     struct MenuLevel {
@@ -130,32 +246,83 @@ private:
         std::vector<MenuItem> items;
     };
 
-    enum class AnchorMode { RightEdge, LeftEdge, AtCursor };
+    enum class AnchorMode { RightEdge, LeftEdge, TopEdge, AtCursor };
+
+    // Hit zones inside the slider row (local coordinates).
+    enum class SliderZone { None, Minus, Track, Plus };
+
+    struct SliderRowRects {
+        QRect value;
+        QRect track;
+        QRect minus;
+        QRect plus;
+    };
 
     void buildMenuLevels();
     void navigateToLevel(int level);
     void repositionWindow();
     void showInternal();     // shared show logic after geometry is set
+    void schedulePointerOutsideCheck();
+    void beginInteraction();
     void forceRepaint();     // synchronous repaint (requestUpdate is async on Windows)
     int  itemAtPos(const QPoint& pos) const;
+    void dispatchActionItem(const MenuItem& item);
+
+    // --- Bitrate slider row ---
+    SliderRowRects sliderRowRects(int contentWidth, int itemY) const;
+    SliderZone sliderZoneAt(const QPoint& localPos, int rowIdx) const;
+    double bitrateFraction() const;                 // m_BitrateKbps on the segmented scale, 0..1
+    void setBitrateFromFraction(double fraction);   // inverse of bitrateFraction()
+    void setBitrateKbps(int bitrateKbps);           // clamp + refresh + schedule commit
+    void adjustBitrateStep(int direction, int multiplier);
+    void selectBitratePreset(const MenuItem& item); // snap to preset + commit now
+    void commitBitrateNow();                        // flush pending change to callback
+    void refreshBitrateDetails();                   // level-0 detail + preset checkmarks
 
     std::vector<MenuLevel> m_MenuLevels;
     int  m_CurrentLevel;
     int  m_HoveredIndex;
     bool m_Visible;
     bool m_HasGamepads;
+    GamepadUiStyle m_GamepadUiStyle;
+    bool m_SwapFaceButtons;
+    QString m_QuitComboGlyphs;
+    FileMappingState m_FileMappingState;
+    QString m_FileMappingDetail;
+    bool m_RemoteUsbAvailable;
+    bool m_RemoteUsbNeedsActivation = false;
+    RemoteUsbState m_RemoteUsbState;
+    std::vector<RemoteUsbDevice> m_RemoteUsbDevices;
+    QString m_RemoteUsbActiveDeviceId;
+    QString m_RemoteUsbDetail;
 
     ActionCallback m_ActionCallback;
     CloseCallback  m_CloseCallback;
+    RemoteUsbDeviceCallback m_RemoteUsbDeviceCallback;
+    RemoteUsbReleaseCallback m_RemoteUsbReleaseCallback;
+    BitrateChangeCallback m_BitrateChangeCallback;
 
-    // Parent window rect (SDL pixel coords) for repositioning on level change
+    // Bitrate slider state. m_BitrateKbps is the on-screen value;
+    // m_CommittedBitrateKbps is the last value sent to the callback.
+    int m_BitrateKbps = 10000;
+    int m_CommittedBitrateKbps = 10000;
+    QTimer m_BitrateCommitTimer;      // debounces callback while scrubbing
+    bool m_SliderDragging = false;    // pointer is scrubbing the track
+    SliderZone m_SliderPressedZone = SliderZone::None;
+    SliderZone m_SliderHotZone = SliderZone::None;
+    qreal m_WheelAccum = 0.0;         // high-resolution wheel accumulation
+    QElapsedTimer m_SliderAdjustClock; // gamepad repeat acceleration window
+    int m_SliderAdjustStreak = 0;
+
+    // Parent rect in the panel's coordinate space. This is global for detached
+    // desktop windows and parent-local for native Wayland child surfaces.
     int m_ParentX, m_ParentY, m_ParentW, m_ParentH;
+    OverlayWindowMode m_WindowMode;
 
     // Layout constants (logical units, Qt 6 auto-scales)
     int m_ItemHeight;
     int m_Padding;
     int m_MenuWidth;
-    int m_BorderRadius;
     int m_ShadowMargin;
     int m_TitleHeight;
     int m_IconAreaWidth;
@@ -164,22 +331,22 @@ private:
     QFont m_LabelFont;
     QFont m_DetailFont;
     QFont m_TitleFont;
-    QFont m_IconFont;
+    QHash<QString, QIcon> m_MenuIcons;
 
     // Anti-flicker: grace period after show
     QElapsedTimer m_ShowTimer;
+    QTimer m_LeaveTimer;
+    bool m_CloseWhenPointerOutside;
 
     // Animations
     QPropertyAnimation* m_OpacityAnim;
-    QPropertyAnimation* m_SlideAnim;    // animates x property for slide in/out
+    QPropertyAnimation* m_SlideAnim;    // animates x or y based on the anchor
     QVariantAnimation*  m_ContentSlideAnim; // animates content offset for level nav
     qreal  m_ContentOffset;   // horizontal paint offset during level transition
     bool   m_Closing;         // true while close animation is running
-    int    m_TargetX;         // cached final x position for show animation
+    QPoint m_TargetPosition;  // cached final position for show animation
 
-    // Menu anchor mode and cursor position (for AtCursor mode)
+    // Menu anchor mode and pointer position in the parent rect's coordinates.
     AnchorMode m_AnchorMode;
-    int m_CursorX, m_CursorY; // SDL pixel coords for AtCursor mode
-
-    StreamingPreferences* m_Preferences;
+    std::optional<QPoint> m_TriggerPosition;
 };

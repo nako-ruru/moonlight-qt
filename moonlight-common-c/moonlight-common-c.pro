@@ -50,22 +50,34 @@ SOURCES += \
     $$ENET_DIR/protocol.c \
     $$ENET_DIR/unix.c \
     $$ENET_DIR/win32.c \
-    $$COMMON_C_DIR/src/rswrapper.c \
+    $$COMMON_C_DIR/nanors/deps/obl/oblas_common.c \
+    $$COMMON_C_DIR/nanors/deps/obl/oblas_lite.c \
+    $$COMMON_C_DIR/nanors/rs.c \
     $$COMMON_C_DIR/src/AudioStream.c \
     $$COMMON_C_DIR/src/ByteBuffer.c \
     $$COMMON_C_DIR/src/Connection.c \
     $$COMMON_C_DIR/src/ConnectionTester.c \
     $$COMMON_C_DIR/src/ControlStream.c \
+    $$COMMON_C_DIR/src/CursorStream.c \
+    $$COMMON_C_DIR/src/Ds5HapticsStream.c \
+    $$COMMON_C_DIR/src/Ds5HapticsIrStream.c \
     $$COMMON_C_DIR/src/FakeCallbacks.c \
     $$COMMON_C_DIR/src/InputStream.c \
     $$COMMON_C_DIR/src/MicrophoneStream.c \
     $$COMMON_C_DIR/src/LinkedBlockingQueue.c \
+    $$COMMON_C_DIR/src/MatDepacketizer.c \
+    $$COMMON_C_DIR/src/MatReceiver.c \
+    $$COMMON_C_DIR/src/MatLivePlayback.c \
     $$COMMON_C_DIR/src/Misc.c \
     $$COMMON_C_DIR/src/Platform.c \
     $$COMMON_C_DIR/src/PlatformCrypto.c \
     $$COMMON_C_DIR/src/PlatformSockets.c \
+    $$COMMON_C_DIR/src/PyrowaveProtocol.c \
+    $$COMMON_C_DIR/src/PyrowaveReassembly.c \
     $$COMMON_C_DIR/src/RtpAudioQueue.c \
     $$COMMON_C_DIR/src/RtpVideoQueue.c \
+    $$COMMON_C_DIR/src/RecorderCallbacks.c \
+    $$COMMON_C_DIR/src/RemoteTextContextStream.c \
     $$COMMON_C_DIR/src/RtspConnection.c \
     $$COMMON_C_DIR/src/RtspParser.c \
     $$COMMON_C_DIR/src/SdpGenerator.c \
@@ -73,6 +85,12 @@ SOURCES += \
     $$COMMON_C_DIR/src/VideoDepacketizer.c \
     $$COMMON_C_DIR/src/VideoStream.c
 HEADERS += \
+    $$COMMON_C_DIR/src/ControlStreamPacket.h \
+    $$COMMON_C_DIR/src/CursorStream.h \
+    $$COMMON_C_DIR/src/Ds5HapticsStream.h \
+    $$COMMON_C_DIR/src/Ds5HapticsIrStream.h \
+    $$COMMON_C_DIR/src/PyrowaveProtocol.h \
+    $$COMMON_C_DIR/src/PyrowaveReassembly.h \
     $$COMMON_C_DIR/src/Limelight.h
 INCLUDEPATH += \
     $$ENET_DIR/include \
@@ -87,9 +105,18 @@ CONFIG(debug, debug|release) {
     DEFINES += LC_DEBUG
 }
 
+# common-c (mic 线) 使用 C11 <stdatomic.h>,旧默认标准下 MSVC 直接 #error、
+# GCC gnu99 亦不可靠,统一提到 C11
+# win32-msvc scope 匹配不到 ARM64 交叉的 win32-arm64-msvc spec,
+# 用 QMAKE_COMPILER 覆盖全部 MSVC 目标(x64/arm64)
+contains(QMAKE_COMPILER, msvc) {
+    # MSVC 的 C11 原子是实验特性(VS 2022 17.5+),除 /std:c11 外必须显式开启
+    QMAKE_CFLAGS += /std:c11 /experimental:c11atomics
+}
+
 # Older GCC versions defaulted to GNU89
 *-g++ {
-    QMAKE_CFLAGS += -std=gnu99
+    QMAKE_CFLAGS += -std=gnu11
 }
 
 # Disable unused parameter warnings on GCC and Clang
