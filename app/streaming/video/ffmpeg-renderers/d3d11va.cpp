@@ -827,6 +827,22 @@ bool D3D11VARenderer::prepareDecoderContextInGetFormat(AVCodecContext *context, 
     auto framesContext = (AVHWFramesContext*)context->hw_frames_ctx->data;
     auto d3d11vaFramesContext = (AVD3D11VAFramesContext*)framesContext->hwctx;
 
+    // The moonlight-deps FFmpeg patch (ffmpeg_dxva_hevc_rext.patch) maps
+    // avctx->sw_pix_fmt through dxva_map_sw_to_hw_frames_format(), whose
+    // default branch passes the value through unchanged. When FFmpeg's
+    // ff_get_format() didn't populate sw_pix_fmt (some format-list paths
+    // leave it as AV_PIX_FMT_NONE), that NONE propagates into sw_format and
+    // av_hwframe_ctx_init() fails with EINVAL ("Unsupported pixel format:
+    // (null)"), permanently wedging the decoder and showing a black screen.
+    // Restore the pre-patch robustness by defaulting NONE to NV12 (8-bit
+    // 4:2:0), which is what SDR H.264/HEVC streams from Sunshine use.
+    if (framesContext->sw_format == AV_PIX_FMT_NONE) {
+        framesContext->sw_format = AV_PIX_FMT_NV12;
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "hwframes sw_format was AV_PIX_FMT_NONE (avctx->sw_pix_fmt=%d); defaulting to NV12",
+                    (int)context->sw_pix_fmt);
+    }
+
     // If we're binding output textures directly, we need to add the SRV bind flag
     if (m_BindDecoderOutputTextures) {
         d3d11vaFramesContext->BindFlags |= D3D11_BIND_SHADER_RESOURCE;

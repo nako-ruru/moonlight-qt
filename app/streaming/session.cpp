@@ -3077,6 +3077,20 @@ void Session::dispatchQtMenuAction(OverlayMenuPanel::MenuAction action)
         return;
 #endif
 
+    // --- Runtime orientation change ---
+    case OverlayMenuPanel::MenuAction::SetLandscape:
+    {
+        requestRuntimeOrientationChange(false);
+        showStreamingToast(tr("Orientation: Landscape"));
+        return;
+    }
+    case OverlayMenuPanel::MenuAction::SetPortrait:
+    {
+        requestRuntimeOrientationChange(true);
+        showStreamingToast(tr("Orientation: Portrait"));
+        return;
+    }
+
     default:
         return;
     }
@@ -3246,6 +3260,63 @@ bool Session::openFileMappingMountPath()
                  m_FileMappingMountPath),
         m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
     return requestAccepted;
+}
+
+void Session::requestRuntimeOrientationChange(bool portrait)
+{
+    if (!m_Computer) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "Cannot change orientation: no m_Computer");
+        return;
+    }
+
+    try {
+        NvHTTP http(m_Computer);
+
+        QUrl url = http.m_BaseUrlHttp;
+        url.setPort(59723);
+        url.setPath(
+                portrait ?
+                "/api/orientation/PORTRAIT" :
+                "/api/orientation/LANDSCAPE");
+
+        QNetworkAccessManager nam;
+        QNetworkRequest request(url);
+        request.setHeader(QNetworkRequest::ContentTypeHeader,
+                          "text/plain");
+
+        QEventLoop loop;
+        QNetworkReply* reply =
+                nam.post(request, QByteArray());
+
+        QObject::connect(reply,
+                         &QNetworkReply::finished,
+                         &loop,
+                         &QEventLoop::quit);
+
+        loop.exec();
+
+        if (reply->error() != QNetworkReply::NoError) {
+            throw QtNetworkReplyException(
+                    reply->error(),
+                    reply->errorString());
+        }
+
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "Orientation changed to %s",
+                    portrait ? "PORTRAIT" : "LANDSCAPE");
+
+        reply->deleteLater();
+    }
+    catch (const QtNetworkReplyException& e) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                     "Orientation change failed (Network): %s",
+                     e.toQString().toUtf8().constData());
+    }
+    catch (...) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
+                     "Orientation change failed: unknown error");
+    }
 }
 
 void Session::requestRuntimeBitrateChange(int bitrateKbps)
