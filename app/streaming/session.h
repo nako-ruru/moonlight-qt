@@ -258,6 +258,7 @@ private:
     void startRuntimeBitrateWorker();
     void showStreamingToast(const QString& message, int durationMs = 2000);
     bool supportsSunshineCursorShortcut() const;
+    void requestRuntimeOrientationChange(bool portrait);
     void processQtOverlayEvents();
     void updateFileMappingMenuState();
     void updateRemoteUsbMenuState();

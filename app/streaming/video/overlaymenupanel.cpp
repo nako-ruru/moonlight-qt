@@ -230,6 +230,8 @@ void OverlayMenuPanel::buildMenuLevels()
     top.items.push_back({tr("Quick Actions"), QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 1, true, false, false});
     top.items.push_back({tr("Menu Position"), QString(), MenuItemType::SubMenu,
+                         MenuAction::MenuActionMax, 4, true, false, false});
+    top.items.push_back({tr("Orientation"),    QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 3, true, false, false});
     top.items.push_back({tr("Bitrate"),       QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 2, true, false, false});
@@ -324,7 +326,34 @@ void OverlayMenuPanel::buildMenuLevels()
     }
     m_MenuLevels.push_back(bitrate);
 
-    // === Level 3: Overlay menu placement ===
+    // === Level 3: Orientation ===
+    {
+        MenuLevel orientation;
+        orientation.title = tr("Orientation");
+        orientation.items.push_back({
+                                            tr("Landscape"),
+                                            QString(),
+                                            MenuItemType::Action,
+                                            MenuAction::SetLandscape,
+                                            0,
+                                            true,
+                                            false,
+                                            false
+                                    });
+        orientation.items.push_back({
+                                            tr("Portrait"),
+                                            QString(),
+                                            MenuItemType::Action,
+                                            MenuAction::SetPortrait,
+                                            0,
+                                            true,
+                                            false,
+                                            false
+                                    });
+        m_MenuLevels.push_back(orientation);
+    }
+
+    // === Level 4: Overlay menu placement ===
     MenuLevel placement;
     placement.title = tr("Menu Position");
     placement.items.push_back({tr("Top edge"), QString(), MenuItemType::Action,
