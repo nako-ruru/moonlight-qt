@@ -198,6 +198,21 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     SDL_zero(m_TouchDownEvent);
 }
 
+void SdlInputHandler::updateStreamSize(int width, int height)
+{
+    // 由 Session 主循环在收到 SDL_CODE_VIDEO_SIZE_CHANGED 时调用（主线程）。
+    // m_StreamWidth/Height 原本构造后永不变，宿主转屏后与真实帧尺寸脱节，
+    // 导致 mouse.cpp/abstouch.cpp 的 letterbox 矩形算错 → 点击偏移。
+    if (width <= 0 || height <= 0 || (width == m_StreamWidth && height == m_StreamHeight)) {
+        return;
+    }
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                "Input stream size updated from %dx%d to %dx%d",
+                m_StreamWidth, m_StreamHeight, width, height);
+    m_StreamWidth = width;
+    m_StreamHeight = height;
+}
+
 SdlInputHandler::~SdlInputHandler()
 {
     for (int i = 0; i < MAX_GAMEPADS; i++) {

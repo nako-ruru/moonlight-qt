@@ -491,6 +491,8 @@ bool FFmpegVideoDecoder::completeInitialization(const AVCodec* decoder, enum AVP
     m_RequiredPixelFormat = requiredFormat;
     m_OriginalVideoWidth = params->width;
     m_OriginalVideoHeight = params->height;
+    m_LastNotifiedVideoWidth = params->width;
+    m_LastNotifiedVideoHeight = params->height;
     m_StreamFps = params->frameRate;
     m_VideoFormat = params->videoFormat;
     m_CurrentTestMode = testMode;
@@ -1933,6 +1935,26 @@ void FFmpegVideoDecoder::decoderThreadProc()
                             frame->crop_bottom = cropHeight;
                             av_frame_apply_cropping(frame, 0);
                         }
+                    }
+
+                    // 宿主中途改变分辨率（如手机转屏）：SPS 变化后解码出的帧尺寸会变。
+                    // 通知主循环更新输入几何基数（m_StreamWidth/Height），
+                    // 否则鼠标/触摸映射继续用旧尺寸算 letterbox 矩形 → 点击偏移。
+                    if (frame->width != m_LastNotifiedVideoWidth || frame->height != m_LastNotifiedVideoHeight) {
+                        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                                    "Video frame size changed from %dx%d to %dx%d; updating input geometry",
+                                    m_LastNotifiedVideoWidth, m_LastNotifiedVideoHeight,
+                                    frame->width, frame->height);
+                        m_LastNotifiedVideoWidth = frame->width;
+                        m_LastNotifiedVideoHeight = frame->height;
+
+                        SDL_Event sizeEvent;
+                        SDL_zero(sizeEvent);
+                        sizeEvent.type = SDL_USEREVENT;
+                        sizeEvent.user.code = SDL_CODE_VIDEO_SIZE_CHANGED;
+                        sizeEvent.user.data1 = (void*)(intptr_t)frame->width;
+                        sizeEvent.user.data2 = (void*)(intptr_t)frame->height;
+                        SDL_PushEvent(&sizeEvent);
                     }
 
                     // Reset failed decodes count if we reached this far

@@ -127,6 +127,10 @@ private:
     int m_StreamFps;
     int m_OriginalVideoWidth;
     int m_OriginalVideoHeight;
+    // 上次通过 SDL_CODE_VIDEO_SIZE_CHANGED 通知主循环的帧尺寸。
+    // 宿主中途转屏导致分辨率变化时，用它检测变化并更新输入几何基数。
+    int m_LastNotifiedVideoWidth;
+    int m_LastNotifiedVideoHeight;
     int m_VideoFormat;
     bool m_NeedsSpsFixup;
     bool m_TestOnly;

@@ -178,7 +178,10 @@ private:
     void toggleQtOverlayMenu();
     void dispatchQtMenuAction(OverlayMenuPanel::MenuAction action);
     void requestRuntimeBitrateChange(int bitrateKbps);
+public:
+    // public: triggered by the orientation HTTP test hook (127.0.0.1:59724)
     void requestRuntimeOrientationChange(bool portrait);
+private:
     void showStreamingToast(const QString& message, int durationMs = 2000);
 #ifdef Q_OS_WIN32
     void queryDisplayHdrBrightness(float& maxNits, float& minNits, float& maxFullNits);

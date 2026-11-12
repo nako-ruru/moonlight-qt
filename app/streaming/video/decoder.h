@@ -6,6 +6,10 @@
 
 #define SDL_CODE_FRAME_READY 0
 
+// 宿主中途改变视频分辨率（如转屏）时，解码线程通知主循环：
+// 更新输入几何基数（m_StreamWidth/Height），保证鼠标/触摸映射与渲染矩形一致
+#define SDL_CODE_VIDEO_SIZE_CHANGED 1
+
 #define MAX_SLICES 4
 
 typedef struct _VIDEO_STATS {

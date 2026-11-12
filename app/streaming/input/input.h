@@ -90,6 +90,10 @@ public:
 
     void setWindow(SDL_Window* window);
 
+    // 宿主中途改变流分辨率（如转屏）时由 Session 主循环调用，
+    // 更新鼠标/触摸 letterbox 映射的基数，保证点击位置与渲染矩形一致
+    void updateStreamSize(int width, int height);
+
     void handleKeyEvent(SDL_KeyboardEvent* event);
 
     void handleMouseButtonEvent(SDL_MouseButtonEvent* event);

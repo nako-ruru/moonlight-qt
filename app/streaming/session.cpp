@@ -11,6 +11,11 @@
 #include "utils.h"
 #include <QCoreApplication>
 #include <QHostInfo>
+#include <QHostAddress>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <mutex>
+#include <thread>
 
 #ifdef HAVE_FFMPEG
 #include "video/ffmpeg.h"
@@ -556,6 +561,76 @@ bool Session::populateDecoderProperties(SDL_Window* window)
     return true;
 }
 
+// --- Orientation HTTP test hook -------------------------------------------
+// External entry point for runtime orientation, so automation/tests don't
+// need to drive the overlay menu. Triggers the exact same dispatch path as
+// the menu action: Session::requestRuntimeOrientationChange() -> POST
+// <host>:59723/api/orientation/... on the paired Sunshine host.
+//   curl http://127.0.0.1:59724/portrait
+//   curl http://127.0.0.1:59724/landscape
+static Session* s_OrientSession = nullptr;
+
+static void startOrientationHttpServer()
+{
+    static std::once_flag once;
+    std::call_once(once, [] {
+        std::thread([] {
+            QTcpServer server;
+            if (!server.listen(QHostAddress::LocalHost, 59724)) {
+                SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                            "orientation-http: listen 127.0.0.1:59724 failed: %s",
+                            server.errorString().toUtf8().constData());
+                return;
+            }
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                        "orientation-http: listening on 127.0.0.1:59724 (/portrait, /landscape)");
+            for (;;) {
+                if (!server.waitForNewConnection(500))
+                    continue;
+                QTcpSocket* sock = server.nextPendingConnection();
+                if (!sock)
+                    continue;
+                sock->waitForReadyRead(2000);
+                const QByteArray req = sock->readAll();
+
+                const int sp1 = req.indexOf(' ');
+                const int sp2 = sp1 >= 0 ? req.indexOf(' ', sp1 + 1) : -1;
+                const QByteArray path =
+                        sp1 >= 0 && sp2 > sp1 ? req.mid(sp1 + 1, sp2 - sp1 - 1) : QByteArray();
+
+                int status = 200;
+                QByteArray body;
+                if (path.startsWith("/portrait") || path.startsWith("/landscape")) {
+                    const bool portrait = path.startsWith("/portrait");
+                    if (s_OrientSession) {
+                        s_OrientSession->requestRuntimeOrientationChange(portrait);
+                        body = portrait ? "OK portrait\n" : "OK landscape\n";
+                    } else {
+                        status = 503;
+                        body = "no active streaming session\n";
+                    }
+                } else {
+                    status = 404;
+                    body = "usage: /portrait | /landscape\n";
+                }
+
+                const QByteArray resp =
+                        "HTTP/1.1 " + QByteArray::number(status)
+                        + (status == 200 ? " OK" : (status == 404 ? " Not Found" : " Service Unavailable"))
+                        + "\r\nContent-Type: text/plain\r\nContent-Length: "
+                        + QByteArray::number(body.size())
+                        + "\r\nConnection: close\r\n\r\n" + body;
+                sock->write(resp);
+                sock->waitForBytesWritten(1000);
+                // close via destructor (avoids QAbstractSocket::disconnectFromServer
+                // which this Qt build oddly rejects here)
+                delete sock;
+            }
+        }).detach();
+    });
+}
+// ---------------------------------------------------------------------------
+
 Session::Session(NvComputer* computer, NvApp& app, StreamingPreferences *preferences)
     : m_Preferences(preferences ? preferences : StreamingPreferences::get()),
       m_IsFullScreen(m_Preferences->windowMode != StreamingPreferences::WM_WINDOWED || !WMUtils::isRunningDesktopEnvironment()),
@@ -584,6 +659,9 @@ Session::Session(NvComputer* computer, NvApp& app, StreamingPreferences *prefere
       m_MenuCloseTicks(0),
       m_MicStream(nullptr)
 {
+    // Orientation HTTP test hook: publish this session for /portrait|/landscape
+    s_OrientSession = this;
+    startOrientationHttpServer();
 }
 
 Session::~Session()
@@ -591,6 +669,8 @@ Session::~Session()
     // NB: This may not get destroyed for a long time! Don't put any non-trivial cleanup here.
     // Use Session::exec() or DeferredSessionCleanupTask instead.
 
+    if (s_OrientSession == this)
+        s_OrientSession = nullptr;
     SDL_DestroyMutex(m_DecoderLock);
 }
 
@@ -2452,6 +2532,21 @@ void Session::exec()
                     m_VideoDecoder->renderFrameOnMainThread();
                 }
                 break;
+            case SDL_CODE_VIDEO_SIZE_CHANGED: {
+                // 宿主中途转屏导致分辨率变化：同步输入几何基数，
+                // 保证鼠标/触摸的 letterbox 映射矩形与渲染矩形一致（否则点击偏移）
+                int newWidth = (int)(intptr_t)event.user.data1;
+                int newHeight = (int)(intptr_t)event.user.data2;
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                            "Updating input geometry to %dx%d after host resolution change",
+                            newWidth, newHeight);
+                m_ActiveVideoWidth = newWidth;
+                m_ActiveVideoHeight = newHeight;
+                if (m_InputHandler != nullptr) {
+                    m_InputHandler->updateStreamSize(newWidth, newHeight);
+                }
+                break;
+            }
             case SDL_CODE_FLUSH_WINDOW_EVENT_BARRIER:
                 m_FlushingWindowEventsRef--;
                 break;
