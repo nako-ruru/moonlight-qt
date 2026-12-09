@@ -1,6 +1,7 @@
 name: Build Moonlight Qt
 
 on:
+  workflow_dispatch:
   push:
     branches: [ master, main ]
   pull_request:
