@@ -3,6 +3,9 @@
 #include <QSemaphore>
 #include <QQuickWindow>
 
+#include <atomic>
+#include <memory>
+
 #include <Limelight.h>
 #include <opus_multistream.h>
 #include "settings/streamingpreferences.h"
@@ -11,6 +14,7 @@
 #include "audio/renderers/renderer.h"
 #include "video/overlaymanager.h"
 #include "video/overlaymenupanel.h"
+#include "video/overlaymenubutton.h"
 #include "video/overlaytoast.h"
 #ifndef STEAM_LINK
 #include "micstream.h"
@@ -153,6 +157,13 @@ private:
 
     bool startConnectionAsync();
 
+    // Attempt to silently re-establish a streaming session after an
+    // unexpected network interruption. Returns true if streaming resumed.
+    bool tryReconnect();
+
+    // Emit the appropriate error dialog for a connection termination code.
+    void displayTerminationError(int errorCode);
+
     bool validateLaunch(SDL_Window* testWindow);
 
     void emitLaunchWarning(QString text);
@@ -176,6 +187,8 @@ private:
     void showQtOverlayMenu();
     void hideQtOverlayMenu();
     void toggleQtOverlayMenu();
+    bool isStreamingWindowVisible() const;
+    void syncQtOverlayWindowsWithSdlWindowState();
     void dispatchQtMenuAction(OverlayMenuPanel::MenuAction action);
     void requestRuntimeBitrateChange(int bitrateKbps);
 public:
@@ -243,6 +256,9 @@ private:
     void clSetAdaptiveTriggers(uint16_t controllerNumber, uint8_t eventFlags, uint8_t typeLeft, uint8_t typeRight, uint8_t *left, uint8_t *right);
 
     static
+    void clClipboardData(const char* data, int length);
+
+    static
     int arInit(int audioConfiguration,
                const POPUS_MULTISTREAM_CONFIGURATION opusConfig,
                void* arContext, int arFlags);
@@ -261,6 +277,10 @@ private:
 
     void startMicrophone();
     void stopMicrophone();
+
+    void startSunshineAbr();
+    void stopSunshineAbr();
+    void sendSunshineAbrFeedback();
 
     static
     int drSubmitDecodeUnit(PDECODE_UNIT du);
@@ -287,6 +307,12 @@ private:
     QStringList m_LaunchWarnings;
     bool m_ShouldExit;
 
+    // Graceful reconnect state
+    bool m_ConnectionInterrupted;        // set by clConnectionTerminated for recoverable errors
+    bool m_SuppressConnectionErrorDialog; // suppress error dialogs during reconnect attempts
+    bool m_HasReceivedVideo;             // true after the first decode unit of the current connection
+    int m_LastTerminationErrorCode;      // stored to show final error if reconnect gives up
+
     bool m_AsyncConnectionSuccess;
     int m_PortTestResults;
 
@@ -306,9 +332,16 @@ private:
     bool m_WasCapturedBeforeMenu;  // 菜单打开前鼠标是否处于捕获状态
     bool m_DeferCaptureRestore;    // 延迟恢复鼠标捕获（全屏切换等）
     bool m_PendingMicToggle;       // 延迟麦克风切换（避免堆损坏）
+    bool m_SunshineAbrEnabled;
+    Uint32 m_LastAbrFeedbackTicks;
+    RTP_VIDEO_STATS m_LastAbrVideoStats;
+    std::shared_ptr<std::atomic_bool> m_AbrFeedbackInFlight;
+    std::shared_ptr<std::atomic_int> m_AbrCurrentBitrateKbps;
     OverlayMenuPanel* m_MenuPanel; // Qt-based overlay menu window
+    OverlayMenuButton* m_MenuButton; // Qt-based floating menu button
     OverlayToast* m_Toast;           // Qt-based toast notification
     Uint32 m_MenuCloseTicks;       // 菜单关闭时间戳（防抖）
+    class ClipboardSync* m_ClipboardSync; // Bidirectional clipboard sync (Sunshine 0x5508); nullptr when stream not active
 
     static CONNECTION_LISTENER_CALLBACKS k_ConnCallbacks;
     static Session* s_ActiveSession;

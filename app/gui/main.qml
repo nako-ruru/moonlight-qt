@@ -91,10 +91,6 @@ ApplicationWindow {
         text: ToolTip.toolTip.text
     }
 
-    // This configures the maximum width of the singleton attached QML ToolTip. If left unconstrained,
-    // it will never insert a line break and just extend on forever.
-    ToolTip.toolTip.contentWidth: Math.min(tooltipTextLayoutHelper.width, 400)
-
     function goBack() {
         if (clearOnBack) {
             // Pop all items except the first one
@@ -111,7 +107,9 @@ ApplicationWindow {
         anchors.fill: parent
         focus: true
 
-        ToolTip.toolTip.contentWidth: ToolTip.toolTip.implicitContentWidth < 400 ? ToolTip.toolTip.implicitContentWidth : 400
+        // This configures the maximum width of the singleton attached QML ToolTip. If left unconstrained,
+        // it will never insert a line break and just extend on forever.
+        ToolTip.toolTip.contentWidth: Math.min(tooltipTextLayoutHelper.width, 400)
         ToolTip.toolTip.margins: 8
 
         ToolTip.toolTip.onVisibleChanged: {
@@ -371,7 +369,12 @@ ApplicationWindow {
                 visible: false
 
                 onClicked: {
-                    if (SystemProperties.hasBrowser) {
+                    if (AutoUpdateChecker.supportsInAppUpdate()) {
+                        portableUpdateDialog.text = qsTr("Preparing portable update...")
+                        portableUpdateDialog.open()
+                        AutoUpdateChecker.installUpdate(browserUrl)
+                    }
+                    else if (SystemProperties.hasBrowser) {
                         Qt.openUrlExternally(browserUrl);
                     }
                 }
@@ -383,9 +386,28 @@ ApplicationWindow {
                     updateButton.visible = true
                 }
 
+                function portableUpdateStatusChanged(message)
+                {
+                    portableUpdateDialog.text = message
+                    if (!portableUpdateDialog.visible) {
+                        portableUpdateDialog.open()
+                    }
+                }
+
+                function portableUpdateFailed(message)
+                {
+                    portableUpdateDialog.close()
+                    portableUpdateErrorDialog.text = message
+                    portableUpdateErrorDialog.open()
+                }
+
                 Component.onCompleted: {
                     AutoUpdateChecker.onUpdateAvailable.connect(updateAvailable)
-                    AutoUpdateChecker.start()
+                    AutoUpdateChecker.onPortableUpdateStatusChanged.connect(portableUpdateStatusChanged)
+                    AutoUpdateChecker.onPortableUpdateFailed.connect(portableUpdateFailed)
+                    if (StreamingPreferences.autoUpdateCheck) {
+                        AutoUpdateChecker.start()
+                    }
                 }
 
                 Keys.onDownPressed: {
@@ -430,6 +452,29 @@ ApplicationWindow {
                 iconSource: "qrc:/res/ic_videogame_asset_white_48px.svg"
 
                 onClicked: navigateTo("qrc:/gui/GamepadMapper.qml", GamepadMapper)
+
+                Keys.onDownPressed: {
+                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+                }
+            }
+
+            NavigableToolButton {
+                id: ipSettingsButton
+                visible: stackView.currentItem instanceof AppView &&
+                         stackView.currentItem.hasMultipleAddresses
+
+                iconSource: "qrc:/res/ic_network_white_48px.svg"
+
+                ToolTip.delay: 1000
+                ToolTip.timeout: 3000
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Connection IP")
+
+                onClicked: {
+                    if (stackView.currentItem.openIpDialog) {
+                        stackView.currentItem.openIpDialog()
+                    }
+                }
 
                 Keys.onDownPressed: {
                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)
@@ -489,6 +534,19 @@ ApplicationWindow {
                    "Your streaming performance may be severely degraded in this configuration.")
         helpText: qsTr("Click the Help button for more information on solving this problem.")
         helpUrl: "https://github.com/moonlight-stream/moonlight-docs/wiki/Fixing-Hardware-Decoding-Problems"
+    }
+
+    NavigableMessageDialog {
+        id: portableUpdateDialog
+        standardButtons: Dialog.NoButton
+        closePolicy: Popup.CloseOnEscape
+        showSpinner: true
+        text: qsTr("Preparing portable update...")
+    }
+
+    ErrorMessageDialog {
+        id: portableUpdateErrorDialog
+        text: ""
     }
 
     ErrorMessageDialog {

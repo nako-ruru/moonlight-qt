@@ -1,6 +1,8 @@
 #include <QGuiApplication>
+#include <QStyleHints>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QDir>
 #include <QIcon>
 #include <QQuickStyle>
 #include <QMutex>
@@ -13,6 +15,9 @@
 #include <QTemporaryFile>
 #include <QRegularExpression>
 #include <QFontDatabase>
+#include <QLocale>
+#include <QFileInfo>
+#include <QStandardPaths>
 
 #ifdef Q_OS_UNIX
 #include <sys/socket.h>
@@ -39,6 +44,36 @@
 #include <openssl/ssl.h>
 #endif
 
+static QString getStartupApplicationDir(const char* argv0)
+{
+#if defined(Q_OS_WIN32)
+    WCHAR modulePath[MAX_PATH];
+    DWORD modulePathLength = GetModuleFileNameW(nullptr, modulePath, MAX_PATH);
+    if (modulePathLength > 0 && modulePathLength < MAX_PATH) {
+        return QFileInfo(QString::fromWCharArray(modulePath, modulePathLength)).absolutePath();
+    }
+#endif
+
+    QString programPath = QString::fromLocal8Bit(argv0 ? argv0 : "");
+    if (!programPath.isEmpty()) {
+        QFileInfo programInfo(programPath);
+        if (programInfo.isAbsolute()) {
+            return programInfo.absolutePath();
+        }
+
+        if (programPath.contains('/') || programPath.contains('\\')) {
+            return QFileInfo(QDir::current(), programPath).absolutePath();
+        }
+
+        QString resolvedExecutable = QStandardPaths::findExecutable(programPath);
+        if (!resolvedExecutable.isEmpty()) {
+            return QFileInfo(resolvedExecutable).absolutePath();
+        }
+    }
+
+    return QDir::currentPath();
+}
+
 #include "cli/listapps.h"
 #include "cli/quitstream.h"
 #include "cli/startstream.h"
@@ -56,6 +91,19 @@
 #include "gui/sdlgamepadkeynavigation.h"
 #include "imageutils.h"
 #include "streaming/macpermissions.h"
+
+static bool shouldUseChineseWindowsUiFont(StreamingPreferences::Language language)
+{
+    switch (language) {
+    case StreamingPreferences::LANG_ZH_CN:
+    case StreamingPreferences::LANG_ZH_TW:
+        return true;
+    case StreamingPreferences::LANG_AUTO:
+        return QLocale::system().language() == QLocale::Chinese;
+    default:
+        return false;
+    }
+}
 
 #if defined(Q_OS_WIN32)
 #define IS_UNSPECIFIED_HANDLE(x) ((x) == INVALID_HANDLE_VALUE || (x) == NULL)
@@ -424,6 +472,8 @@ int main(int argc, char *argv[])
 {
     SDL_SetMainReady();
 
+    const QString startupApplicationDir = getStartupApplicationDir(argc > 0 ? argv[0] : nullptr);
+
     // Set the app version for the QCommandLineParser's showVersion() command
     QCoreApplication::setApplicationVersion(VERSION_STR);
 
@@ -434,13 +484,13 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain("moonlight-stream.com");
     QCoreApplication::setApplicationName("Moonlight");
 
-    if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
+    if (QFile(QDir(startupApplicationDir).filePath("portable.dat")).exists()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
-        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::currentPath());
-        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, QDir::currentPath());
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, startupApplicationDir);
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, startupApplicationDir);
 
         // Initialize paths for portable mode
-        Path::initialize(true);
+        Path::initialize(true, startupApplicationDir);
     }
     else {
         // Initialize paths for standard installation
@@ -673,9 +723,13 @@ int main(int argc, char *argv[])
         return -1;
     }
 
-#ifdef STEAM_LINK
+#if defined(STEAM_LINK) || defined(Q_OS_WIN32)
     // Steam Link requires that we initialize video before creating our
     // QGuiApplication in order to configure the framebuffer correctly.
+    //
+    // We keep the video subsystem initialized on Windows because it's
+    // much more costly to reinitialize than other platforms. It hurts
+    // the settings page transition performance significantly.
     if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "SDL_InitSubSystem(SDL_INIT_VIDEO) failed: %s",
@@ -733,7 +787,34 @@ int main(int argc, char *argv[])
     // incorrect objects, so we don't need additional expensive parameter checks.
     SDL_SetHint("SDL_INVALID_PARAM_CHECKS", "1");
 
+    // Disable hotplug detection for SDL_GetKeyboards() and SDL_GetMice(). We don't
+    // use this functionality and it can cause hangs when querying broken devices.
+    SDL_SetHint("SDL_WINDOWS_DETECT_DEVICE_HOTPLUG", "0");
+
+    // SDL3 supports offloading scaling to the Wayland compositor, which we take
+    // advantage of in the GL_IS_SLOW case to help fillrate-limited GPUs. To stay
+    // consistent with our own scaling logic, we need aspect ratio scaling which
+    // KDE doesn't currently handle properly. As a compromise, we'll just enable
+    // aspect ratio scaling in non-KDE environments.
+    //
+    // NB: We do not force SDL_VIDEO_WAYLAND_MODE_SCALING to "stretch" on KDE,
+    // because SDL 3.6 has a workaround for KDE and switches the default to
+    // "aspect" for all desktops.
+    if (qgetenv("XDG_CURRENT_DESKTOP") != "KDE") {
+        SDL_SetHint("SDL_VIDEO_WAYLAND_MODE_SCALING", "aspect");
+    }
+
     QGuiApplication app(argc, argv);
+
+#ifdef Q_OS_DARWIN
+    // macOS defaults "Keyboard navigation" to text fields and lists only, which
+    // prevents Tab (and the gamepad navigation that synthesizes it) from moving
+    // focus between non-text controls on the settings page. Force Tab to reach
+    // all controls so keyboard and gamepad UI navigation work without requiring
+    // the user to enable a system accessibility setting. Other platforms already
+    // default to this behavior.
+    app.styleHints()->setTabFocusBehavior(Qt::TabFocusAllControls);
+#endif
 
 #ifdef Q_OS_UNIX
     // Register signal handlers to arbitrate between SDL and Qt.
@@ -796,6 +877,36 @@ int main(int argc, char *argv[])
                 "Running with SDL %d.%d.%d",
                 runtimeVersion.major, runtimeVersion.minor, runtimeVersion.patch);
 
+    // If we're running under sdl2-compat, it may tell us the underlying SDL3 version
+    const char* sdl3Version = SDL_GetHint("SDL3_VERSION");
+    int sdl3VersionInt = 0;
+    if (sdl3Version) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "SDL3 version: %s",
+                    sdl3Version);
+
+        // Parse the version into integer form
+        QStringList list = QString(sdl3Version).split('.');
+        Q_ASSERT(list.size() == 3);
+        if (list.size() == 3) {
+            sdl3VersionInt = SDL_VERSIONNUM(list.at(0).toInt(), list.at(1).toInt(), list.at(2).toInt());
+        }
+    }
+
+    // SDL 3.4.0 and 3.4.2 have bugs in atomic KMSDRM support that break us,
+    // so disable atomic on the affected SDL3 versions. Since not all versions
+    // of sdl2-compat will set the SDL3_VERSION hint, we assume that versions
+    // prior to 2.32.66 are affected (since that was released at the same time
+    // as SDL 3.4.4 with the atomic fixes).
+    if ((sdl3VersionInt != 0 && sdl3VersionInt < SDL_VERSIONNUM(3, 4, 4)) ||
+            (runtimeVersion.patch >= 50 && runtimeVersion.patch < 66)) {
+#if !defined(Q_OS_WIN32) && !defined(Q_OS_DARWIN)
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "Setting SDL_KMSDRM_ATOMIC=0 for older sdl2-compat/SDL3 version");
+        SDL_SetHint("SDL_KMSDRM_ATOMIC", "0");
+#endif
+    }
+
     // Apply the initial translation based on user preference
     StreamingPreferences::get()->retranslate();
 
@@ -847,14 +958,25 @@ int main(int argc, char *argv[])
     // gamepad-only navigation.
     QCursor().setPos(0xFFFF, 0xFFFF);
 #elif defined(Q_OS_WIN32)
-    // Set Microsoft YaHei as the default font for Windows to improve Chinese text rendering
-    QFont defaultFont("Microsoft YaHei", 9);
-    if (QFontDatabase::families().contains("Microsoft YaHei")) {
+    const QStringList fontFamilies = QFontDatabase::families();
+    QString defaultFontFamily = QStringLiteral("Segoe UI");
+
+    if (shouldUseChineseWindowsUiFont(StreamingPreferences::get()->language)) {
+        if (fontFamilies.contains(QStringLiteral("Microsoft YaHei UI"))) {
+            defaultFontFamily = QStringLiteral("Microsoft YaHei UI");
+        }
+        else if (fontFamilies.contains(QStringLiteral("Microsoft YaHei"))) {
+            defaultFontFamily = QStringLiteral("Microsoft YaHei");
+        }
+    }
+
+    QFont defaultFont(defaultFontFamily, 9);
+    defaultFont.setStyleHint(QFont::SansSerif);
+    if (fontFamilies.contains(defaultFontFamily)) {
         app.setFont(defaultFont);
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Set default font to Microsoft YaHei");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Set default font to %s", qPrintable(defaultFontFamily));
     } else {
-        // Fallback to system default if Microsoft YaHei is not available
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Microsoft YaHei font not found, using system default");
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s font not found, using system default", qPrintable(defaultFontFamily));
     }
 #elif !SDL_VERSION_ATLEAST(2, 0, 11) && defined(Q_OS_LINUX) && (defined(__arm__) || defined(__aarch64__))
     if (qgetenv("SDL_VIDEO_GL_DRIVER").isEmpty() && QGuiApplication::platformName() == "eglfs") {

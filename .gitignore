@@ -4,6 +4,8 @@
 **/.vs/
 **/.vscode/
 build/
+soundio/libsoundio/
+libs/
 config.tests/*/.qmake.stash
 config.tests/*/Makefile
 /.idea

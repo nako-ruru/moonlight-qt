@@ -86,6 +86,54 @@ CenteredGridView {
         return model
     }
 
+    function openAppView(computerIndex, computerName, showHiddenGames)
+    {
+        var component = Qt.createComponent("AppView.qml")
+        var properties = {"computerIndex": computerIndex, "objectName": computerName}
+        if (showHiddenGames === true) {
+            properties.showHiddenGames = true
+        }
+        var appView = component.createObject(stackView, properties)
+        stackView.push(appView)
+    }
+
+    function showAddressSelectionForComputer(computerIndex, computerName, openAppAfterSelection)
+    {
+        var addresses = computerModel.getConnectionAddressesForComputer(computerIndex)
+        if (addresses.length === 0) {
+            errorDialog.text = qsTr("No connection IP addresses are available for %1.").arg(computerName)
+            errorDialog.helpText = ""
+            errorDialog.open()
+            return
+        }
+
+        if (addresses.length === 1) {
+            if (openAppAfterSelection === true) {
+                openAppView(computerIndex, computerName, false)
+            }
+            return
+        }
+
+        var formattedAddresses = []
+        for (var i = 0; i < addresses.length; i++) {
+            var address = addresses[i]
+            formattedAddresses.push({
+                "address": address.address,
+                "port": address.port,
+                "displayText": address.display,
+                "type": address.type,
+                "isActive": address.isActive,
+                "isTested": address.isTested
+            })
+        }
+
+        selectAddressDialog.pcIndex = computerIndex
+        selectAddressDialog.pcName = computerName
+        selectAddressDialog.openAppAfterSelection = openAppAfterSelection === true
+        selectAddressDialog.addresses = formattedAddresses
+        selectAddressDialog.open()
+    }
+
     Row {
         anchors.centerIn: parent
         spacing: 5
@@ -241,11 +289,14 @@ CenteredGridView {
                 NavigableMenuItem {
                     text: qsTr("View All Apps")
                     onTriggered: {
-                        var component = Qt.createComponent("AppView.qml")
-                        var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name, "showHiddenGames": true})
-                        stackView.push(appView)
+                        openAppView(index, model.name, true)
                     }
                     visible: model.online && model.paired
+                }
+                NavigableMenuItem {
+                    text: qsTr("Select Connection IP")
+                    onTriggered: showAddressSelectionForComputer(index, model.name, false)
+                    visible: model.online && model.paired && computerModel.hasMultipleConnectionAddresses(index)
                 }
                 NavigableMenuItem {
                     text: qsTr("Wake PC")
@@ -294,10 +345,8 @@ CenteredGridView {
                     errorDialog.open()
                 }
                 else if (model.paired) {
-                    // go to game view
-                    var component = Qt.createComponent("AppView.qml")
-                    var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name})
-                    stackView.push(appView)
+                    // Go directly to app view; IP can be changed from there
+                    openAppView(index, model.name, false)
                 }
                 else {
                     var pin = computerModel.generatePinString()
@@ -459,6 +508,84 @@ CenteredGridView {
         }
     }
 
+    NavigableDialog {
+        id: selectAddressDialog
+        property int pcIndex: -1
+        property string pcName: ""
+        property bool openAppAfterSelection: false
+        property var addresses: []
+
+        title: qsTr("Select Connection IP")
+        standardButtons: DialogButtonBox.Ok | DialogButtonBox.Cancel
+        width: Math.max(320, Math.min(560, pcGrid.width - 40))
+
+        onOpened: {
+            var activeIndex = 0
+            for (var i = 0; i < addresses.length; i++) {
+                if (addresses[i].isActive) {
+                    activeIndex = i
+                    break
+                }
+            }
+            addressCombo.currentIndex = activeIndex
+            addressCombo.forceActiveFocus()
+        }
+
+        onAccepted: {
+            if (addressCombo.currentIndex < 0 || addressCombo.currentIndex >= addresses.length) {
+                return
+            }
+
+            var selectedAddress = addresses[addressCombo.currentIndex]
+            if (!computerModel.setActiveAddressForComputer(pcIndex, selectedAddress.address, selectedAddress.port)) {
+                errorDialog.text = qsTr("Unable to switch the connection IP for %1.").arg(pcName)
+                errorDialog.helpText = ""
+                errorDialog.open()
+                return
+            }
+
+            if (openAppAfterSelection) {
+                openAppView(pcIndex, pcName, false)
+            }
+        }
+
+        onClosed: {
+            addresses = []
+            openAppAfterSelection = false
+            pcIndex = -1
+            pcName = ""
+        }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: 8
+
+            Label {
+                text: qsTr("Choose the IP address to connect to %1:").arg(selectAddressDialog.pcName)
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+
+            AutoResizingComboBox {
+                id: addressCombo
+                model: selectAddressDialog.addresses
+                textRole: "displayText"
+                maximumWidth: parent.width
+                popup.width: width
+                Layout.fillWidth: true
+            }
+
+            Label {
+                visible: addressCombo.currentIndex >= 0 &&
+                         addressCombo.currentIndex < selectAddressDialog.addresses.length
+                text: visible ? qsTr("Address type: %1").arg(selectAddressDialog.addresses[addressCombo.currentIndex].type) : ""
+                color: "#CCCCCC"
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+        }
+    }
+
     NavigableMessageDialog {
         id: showPcDetailsDialog
         property string pcDetails : "";
@@ -562,12 +689,12 @@ CenteredGridView {
 
     DropArea {
         anchors.fill: parent
-        onEntered: {
+        onEntered: function(drag) {
             drag.accept(Qt.LinkAction)
             dragBorder.visible = true
         }
         onExited: dragBorder.visible = false
-        onDropped: {
+        onDropped: function(drop) {
             dragBorder.visible = false
             if (drop.hasUrls) {
                 // 获取拖入的第一个文件路径
@@ -619,7 +746,7 @@ CenteredGridView {
         propagateComposedEvents: true
         z: -1  // 确保这个MouseArea位于PC条目之下
         
-        onClicked: {
+        onClicked: function(mouse) {
             if (mouse.button === Qt.RightButton) {
                 if (backgroundImage.currentImageUrl) {
                     console.log("右键菜单被触发")
@@ -632,7 +759,7 @@ CenteredGridView {
     // 添加上下文菜单
     NavigableMenu {
         id: backgroundContextMenu
-        property int lastRefreshTime: 0  // 明确声明属性
+        property real lastRefreshTime: 0  // Date.now() is a 13-digit millisecond timestamp
         
         NavigableMenuItem {
             parentMenu: backgroundContextMenu
@@ -737,7 +864,7 @@ CenteredGridView {
 
     ImageUtils {
         id: imageUtils
-        onSaveCompleted: {
+        onSaveCompleted: function(success, message) {
             if (success) {
                 saveNotification.text = "图片已保存到: " + message
                 // 自动关闭通知

@@ -14,6 +14,14 @@ Flickable {
     topMargin: 60
     signal languageChanged()
 
+    readonly property bool useCuteChineseTitleFont: StreamingPreferences.language === StreamingPreferences.LANG_ZH_CN ||
+                                                   StreamingPreferences.language === StreamingPreferences.LANG_ZH_TW ||
+                                                   (StreamingPreferences.language === StreamingPreferences.LANG_AUTO &&
+                                                    Qt.locale().name.indexOf("zh") === 0)
+    property font defaultTitleFont: Qt.font({ bold: true, pointSize: 13 })
+    property font cuteChineseTitleFont: Qt.font({ family: "YouYuan", bold: true, pointSize: 13 })
+    property font groupBoxTitleFont: useCuteChineseTitleFont ? cuteChineseTitleFont : defaultTitleFont
+
     boundsBehavior: Flickable.OvershootBounds
 
     contentWidth: settingsColumn1.width > settingsColumn2.width ? settingsColumn1.width : settingsColumn2.width
@@ -129,11 +137,7 @@ Flickable {
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
             title: "<b><font color=\"#FFA5D2\">⚙ " + qsTr("Basic Settings") + "</font></b>"
-            font {
-                family: "YouYuan"
-                bold: true
-                pointSize: 13
-            }
+            font: settingsPage.groupBoxTitleFont
 
             Column {
                 anchors.fill: parent
@@ -804,6 +808,23 @@ Flickable {
                     hoverEnabled: true
                 }
 
+                CheckBox {
+                    id: sunshineAbrCheck
+                    width: parent.width
+                    hoverEnabled: true
+                    text: qsTr("Smart bitrate with Sunshine")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.enableSunshineAbr
+                    onCheckedChanged: {
+                        StreamingPreferences.enableSunshineAbr = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 8000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Allows Sunshine to automatically adjust stream bitrate up to the selected video bitrate when the host supports ABR.")
+                }
+
                 Label {
                     width: parent.width
                     id: windowModeTitle
@@ -996,7 +1017,7 @@ Flickable {
                         maximumLength: 3
                         inputMethodHints: Qt.ImhDigitsOnly
                         validator: IntValidator{bottom:20; top:100}
-                        width: 60
+                        Layout.preferredWidth: 60
                         visible: streamResolutionScaleCheck.checked
                         text: StreamingPreferences.streamResolutionScaleRatio.toString()
                         onTextChanged: {
@@ -1018,7 +1039,7 @@ Flickable {
                 RowLayout {
                     CheckBox {
                         id: remoteResolutionCheck
-                        width: parent.width
+                        Layout.fillWidth: true
                         text: qsTr("Remote Resolution")
                         font.pointSize: 12
                         checked: StreamingPreferences.remoteResolution
@@ -1033,7 +1054,7 @@ Flickable {
                         inputMethodHints: Qt.ImhDigitsOnly
                         placeholderText: "1280"
                         validator: IntValidator{bottom:256; top:8192}
-                        width: 120
+                        Layout.preferredWidth: 120
                         visible: remoteResolutionCheck.checked
                         text: StreamingPreferences.remoteResolutionWidth > 0 ? StreamingPreferences.remoteResolutionWidth.toString() : "800"
                         onTextChanged: {
@@ -1048,7 +1069,7 @@ Flickable {
                         text: "x"
                         font.bold: true
                         visible: remoteResolutionCheck.checked
-                        anchors.verticalCenter: remoteResolutionCheck.verticalCenter
+                        Layout.alignment: Qt.AlignVCenter
                     }
                     
                     TextField {
@@ -1057,7 +1078,7 @@ Flickable {
                         inputMethodHints: Qt.ImhDigitsOnly
                         placeholderText: "720"
                         validator: IntValidator{bottom:256; top:8192}
-                        width: 120
+                        Layout.preferredWidth: 120
                         visible: remoteResolutionCheck.checked
                         text: StreamingPreferences.remoteResolutionHeight > 0 ? StreamingPreferences.remoteResolutionHeight.toString() : "600"
                         onTextChanged: {
@@ -1086,7 +1107,7 @@ Flickable {
                         maximumLength: 3
                         inputMethodHints: Qt.ImhDigitsOnly
                         validator: IntValidator{bottom:1; top:512}
-                        width: 80
+                        Layout.preferredWidth: 80
                         visible: remoteFpsCheck.checked
                         text: StreamingPreferences.remoteFpsRate > 0 ? StreamingPreferences.remoteFpsRate.toString() : "60"
                         onTextChanged: {
@@ -1102,7 +1123,7 @@ Flickable {
                         text: qsTr("FPS")
                         font.bold: true
                         visible: remoteFpsCheck.checked
-                        anchors.verticalCenter: remoteFpsCheck.verticalCenter
+                        Layout.alignment: Qt.AlignVCenter
                     }
                 }
             }
@@ -1113,11 +1134,7 @@ Flickable {
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
             title: "<b><font color=\"#FFA5D2\">🎵 " + qsTr("Audio Settings") + "</font></b>"
-            font {
-                family: "YouYuan"
-                bold: true
-                pointSize: 13
-            }
+            font: settingsPage.groupBoxTitleFont
 
             Column {
                 anchors.fill: parent
@@ -1161,6 +1178,10 @@ Flickable {
                         ListElement {
                             text: qsTr("7.1 surround sound")
                             val: StreamingPreferences.AC_71_SURROUND
+                        }
+                        ListElement {
+                            text: qsTr("7.1.4 surround sound")
+                            val: StreamingPreferences.AC_714_SURROUND
                         }
                     }
                     // ::onActivated must be used, as it only listens for when the index is changed by a human
@@ -1212,52 +1233,6 @@ Flickable {
                         StreamingPreferences.enableMicrophone = checked
                     }
                 }
-
-                Label {
-                    width: parent.width
-                    text: qsTr("Overlay menu position")
-                    font.pointSize: 12
-                    wrapMode: Text.Wrap
-                }
-
-                AutoResizingComboBox {
-                    Component.onCompleted: {
-                        var saved = StreamingPreferences.overlayMenuPosition
-                        currentIndex = 0
-                        for (var i = 0; i < overlayMenuModel.count; i++) {
-                            if (overlayMenuModel.get(i).val === saved) {
-                                currentIndex = i
-                                break
-                            }
-                        }
-                        activated(currentIndex)
-                    }
-
-                    id: overlayMenuComboBox
-                    textRole: "text"
-                    model: ListModel {
-                        id: overlayMenuModel
-                        ListElement {
-                            text: qsTr("Right edge (default)")
-                            val: StreamingPreferences.OMP_RIGHT_EDGE
-                        }
-                        ListElement {
-                            text: qsTr("Left edge")
-                            val: StreamingPreferences.OMP_LEFT_EDGE
-                        }
-                        ListElement {
-                            text: qsTr("At cursor position")
-                            val: StreamingPreferences.OMP_AT_CURSOR
-                        }
-                        ListElement {
-                            text: qsTr("Disabled")
-                            val: StreamingPreferences.OMP_DISABLED
-                        }
-                    }
-                    onActivated: {
-                        StreamingPreferences.overlayMenuPosition = overlayMenuModel.get(currentIndex).val
-                    }
-                }
             }
         }
 
@@ -1266,11 +1241,7 @@ Flickable {
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
             title: "<b><font color=\"#FFA5D2\">🖥️ " + qsTr("Host Settings") + "</font></b>"
-            font {
-                family: "YouYuan"
-                bold: true
-                pointSize: 13
-            }
+            font: settingsPage.groupBoxTitleFont
 
             Column {
                 anchors.fill: parent
@@ -1426,11 +1397,7 @@ Flickable {
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
             title: "<b><font color=\"#FFA5D2\">🎨 " + qsTr("UI Settings") + "</font></b>"
-            font {
-                family: "YouYuan"
-                bold: true
-                pointSize: 13
-            }
+            font: settingsPage.groupBoxTitleFont
 
             Column {
                 anchors.fill: parent
@@ -1540,10 +1507,10 @@ Flickable {
                             text: "Português" // Portuguese
                             val: StreamingPreferences.LANG_PT
                         }
-                        /* ListElement {
+                        ListElement {
                             text: "Português do Brasil" // Brazilian Portuguese
                             val: StreamingPreferences.LANG_PT_BR
-                        } */
+                        }
                         ListElement {
                             text: "Ελληνικά" // Greek
                             val: StreamingPreferences.LANG_EL
@@ -1722,6 +1689,68 @@ Flickable {
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Prevents the screensaver from starting or the display from going to sleep while streaming.")
                 }
+
+                CheckBox {
+                    id: autoUpdateCheckBox
+                    width: parent.width
+                    text: qsTr("Automatically check for updates")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.autoUpdateCheck
+                    onCheckedChanged: {
+                        StreamingPreferences.autoUpdateCheck = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 5000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Check for new versions of Moonlight when the app starts.")
+                }
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Overlay menu position")
+                    font.pointSize: 12
+                    wrapMode: Text.Wrap
+                }
+
+                AutoResizingComboBox {
+                    Component.onCompleted: {
+                        var saved = StreamingPreferences.overlayMenuPosition
+                        currentIndex = 0
+                        for (var i = 0; i < overlayMenuModel.count; i++) {
+                            if (overlayMenuModel.get(i).val === saved) {
+                                currentIndex = i
+                                break
+                            }
+                        }
+                        activated(currentIndex)
+                    }
+
+                    id: overlayMenuComboBox
+                    textRole: "text"
+                    model: ListModel {
+                        id: overlayMenuModel
+                        ListElement {
+                            text: qsTr("Right edge (default)")
+                            val: StreamingPreferences.OMP_RIGHT_EDGE
+                        }
+                        ListElement {
+                            text: qsTr("Left edge")
+                            val: StreamingPreferences.OMP_LEFT_EDGE
+                        }
+                        ListElement {
+                            text: qsTr("Floating button")
+                            val: StreamingPreferences.OMP_BUTTON
+                        }
+                        ListElement {
+                            text: qsTr("Disabled")
+                            val: StreamingPreferences.OMP_DISABLED
+                        }
+                    }
+                    onActivated: {
+                        StreamingPreferences.overlayMenuPosition = overlayMenuModel.get(currentIndex).val
+                    }
+                }
             }
         }
     }
@@ -1739,11 +1768,7 @@ Flickable {
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
             title: "<b><font color=\"#FFA5D2\">⌨️ " + qsTr("Input Settings") + "</font></b>"
-            font {
-                family: "YouYuan"
-                bold: true
-                pointSize: 13
-            }
+            font: settingsPage.groupBoxTitleFont
 
             Column {
                 anchors.fill: parent
@@ -1921,11 +1946,7 @@ Flickable {
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
             title: "<b><font color=\"#FFA5D2\">🎮 " + qsTr("Gamepad Settings") + "</font></b>"
-            font {
-                family: "YouYuan"
-                bold: true
-                pointSize: 13
-            }
+            font: settingsPage.groupBoxTitleFont
 
             Column {
                 anchors.fill: parent
@@ -1992,6 +2013,70 @@ Flickable {
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Allows Moonlight to capture gamepad inputs even if it's not the current window in focus")
                 }
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Gamepad quit combo")
+                    font.pointSize: 12
+                    wrapMode: Text.Wrap
+                }
+
+                AutoResizingComboBox {
+                    Component.onCompleted: {
+                        var saved_combo = StreamingPreferences.gamepadQuitCombo
+                        currentIndex = 0
+                        for (var i = 0; i < gamepadQuitComboListModel.count; i++) {
+                            if (saved_combo === gamepadQuitComboListModel.get(i).val) {
+                                currentIndex = i
+                                break
+                            }
+                        }
+                        activated(currentIndex)
+                    }
+
+                    id: gamepadQuitComboComboBox
+                    textRole: "text"
+                    model: ListModel {
+                        id: gamepadQuitComboListModel
+                        ListElement {
+                            text: qsTr("Start + Select + L1 + R1 (Default)")
+                            val: StreamingPreferences.GQC_DEFAULT
+                        }
+                        ListElement {
+                            text: qsTr("Select + L1 + R1 + X")
+                            val: StreamingPreferences.GQC_SELECT_L1_R1_X
+                        }
+                        ListElement {
+                            text: qsTr("Select + L1 + R1 + Y")
+                            val: StreamingPreferences.GQC_SELECT_L1_R1_Y
+                        }
+                        ListElement {
+                            text: qsTr("Start + L1 + R1 + A")
+                            val: StreamingPreferences.GQC_START_L1_R1_A
+                        }
+                        ListElement {
+                            text: qsTr("Start + L1 + R1 + B")
+                            val: StreamingPreferences.GQC_START_L1_R1_B
+                        }
+                        ListElement {
+                            text: qsTr("L1 + R1 + X + Y")
+                            val: StreamingPreferences.GQC_L1_R1_X_Y
+                        }
+                        ListElement {
+                            text: qsTr("L1 + R1 + A + B")
+                            val: StreamingPreferences.GQC_L1_R1_A_B
+                        }
+                    }
+
+                    onActivated: {
+                        StreamingPreferences.gamepadQuitCombo = gamepadQuitComboListModel.get(currentIndex).val
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 5000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Choose which button combination exits streaming. Use alternatives if the default doesn't work on your device.")
+                }
             }
         }
 
@@ -2000,11 +2085,7 @@ Flickable {
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
             title: "<b><font color=\"#FFA5D2\">⚗️ " + qsTr("Advanced Settings") + "</font></b>"
-            font {
-                family: "YouYuan"
-                bold: true
-                pointSize: 13
-            }
+            font: settingsPage.groupBoxTitleFont
 
             Column {
                 anchors.fill: parent

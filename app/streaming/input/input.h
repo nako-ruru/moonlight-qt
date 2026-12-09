@@ -171,11 +171,21 @@ public:
         KeyComboPasteText,
         KeyComboTogglePointerRegionLock,
         KeyComboQuitAndExit,
+        KeyComboToggleKeyboardGrab,
         KeyComboMax
     };
 
     // 公开 performSpecialKeyCombo 以便从悬浮菜单调用
     void performSpecialKeyCombo(KeyCombo combo);
+
+    // Toggle gamepad mouse emulation for the first connected gamepad
+    bool toggleGamepadMouseEmulation();
+
+    // Check if any gamepad has mouse emulation currently active
+    bool isMouseEmulationActive();
+
+    // Update the gamepad mouse setting at runtime
+    void setGamepadMouse(bool enabled) { m_GamepadMouse = enabled; }
 
 private:
 
@@ -216,6 +226,7 @@ private:
     bool m_SwapWinAltKeys;
     bool m_ReverseScrollDirection;
     bool m_SwapFaceButtons;
+    StreamingPreferences::GamepadQuitCombo m_GamepadQuitCombo;
 
     bool m_MouseWasInVideoRegion;
     bool m_PendingMouseButtonsAllUpOnVideoRegionLeave;
@@ -225,7 +236,8 @@ private:
     int m_GamepadMask;
     GamepadState m_GamepadState[MAX_GAMEPADS];
     QSet<short> m_KeysDown;
-    bool m_FakeCaptureActive;
+    bool m_FakeMouseCaptureActive;
+    bool m_KeyboardCaptureActive;
     QString m_OldIgnoreDevices;
     QString m_OldIgnoreDevicesExcept;
     QStringList m_IgnoreDeviceGuids;

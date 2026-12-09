@@ -195,7 +195,7 @@ GlobalCommandLineParser::ParseResult GlobalCommandLineParser::parse(const QStrin
             }
         }
 
-        parser.showError(QString("Invalid action"));
+        parser.showError("Invalid action");
     }
 }
 
@@ -301,9 +301,10 @@ StreamCommandLineParser::StreamCommandLineParser()
         {"borderless", StreamingPreferences::WM_FULLSCREEN_DESKTOP},
     };
     m_AudioConfigMap = {
-        {"stereo",       StreamingPreferences::AC_STEREO},
-        {"5.1-surround", StreamingPreferences::AC_51_SURROUND},
-        {"7.1-surround", StreamingPreferences::AC_71_SURROUND},
+        {"stereo",         StreamingPreferences::AC_STEREO},
+        {"5.1-surround",   StreamingPreferences::AC_51_SURROUND},
+        {"7.1-surround",   StreamingPreferences::AC_71_SURROUND},
+        {"7.1.4-surround", StreamingPreferences::AC_714_SURROUND},
     };
     m_VideoCodecMap = {
         {"auto",  StreamingPreferences::VCC_AUTO},

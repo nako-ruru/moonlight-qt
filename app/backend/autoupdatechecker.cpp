@@ -1,14 +1,26 @@
 #include "autoupdatechecker.h"
+#include "portableupdateinstaller.h"
+#include "path.h"
 
-#include <QNetworkReply>
+#include <QDir>
+#include <QFile>
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QSysInfo>
+#include <QTextStream>
+
+// GitHub repository for update checks
+#define GITHUB_OWNER "qiin2333"
+#define GITHUB_REPO  "moonlight-qt"
 
 AutoUpdateChecker::AutoUpdateChecker(QObject *parent) :
     QObject(parent)
 {
     m_Nam = new QNetworkAccessManager(this);
+    m_PortableUpdateInstaller = new PortableUpdateInstaller(this);
 
     // Never communicate over HTTP
     m_Nam->setStrictTransportSecurityEnabled(true);
@@ -25,6 +37,21 @@ AutoUpdateChecker::AutoUpdateChecker(QObject *parent) :
 
     // Should at least have a 1.0-style version number
     Q_ASSERT(m_CurrentVersionQuad.count() > 1);
+
+    connect(m_PortableUpdateInstaller, &PortableUpdateInstaller::onPortableUpdateStatusChanged,
+            this, &AutoUpdateChecker::onPortableUpdateStatusChanged);
+    connect(m_PortableUpdateInstaller, &PortableUpdateInstaller::onPortableUpdateFailed,
+            this, &AutoUpdateChecker::onPortableUpdateFailed);
+}
+
+bool AutoUpdateChecker::supportsInAppUpdate() const
+{
+    return m_PortableUpdateInstaller->supportsInAppUpdate();
+}
+
+void AutoUpdateChecker::installUpdate(QString url)
+{
+    m_PortableUpdateInstaller->installUpdate(url);
 }
 
 void AutoUpdateChecker::start()
@@ -34,7 +61,7 @@ void AutoUpdateChecker::start()
         return;
     }
 
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(STEAM_LINK) || defined(APP_IMAGE) // Only run update checker on platforms without auto-update
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(STEAM_LINK) || defined(APP_IMAGE)
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0) && QT_VERSION < QT_VERSION_CHECK(5, 15, 1) && !defined(QT_NO_BEARERMANAGEMENT)
     // HACK: Set network accessibility to work around QTBUG-80947 (introduced in Qt 5.14.0 and fixed in Qt 5.15.1)
     QT_WARNING_PUSH
@@ -43,9 +70,17 @@ void AutoUpdateChecker::start()
     QT_WARNING_POP
 #endif
 
-    // We'll get a callback when this is finished
-    QUrl url("https://moonlight-stream.org/updates/qt.json");
+    // Query GitHub Releases API for the latest release
+    QUrl url(QString("https://api.github.com/repos/%1/%2/releases/latest")
+                 .arg(GITHUB_OWNER, GITHUB_REPO));
     QNetworkRequest request(url);
+
+    // GitHub API requires a User-Agent header
+    request.setHeader(QNetworkRequest::UserAgentHeader,
+                      QString("Moonlight/%1").arg(VERSION_STR));
+    // Request JSON response
+    request.setRawHeader("Accept", "application/vnd.github+json");
+
 #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
     request.setAttribute(QNetworkRequest::Http2AllowedAttribute, true);
 #else
@@ -55,30 +90,89 @@ void AutoUpdateChecker::start()
 #endif
 }
 
-void AutoUpdateChecker::parseStringToVersionQuad(QString& string, QVector<int>& version)
+void AutoUpdateChecker::parseStringToVersionQuad(const QString& string, QVector<int>& version)
 {
-    QStringList list = string.split('.');
+    version.clear();
+
+    // Strip leading 'v' and ignore SemVer suffixes/build metadata:
+    //   v6.2.82                  -> 6.2.82
+    //   6.2.82+14.g13ca12da.dirty -> 6.2.82
+    //   v6.2.82-14-g13ca12da      -> 6.2.82
+    QString versionStr = string.trimmed();
+    if (versionStr.startsWith('v') || versionStr.startsWith('V')) {
+        versionStr = versionStr.mid(1);
+    }
+
+    int suffixIndex = versionStr.indexOf('+');
+    int prereleaseIndex = versionStr.indexOf('-');
+    if (suffixIndex < 0 || (prereleaseIndex >= 0 && prereleaseIndex < suffixIndex)) {
+        suffixIndex = prereleaseIndex;
+    }
+    if (suffixIndex >= 0) {
+        versionStr = versionStr.left(suffixIndex);
+    }
+
+    QStringList list = versionStr.split('.');
     for (const QString& component : std::as_const(list)) {
-        version.append(component.toInt());
+        bool ok = false;
+        int value = component.toInt(&ok);
+        if (!ok) {
+            break;
+        }
+        version.append(value);
     }
 }
 
-QString AutoUpdateChecker::getPlatform()
+QString AutoUpdateChecker::getExpectedAssetSuffix() const
 {
-#if defined(STEAM_LINK)
-    return QStringLiteral("steamlink");
+#if defined(Q_OS_WIN32)
+    return isPortableInstall() ? QStringLiteral(".zip") : QStringLiteral(".exe");
+#elif defined(Q_OS_DARWIN)
+    return QStringLiteral(".dmg");
 #elif defined(APP_IMAGE)
-    return QStringLiteral("appimage");
-#elif defined(Q_OS_DARWIN) && QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    // Qt 6 changed this from 'osx' to 'macos'. Use the old one
-    // to be consistent (and not require another entry in the manifest).
-    return QStringLiteral("osx");
+    return QStringLiteral(".AppImage");
 #else
-    return QSysInfo::productType();
+    return QString();
 #endif
 }
 
-int AutoUpdateChecker::compareVersion(QVector<int>& version1, QVector<int>& version2) {
+bool AutoUpdateChecker::isPortableInstall() const
+{
+#if defined(Q_OS_WIN32)
+    return QFile::exists(QDir(Path::getPortableRootDir()).filePath("portable.dat"));
+#else
+    return false;
+#endif
+}
+
+QString AutoUpdateChecker::getExpectedAssetPrefix() const
+{
+#if defined(Q_OS_WIN32)
+    if (isPortableInstall()) {
+        return QStringLiteral("MoonlightPortable-%1-").arg(getCurrentBuildArch());
+    }
+
+    return QStringLiteral("MoonlightSetup-");
+#else
+    return QString();
+#endif
+}
+
+QString AutoUpdateChecker::getCurrentBuildArch() const
+{
+    QString buildArch = QSysInfo::buildCpuArchitecture();
+
+    if (buildArch == "x86_64") {
+        return QStringLiteral("x64");
+    }
+    else if (buildArch == "i386") {
+        return QStringLiteral("x86");
+    }
+
+    return buildArch.toLower();
+}
+
+int AutoUpdateChecker::compareVersion(const QVector<int>& version1, const QVector<int>& version2) {
     for (int i = 0;; i++) {
         int v1Val = 0;
         int v2Val = 0;
@@ -129,90 +223,95 @@ void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
         QJsonParseError error;
         QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonString.toUtf8(), &error);
         if (jsonDoc.isNull()) {
-            qWarning() << "Update manifest malformed:" << error.errorString();
+            qWarning() << "GitHub release response malformed:" << error.errorString();
             return;
         }
 
-        QJsonArray array = jsonDoc.array();
-        if (array.isEmpty()) {
-            qWarning() << "Update manifest doesn't contain an array";
+        if (!jsonDoc.isObject()) {
+            qWarning() << "GitHub release response is not a JSON object";
             return;
         }
 
-        for (const auto& updateEntry : std::as_const(array)) {
-            if (updateEntry.isObject()) {
-                QJsonObject updateObj = updateEntry.toObject();
-                if (!updateObj.contains("platform") ||
-                        !updateObj.contains("arch") ||
-                        !updateObj.contains("version") ||
-                        !updateObj.contains("browser_url")) {
-                    qWarning() << "Update manifest entry missing vital field";
-                    continue;
-                }
+        QJsonObject releaseObj = jsonDoc.object();
 
-                if (!updateObj["platform"].isString() ||
-                        !updateObj["arch"].isString() ||
-                        !updateObj["version"].isString() ||
-                        !updateObj["browser_url"].isString()) {
-                    qWarning() << "Update manifest entry has unexpected vital field type";
-                    continue;
-                }
+        // GitHub Releases API response format:
+        // {
+        //   "tag_name": "v6.3.0",
+        //   "name": "Release 6.3.0",
+        //   "html_url": "https://github.com/owner/repo/releases/tag/v6.3.0",
+        //   "prerelease": false,
+        //   "draft": false,
+        //   "assets": [
+        //     {
+        //       "name": "MoonlightSetup-x64-6.3.0.exe",
+        //       "browser_download_url": "https://github.com/..."
+        //     }
+        //   ]
+        // }
 
-                if (updateObj["arch"] == QSysInfo::buildCpuArchitecture() &&
-                        updateObj["platform"] == getPlatform()) {
+        // Skip pre-releases and drafts
+        if (releaseObj["prerelease"].toBool(false) || releaseObj["draft"].toBool(false)) {
+            qDebug() << "Latest GitHub release is a pre-release or draft, skipping";
+            return;
+        }
 
-                    // Check the kernel version minimum if one exists
-                    if (updateObj.contains("kernel_version_at_least") && updateObj["kernel_version_at_least"].isString()) {
-                        QVector<int> requiredVersionQuad;
-                        QVector<int> actualVersionQuad;
+        if (!releaseObj.contains("tag_name") || !releaseObj["tag_name"].isString()) {
+            qWarning() << "GitHub release missing tag_name";
+            return;
+        }
 
-                        QString requiredVersion = updateObj["kernel_version_at_least"].toString();
-                        QString actualVersion = QSysInfo::kernelVersion();
-                        parseStringToVersionQuad(requiredVersion, requiredVersionQuad);
-                        parseStringToVersionQuad(actualVersion, actualVersionQuad);
+        QString tagName = releaseObj["tag_name"].toString();
+        qDebug() << "Latest GitHub release tag:" << tagName;
 
-                        if (compareVersion(actualVersionQuad, requiredVersionQuad) < 0) {
-                            qDebug() << "Skipping manifest entry due to kernel version (" << actualVersion << "<" << requiredVersion << ")";
-                            continue;
+        // Parse version from tag (strip 'v' prefix if present)
+        QVector<int> latestVersionQuad;
+        parseStringToVersionQuad(tagName, latestVersionQuad);
+
+        int res = compareVersion(m_CurrentVersionQuad, latestVersionQuad);
+        if (res < 0) {
+            // Current version is older than latest release
+            qDebug() << "Update available:" << tagName;
+
+            // Try to find a platform-specific download URL from assets
+            QString downloadUrl;
+            QString expectedPrefix = getExpectedAssetPrefix();
+            QString expectedSuffix = getExpectedAssetSuffix();
+
+            if (!expectedSuffix.isEmpty() && releaseObj.contains("assets") && releaseObj["assets"].isArray()) {
+                QJsonArray assets = releaseObj["assets"].toArray();
+                for (const auto& asset : std::as_const(assets)) {
+                    if (asset.isObject()) {
+                        QJsonObject assetObj = asset.toObject();
+                        QString assetName = assetObj["name"].toString();
+                        bool prefixMatches = expectedPrefix.isEmpty() ||
+                                             assetName.startsWith(expectedPrefix, Qt::CaseInsensitive);
+                        bool suffixMatches = assetName.endsWith(expectedSuffix, Qt::CaseInsensitive);
+
+                        if (prefixMatches && suffixMatches) {
+                            downloadUrl = assetObj["browser_download_url"].toString();
+                            qDebug() << "Found matching asset:" << assetName;
+                            break;
                         }
                     }
-
-                    qDebug() << "Found update manifest match for current platform";
-
-                    QString latestVersion = updateObj["version"].toString();
-                    qDebug() << "Latest version of Moonlight for this platform is:" << latestVersion;
-
-                    QVector<int> latestVersionQuad;
-                    parseStringToVersionQuad(latestVersion, latestVersionQuad);
-
-                    int res = compareVersion(m_CurrentVersionQuad, latestVersionQuad);
-                    if (res < 0) {
-                        // m_CurrentVersionQuad < latestVersionQuad
-                        qDebug() << "Update available";
-                        emit onUpdateAvailable(updateObj["version"].toString(),
-                                               updateObj["browser_url"].toString());
-                        return;
-                    }
-                    else if (res > 0) {
-                        qDebug() << "Update manifest version lower than current version";
-                        return;
-                    }
-                    else {
-                        qDebug() << "Update manifest version equal to current version";
-                        return;
-                    }
                 }
             }
-            else {
-                qWarning() << "Update manifest contained unrecognized entry:" << updateEntry.toString();
-            }
-        }
 
-        qWarning() << "No entry in update manifest found for current platform:"
-                   << QSysInfo::buildCpuArchitecture() << getPlatform() << QSysInfo::kernelVersion();
+            // Fall back to the release page URL if no matching asset found
+            if (downloadUrl.isEmpty()) {
+                downloadUrl = releaseObj["html_url"].toString();
+            }
+
+            emit onUpdateAvailable(tagName, downloadUrl);
+        }
+        else if (res > 0) {
+            qDebug() << "Current version is newer than latest release";
+        }
+        else {
+            qDebug() << "Current version matches latest release";
+        }
     }
     else {
-        qWarning() << "Update checking failed with error:" << reply->error();
+        qWarning() << "Update checking failed:" << reply->error() << reply->errorString();
         reply->deleteLater();
     }
 }

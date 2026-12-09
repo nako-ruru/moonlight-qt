@@ -85,6 +85,7 @@ private:
         Monitored,
     };
 
+    bool m_DebugLayer;
     Microsoft::WRL::ComPtr<IDXGIFactory5> m_Factory;
     int m_AdapterIndex;
     Microsoft::WRL::ComPtr<ID3D11Device5> m_RenderDevice, m_DecodeDevice;
@@ -115,6 +116,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D11Resource> m_BackBufferResource;
     VideoEnhancement* m_VideoEnhancement;
     bool m_AutoStreamSuperResolution = false;
+    bool m_VideoProcessorOutputRGBA = false;
 
     DECODER_PARAMETERS m_DecoderParams;
     DXGI_FORMAT m_TextureFormat;

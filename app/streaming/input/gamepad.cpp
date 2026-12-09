@@ -342,6 +342,10 @@ void SdlInputHandler::handleControllerButtonEvent(SDL_ControllerButtonEvent* eve
                                 "Mouse emulation active");
                     Session::get()->notifyMouseEmulationMode(true);
                 }
+                else {
+                    // Gamepad mouse disabled — long-press Start opens overlay menu
+                    Session::get()->showQtOverlayMenu();
+                }
             }
         }
         else if (state->mouseEmulationTimer != 0) {
@@ -363,21 +367,49 @@ void SdlInputHandler::handleControllerButtonEvent(SDL_ControllerButtonEvent* eve
         }
     }
 
-    // Handle Start+Select+L1+R1 as a gamepad quit combo
-    if (state->buttons == (PLAY_FLAG | BACK_FLAG | LB_FLAG | RB_FLAG) && qgetenv("NO_GAMEPAD_QUIT") != "1") {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Detected quit gamepad button combo");
+    // Handle configurable gamepad quit combo
+    if (qgetenv("NO_GAMEPAD_QUIT") != "1") {
+        int quitComboMask;
+        switch (m_GamepadQuitCombo) {
+        case StreamingPreferences::GQC_SELECT_L1_R1_X:
+            quitComboMask = BACK_FLAG | LB_FLAG | RB_FLAG | X_FLAG;
+            break;
+        case StreamingPreferences::GQC_SELECT_L1_R1_Y:
+            quitComboMask = BACK_FLAG | LB_FLAG | RB_FLAG | Y_FLAG;
+            break;
+        case StreamingPreferences::GQC_START_L1_R1_A:
+            quitComboMask = PLAY_FLAG | LB_FLAG | RB_FLAG | A_FLAG;
+            break;
+        case StreamingPreferences::GQC_START_L1_R1_B:
+            quitComboMask = PLAY_FLAG | LB_FLAG | RB_FLAG | B_FLAG;
+            break;
+        case StreamingPreferences::GQC_L1_R1_X_Y:
+            quitComboMask = LB_FLAG | RB_FLAG | X_FLAG | Y_FLAG;
+            break;
+        case StreamingPreferences::GQC_L1_R1_A_B:
+            quitComboMask = LB_FLAG | RB_FLAG | A_FLAG | B_FLAG;
+            break;
+        case StreamingPreferences::GQC_DEFAULT:
+        default:
+            quitComboMask = PLAY_FLAG | BACK_FLAG | LB_FLAG | RB_FLAG;
+            break;
+        }
 
-        // Push a quit event to the main loop
-        SDL_Event event;
-        event.type = SDL_QUIT;
-        event.quit.timestamp = SDL_GetTicks();
-        SDL_PushEvent(&event);
+        if (state->buttons == quitComboMask) {
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                        "Detected quit gamepad button combo");
 
-        // Clear buttons down on this gamepad
-        LiSendMultiControllerEvent(state->index, m_GamepadMask,
-                                   0, 0, 0, 0, 0, 0, 0);
-        return;
+            // Push a quit event to the main loop
+            SDL_Event event;
+            event.type = SDL_QUIT;
+            event.quit.timestamp = SDL_GetTicks();
+            SDL_PushEvent(&event);
+
+            // Clear buttons down on this gamepad
+            LiSendMultiControllerEvent(state->index, m_GamepadMask,
+                                       0, 0, 0, 0, 0, 0, 0);
+            return;
+        }
     }
 
     // Handle Select+L1+R1+X as a gamepad overlay combo
@@ -460,7 +492,9 @@ void SdlInputHandler::handleControllerTouchpadEvent(SDL_ControllerTouchpadEvent*
         return;
     }
 
-    LiSendControllerTouchEvent((uint8_t)state->index, eventType, event->finger, event->x, event->y, event->pressure);
+    LiSendControllerTouchEvent2((uint8_t)state->index, eventType,
+                                (uint8_t)event->touchpad, event->finger,
+                                event->x, event->y, event->pressure);
 }
 
 #endif
@@ -662,6 +696,9 @@ void SdlInputHandler::handleControllerDeviceEvent(SDL_ControllerDeviceEvent* eve
         }
         if (SDL_GameControllerGetNumTouchpads(state->controller) > 0) {
             capabilities |= LI_CCAP_TOUCHPAD;
+            if (SDL_GameControllerGetNumTouchpads(state->controller) > 1) {
+                capabilities |= LI_CCAP_DUAL_TOUCHPAD;
+            }
         }
         if (SDL_GameControllerHasSensor(state->controller, SDL_SENSOR_ACCEL)) {
             capabilities |= LI_CCAP_ACCEL;
@@ -1005,4 +1042,44 @@ int SdlInputHandler::getAttachedGamepadMask()
     }
 
     return mask;
+}
+
+bool SdlInputHandler::toggleGamepadMouseEmulation()
+{
+    // Find the first active gamepad and toggle its mouse emulation
+    for (int i = 0; i < MAX_GAMEPADS; i++) {
+        if (m_GamepadState[i].controller != nullptr) {
+            GamepadState* state = &m_GamepadState[i];
+            if (state->mouseEmulationTimer != 0) {
+                // Deactivate
+                SDL_RemoveTimer(state->mouseEmulationTimer);
+                state->mouseEmulationTimer = 0;
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                            "Mouse emulation deactivated (via menu)");
+                Session::get()->notifyMouseEmulationMode(false);
+                return false;
+            } else {
+                // Activate
+                sendGamepadState(state);
+                state->mouseEmulationTimer = SDL_AddTimer(
+                    MOUSE_EMULATION_POLLING_INTERVAL,
+                    SdlInputHandler::mouseEmulationTimerCallback, state);
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                            "Mouse emulation active (via menu)");
+                Session::get()->notifyMouseEmulationMode(true);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+bool SdlInputHandler::isMouseEmulationActive()
+{
+    for (int i = 0; i < MAX_GAMEPADS; i++) {
+        if (m_GamepadState[i].controller != nullptr &&
+            m_GamepadState[i].mouseEmulationTimer != 0) {
+            return true;
+        }
+    }
+    return false;
 }
