@@ -1,161 +1,158 @@
-#include <SDL.h>
-#include <QtGui/QImage>
-#include <QtGui/QPixmap>
-#include <QtGui/QBitmap>
-#include <QtCore/QBuffer>
-#include <QtCore/QByteArray>
-#include <QtCore/QDebug>
-#include <SDL_syswm.h>
-#include <thread>
-#include <mutex>
-#include <condition_variable>
+// cursor.cpp —— UDP5665 光标口子（纯协议适配器，渲染不在这）
+//
+// 数据流：
+//   orbital-client(被控端) encodeCursor --UDP5665--> 本文件解析
+//     -> LI_CURSOR_UPDATE -> Session::clCursorUpdate（qiin 现成：mailbox +
+//        SDL 事件回主线程）-> SdlInputHandler::updateRemoteCursor
+//        （渲染/形状分类器/原生光标替换，全平台线程安全）。
+//
+// 本文件只做传输：收包、seq 去重、PNG 解码、转 BGRA8888。
+// 不调用任何 SDL 渲染接口——那是 qiin 链在主线程的事。
+//
+// 发送端约定（orbital-client）：type=1 位图（PNG + 热点）。
+// type=0 名字型是旧 orbitd 的遗留，渲染端没有名字概念，忽略并提示一次。
+
+#include <Limelight.h>
+
+#include <QImage>
+
+#include <algorithm>
 #include <atomic>
-#include <vector>
-#include <map>
-#include <string>
+#include <condition_variable>
+#include <cstdint>
 #include <cstring>
+#include <functional>
 #include <iostream>
+#include <mutex>
+#include <thread>
+#include <vector>
 
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
-typedef int socklen_t;
 #pragma comment(lib, "ws2_32.lib")
+typedef int socklen_t;
 #else
-#include <sys/socket.h>
 #include <arpa/inet.h>
-#include <netinet/in.h>
+#include <sys/socket.h>
 #include <unistd.h>
 #endif
 
+namespace {
+
 struct CursorMessage {
-    uint32_t seq;
+    uint32_t seq = 0;
     std::vector<uint8_t> data;
 };
 
-static std::map<std::string, SDL_SystemCursor> cursor_map = {
-    {"default", SDL_SYSTEM_CURSOR_ARROW},
-    {"text", SDL_SYSTEM_CURSOR_IBEAM},
-    {"wait", SDL_SYSTEM_CURSOR_WAIT},
-    {"progress", SDL_SYSTEM_CURSOR_WAITARROW},
-    {"crosshair", SDL_SYSTEM_CURSOR_CROSSHAIR},
-    {"nwse-resize", SDL_SYSTEM_CURSOR_SIZENWSE},
-    {"nesw-resize", SDL_SYSTEM_CURSOR_SIZENESW},
-    {"ew-resize", SDL_SYSTEM_CURSOR_SIZEWE},
-    {"ns-resize", SDL_SYSTEM_CURSOR_SIZENS},
-    {"move", SDL_SYSTEM_CURSOR_SIZEALL},
-    {"not-allowed", SDL_SYSTEM_CURSOR_NO},
-    {"pointer", SDL_SYSTEM_CURSOR_HAND},
-};
+// sink 由 session.cpp 注入：Session::clCursorUpdate 的薄封装
+using CursorSink = std::function<void(const LI_CURSOR_UPDATE&)>;
 
-static std::mutex mtx;
-static std::condition_variable cv;
-static CursorMessage current_cursor{};
-static CursorMessage newest_cursor{};
-static std::atomic<bool> running{ false };
+std::mutex g_mtx;
+std::condition_variable g_cv;
+CursorMessage g_current;
+CursorMessage g_newest;
+std::atomic<bool> g_running{false};
+CursorSink g_sink;  // guarded by g_mtx
 
-static SDL_Cursor* createBitmapCursor(const std::vector<uint8_t>& data) {
-    std::cout << "[BitmapCursor] createBitmapCursor called, data_len=" << data.size() << std::endl;
+void setCursorSink(CursorSink sink) {
+    std::lock_guard<std::mutex> lock(g_mtx);
+    g_sink = std::move(sink);
+}
 
-    if (data.size() < 9) {
-        std::cout << "[BitmapCursor] Data too short, returning nullptr" << std::endl;
-        return nullptr;
+// 把一条位图消息转成 LI_CURSOR_UPDATE 喂给 qiin 的链。
+// clCursorUpdate 在调用内立即拷贝像素，这里栈上的数据是安全的。
+void feedCursorMessage(const CursorMessage& msg) {
+    CursorSink sink;
+    {
+        std::lock_guard<std::mutex> lock(g_mtx);
+        sink = g_sink;
+    }
+    if (!sink || msg.data.empty()) {
+        return;
     }
 
-    uint16_t hotX = data[1] | (data[2] << 8);
-    uint16_t hotY = data[3] | (data[4] << 8);
-    uint32_t img_len = data[5] | (data[6] << 8) | (data[7] << 16) | (data[8] << 24);
-
-    std::cout << "[BitmapCursor] Parsed hotX=" << hotX << ", hotY=" << hotY << ", img_len=" << img_len << std::endl;
-
-    if (data.size() < 9 + img_len) {
-        std::cout << "[BitmapCursor] Data smaller than expected image length, returning nullptr" << std::endl;
-        return nullptr;
+    if (msg.data[0] != 1) {
+        static std::atomic<bool> warned{false};
+        if (!warned.exchange(true)) {
+            std::cout << "[CursorUDP] ignore name-typed cursor; "
+                         "sender should send bitmaps"
+                      << std::endl;
+        }
+        return;
+    }
+    if (msg.data.size() < 9) {
+        return;
     }
 
-    QByteArray ba(reinterpret_cast<const char*>(&data[9]), img_len);
+    const uint16_t hotX = uint16_t(msg.data[1]) | (uint16_t(msg.data[2]) << 8);
+    const uint16_t hotY = uint16_t(msg.data[3]) | (uint16_t(msg.data[4]) << 8);
+    const uint32_t imgLen = uint32_t(msg.data[5]) | (uint32_t(msg.data[6]) << 8) |
+                            (uint32_t(msg.data[7]) << 16) |
+                            (uint32_t(msg.data[8]) << 24);
+    if (imgLen == 0 || msg.data.size() < size_t(9) + imgLen) {
+        return;
+    }
+
     QImage img;
-    if (!img.loadFromData(ba, "PNG")) {
-        std::cout << "[BitmapCursor] Failed to load QImage from WebP data" << std::endl;
-        return nullptr;
+    if (!img.loadFromData(QByteArray(reinterpret_cast<const char*>(&msg.data[9]),
+                                     int(imgLen)),
+                          "PNG")) {
+        std::cout << "[CursorUDP] PNG decode failed, len=" << imgLen << std::endl;
+        return;
     }
-    img = img.convertToFormat(QImage::Format_RGBA8888);
+    // LE 上 Format_ARGB32 的内存布局就是 BGRA8888，正好是 qiin 链要求的格式
+    img = img.convertToFormat(QImage::Format_ARGB32);
 
-    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(
-        (void*)img.bits(),
-        img.width(), img.height(),
-        32,
-        img.bytesPerLine(),
-        SDL_PIXELFORMAT_RGBA32
-    );
-
-    if (!surface) {
-        std::cout << "[BitmapCursor] Failed to create SDL_Surface" << std::endl;
-        return nullptr;
+    const int w = img.width();
+    const int h = img.height();
+    if (w <= 0 || h <= 0 || w > 0xFFFF || h > 0xFFFF) {
+        return;
     }
 
-    SDL_Cursor* cursor = SDL_CreateColorCursor(surface, hotX, hotY);
-    if (!cursor) {
-        std::cout << "[BitmapCursor] Failed to create SDL_Cursor" << std::endl;
-    }
-    else {
-        std::cout << "[BitmapCursor] Created cursor successfully, hotX=" << hotX
-            << ", hotY=" << hotY << ", width=" << img.width() << ", height=" << img.height()
-            << ", img_len=" << img_len << std::endl;
-    }
-
-    SDL_FreeSurface(surface);
-    return cursor;
-}
-
-static void setCursor(const CursorMessage& msg) {
-    SDL_Cursor* newCursor = nullptr;
-    if (msg.data.empty()) return;
-
-    if (msg.data[0] == 0) {
-        if (msg.data.size() > 2) {
-            size_t name_len = msg.data[5];
-            std::string name((char*)&msg.data[6], name_len);
-            std::cout << "[SDL] System cursor read: " << msg.seq << ";" << msg.data.size() << ";" << name_len << "; " << name << std::endl;
-            auto it = cursor_map.find(name);
-            if (it != cursor_map.end()) {
-                newCursor = SDL_CreateSystemCursor(it->second);
-                std::cout << "[SDL] System cursor set: " << name << std::endl;
-            }
-        }
-    }
-    else {
-        newCursor = createBitmapCursor(msg.data);
-        if (newCursor) {
-            std::cout << "[SDL] Bitmap cursor set, data_len=" << msg.data.size() << std::endl;
+    // qiin 链校验 bgra.size() == w*h*4 且按 w*4 步长读取：必须紧凑打包
+    QByteArray pixels;
+    if (img.bytesPerLine() == w * 4) {
+        pixels = QByteArray(reinterpret_cast<const char*>(img.constBits()), w * h * 4);
+    } else {
+        pixels.resize(w * h * 4);
+        for (int y = 0; y < h; ++y) {
+            std::memcpy(pixels.data() + size_t(y) * size_t(w) * 4,
+                        img.constScanLine(y), size_t(w) * 4);
         }
     }
 
-    if (newCursor) {
-        SDL_SetCursor(newCursor);
-        SDL_ShowCursor(SDL_ENABLE);
-    }
+    LI_CURSOR_UPDATE update{};
+    update.flags = LI_CURSOR_UPDATE_FLAG_SHAPE | LI_CURSOR_UPDATE_FLAG_VISIBLE;
+    update.shapeId = msg.seq;
+    update.width = uint16_t(w);
+    update.height = uint16_t(h);
+    // updateRemoteCursor 校验热点必须落在 [0,w-1]x[0,h-1]，越界钳掉
+    update.hotspotX = int16_t(std::min<int>(hotX, w - 1));
+    update.hotspotY = int16_t(std::min<int>(hotY, h - 1));
+    update.pixels = reinterpret_cast<const uint8_t*>(pixels.constData());
+    update.pixelDataLength = uint32_t(pixels.size());
 
-
-        std::lock_guard<std::mutex> lock(mtx);
-        current_cursor = msg;
+    sink(update);
 }
 
-static void udpThreadFunc(uint16_t port) {
+void udpThreadFunc(uint16_t port) {
 #ifdef _WIN32
-    WSADATA wsaData;
-    WSAStartup(MAKEWORD(2, 2), &wsaData);
+    WSADATA wsa;
+    WSAStartup(MAKEWORD(2, 2), &wsa);
 #endif
 
     int sock = socket(AF_INET, SOCK_DGRAM, 0);
-    if (sock < 0) return;
+    if (sock < 0) {
+        return;
+    }
 
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
     addr.sin_addr.s_addr = INADDR_ANY;
-
-    if (bind(sock, (sockaddr*)&addr, sizeof(addr)) < 0) {
+    if (bind(sock, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) {
+        std::cout << "[CursorUDP] bind " << port << " failed" << std::endl;
 #ifdef _WIN32
         closesocket(sock);
 #else
@@ -163,27 +160,27 @@ static void udpThreadFunc(uint16_t port) {
 #endif
         return;
     }
+    std::cout << "[CursorUDP] listening on :" << port << std::endl;
 
     uint8_t buffer[65536];
-    while (running) {
-        sockaddr_in client_addr{};
-        socklen_t addr_len = sizeof(client_addr);
-        int n = recvfrom(sock, (char*)buffer, sizeof(buffer), 0,
-            (sockaddr*)&client_addr, &addr_len);
-        if (n > 0) {
-            std::cout << "[UDP] Received packet len=" << n << std::endl;
-            CursorMessage msg{};
-            if (n >= 5) {
-                msg.seq = *(uint32_t*)buffer;
-                msg.data.assign(buffer + 4, buffer + n);
-                std::cout << "[UDP] CursorMessage seq=" << msg.seq << ", data_len=" << msg.data.size() << std::endl;
-
-                std::lock_guard<std::mutex> lock(mtx);
-                if (msg.seq > current_cursor.seq && msg.seq > newest_cursor.seq) {
-                    newest_cursor = msg;
-                    std::cout << "[UDP] Newest cursor updated seq=" << newest_cursor.seq << std::endl;
-                    cv.notify_one();
-                }
+    while (g_running) {
+        sockaddr_in from{};
+        socklen_t fromLen = sizeof(from);
+        const int n = recvfrom(sock, reinterpret_cast<char*>(buffer), sizeof(buffer),
+                               0, reinterpret_cast<sockaddr*>(&from), &fromLen);
+        if (n < 5) {
+            continue;
+        }
+        CursorMessage msg;
+        // 发送端 Go 侧 binary.LittleEndian 写 seq
+        std::memcpy(&msg.seq, buffer, sizeof(msg.seq));
+        msg.data.assign(buffer + 4, buffer + n);
+        {
+            std::lock_guard<std::mutex> lock(g_mtx);
+            // 与旧实现一致：只接受比当前和已见都新的 seq（乱序/重放丢弃）
+            if (msg.seq > g_current.seq && msg.seq > g_newest.seq) {
+                g_newest = std::move(msg);
+                g_cv.notify_one();
             }
         }
     }
@@ -196,26 +193,32 @@ static void udpThreadFunc(uint16_t port) {
 #endif
 }
 
-static void processThreadFunc() {
-    while (running) {
-        std::unique_lock<std::mutex> lock(mtx);
-        cv.wait(lock, []() { return newest_cursor.seq > current_cursor.seq || !running; });
-        if (!running) break;
-        CursorMessage msg = newest_cursor;
-        lock.unlock();
-        setCursor(msg);
+void processThreadFunc() {
+    while (g_running) {
+        CursorMessage msg;
+        {
+            std::unique_lock<std::mutex> lock(g_mtx);
+            g_cv.wait(lock, [] { return g_newest.seq > g_current.seq || !g_running; });
+            if (!g_running) {
+                break;
+            }
+            msg = g_newest;
+            g_current = msg;
+        }
+        feedCursorMessage(msg);
     }
 }
 
-void startCursorServer(uint16_t port) {
-    running = true;
-    std::thread udpThread(udpThreadFunc, port);
-    std::thread processThread(processThreadFunc);
-    udpThread.detach();
-    processThread.detach();
-}
+}  // namespace
 
-void stopCursorServer() {
-    running = false;
-    cv.notify_all();
+// —— 对外接口：session.cpp 在 Session::start() 里调用 ——
+
+// 进程内只启动一次；两次会话间服务保持存活（发送端只在会话期发包）。
+void startCursorServer(uint16_t port) {
+    static std::once_flag once;
+    std::call_once(once, [port] {
+        g_running = true;
+        std::thread(udpThreadFunc, port).detach();
+        std::thread(processThreadFunc).detach();
+    });
 }

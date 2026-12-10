@@ -23,6 +23,8 @@
 #include "gui/windowsdisplaygeometry.h"
 
 #include <Limelight.h>
+// UDP5665 光标口子（纯协议适配器；渲染走 qiin 的 RemoteCursorUpdate 链）
+#include "backend/cursor.cpp"
 #include "SDL_compat.h"
 #include "utils.h"
 #include <QCoreApplication>
@@ -4535,6 +4537,14 @@ void Session::start()
         m_ClipboardHelper->start();
     }
 #endif
+
+    // UDP5665 光标口子：orbital-client（被控端）的光标位图从这里进入，
+    // 直接喂给 qiin 现成的 clCursorUpdate（mailbox + SDL 事件回主线程），
+    // 渲染由 updateRemoteCursor 完成。服务器进程内只启动一次。
+    setCursorSink([](const LI_CURSOR_UPDATE& update) {
+        Session::clCursorUpdate(&update);
+    });
+    startCursorServer(5665);
 
     bool enablePhysicalDualSenseHaptics = false;
     k_ConnCallbacks.ds5HapticsPcm = nullptr;
