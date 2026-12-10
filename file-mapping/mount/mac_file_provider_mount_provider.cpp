@@ -13,7 +13,8 @@ namespace FileMapping {
 namespace {
 QString fileProviderUnavailableMessage()
 {
-    return QStringLiteral("Moonlight's macOS File Provider integration is unavailable in this build.");
+    return QStringLiteral(
+        "Moonlight's macOS File Provider integration is unavailable in this build.");
 }
 
 QString sanitizeDomainPart(QString value, const QString& fallback)
@@ -28,8 +29,7 @@ QString sanitizeDomainPart(QString value, const QString& fallback)
     for (const QChar ch : value) {
         if (ch.isLetterOrNumber() || ch == QLatin1Char('-') || ch == QLatin1Char('_')) {
             sanitized.append(ch);
-        }
-        else {
+        } else {
             sanitized.append(QLatin1Char('_'));
         }
     }
@@ -64,17 +64,15 @@ bool isCurrentBuildUnavailable(const MacFileProviderDomainResult& result)
     constexpr qint64 providerUnavailable = -2001;
     constexpr qint64 providerAppUnavailable = -2014;
 
-    const bool fileProviderError =
-            isFileProviderDomain(result.errorDomain) ||
-            isFileProviderDomain(result.underlyingErrorDomain);
+    const bool fileProviderError = isFileProviderDomain(result.errorDomain) ||
+                                   isFileProviderDomain(result.underlyingErrorDomain);
     if (!fileProviderError) {
         return false;
     }
 
-    return result.errorCode == providerUnavailable ||
-            result.errorCode == providerAppUnavailable ||
-            result.underlyingErrorCode == providerUnavailable ||
-            result.underlyingErrorCode == providerAppUnavailable;
+    return result.errorCode == providerUnavailable || result.errorCode == providerAppUnavailable ||
+           result.underlyingErrorCode == providerUnavailable ||
+           result.underlyingErrorCode == providerAppUnavailable;
 }
 
 void cacheUnavailable(const QString& diagnostics)
@@ -94,8 +92,10 @@ MountResult cachedUnavailableResult(const QString& providerName)
 
     QMutexLocker locker(&unavailableCacheLock());
     if (!unavailableDiagnostics().isEmpty()) {
-        result.diagnostics.append(QStringLiteral("Skipping File Provider registration after previous unavailable result: %1")
-                                  .arg(unavailableDiagnostics()));
+        result.diagnostics.append(
+            QStringLiteral(
+                "Skipping File Provider registration after previous unavailable result: %1")
+                .arg(unavailableDiagnostics()));
     }
     return result;
 }
@@ -107,9 +107,7 @@ bool hasCachedUnavailable()
 }
 } // namespace
 
-MacFileProviderMountProvider::MacFileProviderMountProvider()
-{
-}
+MacFileProviderMountProvider::MacFileProviderMountProvider() {}
 
 MountProviderKind MacFileProviderMountProvider::kind() const
 {
@@ -138,7 +136,9 @@ MountResult MacFileProviderMountProvider::mount(const MountRequest& request)
     MountResult result;
     result.providerName = displayName();
     if (request.hostUuid.isEmpty() || request.sessionId.isEmpty()) {
-        result.error = MountError::make(ErrorKind::Unavailable, QStringLiteral("Host files cannot be registered without an active host session."));
+        result.error = MountError::make(
+            ErrorKind::Unavailable,
+            QStringLiteral("Host files cannot be registered without an active host session."));
         result.status.state = MountState::Unavailable;
         result.status.message = result.error.message;
         return result;
@@ -150,19 +150,23 @@ MountResult MacFileProviderMountProvider::mount(const MountRequest& request)
 
     MacFileProviderDomainRequest domainRequest;
     domainRequest.identifier = domainIdentifier(request);
-    domainRequest.displayName = request.hostName.isEmpty()
+    domainRequest.displayName =
+        request.hostName.isEmpty()
             ? QStringLiteral("Moonlight Host Files")
             : QStringLiteral("Moonlight Host Files - %1").arg(request.hostName);
 
     MacFileProviderDomainResult domainResult = MacFileProviderBridge::registerDomain(domainRequest);
     if (!domainResult.ok) {
-        const bool unavailableForBuild = domainResult.unsupported || isCurrentBuildUnavailable(domainResult);
+        const bool unavailableForBuild =
+            domainResult.unsupported || isCurrentBuildUnavailable(domainResult);
         if (unavailableForBuild && !domainResult.diagnostics.isEmpty()) {
             cacheUnavailable(domainResult.diagnostics);
         }
-        result.error = MountError::make(unavailableForBuild ? ErrorKind::Unsupported : ErrorKind::Internal,
-                                        unavailableForBuild ? unavailableMessage() :
-                                                (domainResult.message.isEmpty() ? unavailableMessage() : domainResult.message));
+        result.error = MountError::make(
+            unavailableForBuild ? ErrorKind::Unsupported : ErrorKind::Internal,
+            unavailableForBuild
+                ? unavailableMessage()
+                : (domainResult.message.isEmpty() ? unavailableMessage() : domainResult.message));
         result.status.state = unavailableForBuild ? MountState::Unavailable : MountState::Error;
         result.status.message = result.error.message;
         if (!domainResult.diagnostics.isEmpty()) {
@@ -177,11 +181,11 @@ MountResult MacFileProviderMountProvider::mount(const MountRequest& request)
     MountStatus status;
     status.state = MountState::Mounted;
     status.displayPath = domainResult.displayPath.isEmpty()
-            ? displayPathForDomain(domainRequest.displayName)
-            : domainResult.displayPath;
+                             ? displayPathForDomain(domainRequest.displayName)
+                             : domainResult.displayPath;
     status.message = domainResult.message.isEmpty()
-            ? QStringLiteral("Host files are available in Finder.")
-            : domainResult.message;
+                         ? QStringLiteral("Host files are available in Finder.")
+                         : domainResult.message;
 
     DomainState state;
     state.status = status;
@@ -203,10 +207,14 @@ MountError MacFileProviderMountProvider::reveal(const MountId& id)
         return MountError::make(ErrorKind::NotFound, unavailableMessage());
     }
 
-    MacFileProviderDomainResult domainResult = MacFileProviderBridge::revealDomain(id.value, current.displayPath);
+    MacFileProviderDomainResult domainResult =
+        MacFileProviderBridge::revealDomain(id.value, current.displayPath);
     if (!domainResult.ok && !domainResult.unsupported) {
-        return MountError::make(ErrorKind::Internal,
-                                domainResult.message.isEmpty() ? QStringLiteral("Could not open the macOS File Provider location.") : domainResult.message);
+        return MountError::make(
+            ErrorKind::Internal,
+            domainResult.message.isEmpty()
+                ? QStringLiteral("Could not open the macOS File Provider location.")
+                : domainResult.message);
     }
 
     bool opened = false;
@@ -217,7 +225,9 @@ MountError MacFileProviderMountProvider::reveal(const MountId& id)
         opened = QDesktopServices::openUrl(QUrl::fromLocalFile(current.displayPath));
     }
     return opened ? MountError::none()
-                  : MountError::make(ErrorKind::Internal, QStringLiteral("Could not open the macOS File Provider location."));
+                  : MountError::make(
+                        ErrorKind::Internal,
+                        QStringLiteral("Could not open the macOS File Provider location."));
 }
 
 void MacFileProviderMountProvider::unmount(const MountId& id)
@@ -229,8 +239,8 @@ void MacFileProviderMountProvider::unmount(const MountId& id)
 QString MacFileProviderMountProvider::domainIdentifier(const MountRequest& request)
 {
     return QStringLiteral("moonlight.%1.%2")
-            .arg(sanitizeDomainPart(request.hostUuid, QStringLiteral("host")),
-                 sanitizeDomainPart(request.sessionId, QStringLiteral("session")));
+        .arg(sanitizeDomainPart(request.hostUuid, QStringLiteral("host")),
+             sanitizeDomainPart(request.sessionId, QStringLiteral("session")));
 }
 
 QString MacFileProviderMountProvider::displayPathForDomain(const QString& domainId)

@@ -42,7 +42,7 @@ class EglImageFactory
 
 public:
     EglImageFactory();
-    bool initializeEGL(IFFmpegRenderer* eglRenderer, EGLDisplay, const EGLExtensions &ext);
+    bool initializeEGL(IFFmpegRenderer* eglRenderer, EGLDisplay, const EGLExtensions& ext);
     void resetCache();
 
 #ifdef HAVE_DRM

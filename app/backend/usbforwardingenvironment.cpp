@@ -13,12 +13,9 @@
 #include <windows.h>
 #endif
 
-UsbForwardingEnvironment::UsbForwardingEnvironment(QObject *parent)
-    : QObject(parent)
-{
-}
+UsbForwardingEnvironment::UsbForwardingEnvironment(QObject *parent) : QObject(parent) {}
 
-UsbForwardingEnvironment* UsbForwardingEnvironment::get()
+UsbForwardingEnvironment *UsbForwardingEnvironment::get()
 {
     static UsbForwardingEnvironment environment;
     return &environment;
@@ -28,8 +25,7 @@ QString UsbForwardingEnvironment::locateUsbipd()
 {
     QString usbipdExe = QStandardPaths::findExecutable(QStringLiteral("usbipd"));
     if (usbipdExe.isEmpty()) {
-        const QString bundledPath =
-            QStringLiteral("C:/Program Files/usbipd-win/usbipd.exe");
+        const QString bundledPath = QStringLiteral("C:/Program Files/usbipd-win/usbipd.exe");
         if (QFileInfo::exists(bundledPath)) {
             usbipdExe = bundledPath;
         }
@@ -97,20 +93,19 @@ void UsbForwardingEnvironment::startVersionProbe(const QString &usbipdExe)
      * missing executable cannot wedge the probe. */
     connect(probe, &QProcess::errorOccurred, this,
             [this, probe](QProcess::ProcessError processError) {
-        if (processError != QProcess::FailedToStart) {
-            return;
-        }
-        probe->deleteLater();
-        finish(ServiceStopped);
-    });
+                if (processError != QProcess::FailedToStart) {
+                    return;
+                }
+                probe->deleteLater();
+                finish(ServiceStopped);
+            });
     connect(probe, &QProcess::finished, this, [this, probe](int exitCode) {
         probe->deleteLater();
         if (exitCode != 0) {
             finish(ServiceStopped);
             return;
         }
-        const QString output =
-            QString::fromLocal8Bit(probe->readAllStandardOutput());
+        const QString output = QString::fromLocal8Bit(probe->readAllStandardOutput());
         const QString firstLine = output.section(QLatin1Char('\n'), 0, 0).simplified();
         // "usbipd-win 4.2.0" -> "4.2.0"
         QString version = firstLine;
@@ -122,7 +117,7 @@ void UsbForwardingEnvironment::startVersionProbe(const QString &usbipdExe)
         startServiceProbe();
     });
     QTimer::singleShot(8000, probe, &QProcess::kill);
-    probe->start(usbipdExe, {QStringLiteral("--version")});
+    probe->start(usbipdExe, { QStringLiteral("--version") });
 }
 
 void UsbForwardingEnvironment::startHelperVersionProbe(const QString &helperPath)
@@ -130,28 +125,26 @@ void UsbForwardingEnvironment::startHelperVersionProbe(const QString &helperPath
     QProcess *probe = new QProcess(this);
     connect(probe, &QProcess::errorOccurred, this,
             [this, probe](QProcess::ProcessError processError) {
-        if (processError != QProcess::FailedToStart) {
-            return;
-        }
-        probe->deleteLater();
-        finish(CheckFailed);
-    });
+                if (processError != QProcess::FailedToStart) {
+                    return;
+                }
+                probe->deleteLater();
+                finish(CheckFailed);
+            });
     connect(probe, &QProcess::finished, this, [this, probe](int exitCode) {
         probe->deleteLater();
         if (exitCode != 0) {
             finish(CheckFailed);
             return;
         }
-        const QString output =
-                QString::fromLocal8Bit(probe->readAllStandardOutput());
+        const QString output = QString::fromLocal8Bit(probe->readAllStandardOutput());
         const QString firstLine = output.section(QLatin1Char('\n'), 0, 0).simplified();
         // "moonlight-usbd 1.0.0 (usbipdcpp v1.0.9)" -> "usbipdcpp v1.0.9"
         QString version = firstLine;
         const int libraryIndex = version.indexOf(QLatin1String("usbipdcpp"));
         if (libraryIndex >= 0) {
             version = version.mid(libraryIndex);
-        }
-        else if (version.startsWith(QLatin1String("moonlight-usbd"), Qt::CaseInsensitive)) {
+        } else if (version.startsWith(QLatin1String("moonlight-usbd"), Qt::CaseInsensitive)) {
             version.remove(0, 14);
         }
         m_Version = version.trimmed();
@@ -160,7 +153,7 @@ void UsbForwardingEnvironment::startHelperVersionProbe(const QString &helperPath
         finish(Ready);
     });
     QTimer::singleShot(8000, probe, &QProcess::kill);
-    probe->start(helperPath, {QStringLiteral("--version")});
+    probe->start(helperPath, { QStringLiteral("--version") });
 }
 
 void UsbForwardingEnvironment::startLinuxVersionProbe(const QString &usbipExe)
@@ -205,18 +198,21 @@ UsbForwardingEnvironment::State UsbForwardingEnvironment::probeServices()
 {
 #ifdef Q_OS_WIN32
     const SC_HANDLE manager = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
-    if (!manager) return CheckFailed;
+    if (!manager)
+        return CheckFailed;
     State result = Ready;
-    const struct { const wchar_t* name; State stopped; } services[] = {
-        {L"usbipd", ServiceStopped}, {L"VBoxUSBMon", DriverStopped}
-    };
-    for (const auto& entry : services) {
+    const struct
+    {
+        const wchar_t *name;
+        State stopped;
+    } services[] = { { L"usbipd", ServiceStopped }, { L"VBoxUSBMon", DriverStopped } };
+    for (const auto &entry : services) {
         const SC_HANDLE service = OpenServiceW(manager, entry.name, SERVICE_QUERY_STATUS);
         if (!service) {
             result = CheckFailed;
             break;
         }
-        SERVICE_STATUS status {};
+        SERVICE_STATUS status{};
         const bool queried = QueryServiceStatus(service, &status) != FALSE;
         CloseServiceHandle(service);
         if (!queried || status.dwCurrentState != SERVICE_RUNNING) {
@@ -252,13 +248,15 @@ UsbForwardingEnvironment::State UsbForwardingEnvironment::probeServices()
 QString UsbForwardingEnvironment::readinessError(State state)
 {
     switch (state) {
-    case Ready: return {};
+    case Ready:
+        return {};
     case DriverStopped:
 #ifdef Q_OS_LINUX
         return tr("The USB/IP kernel module (usbip_host) is not loaded. Moonlight loads it "
                   "automatically when you share a device.");
 #else
-        return tr("The USB forwarding driver is not running. Start VBoxUSBMon as administrator, or restart Windows.");
+        return tr("The USB forwarding driver is not running. Start VBoxUSBMon as administrator, or "
+                  "restart Windows.");
 #endif
     case ServiceStopped:
 #ifdef Q_OS_LINUX
@@ -280,7 +278,8 @@ QString UsbForwardingEnvironment::readinessError(State state)
         return tr("Could not verify the USB sharing environment. Check the usbip installation.");
 #else
     default:
-        return tr("Could not verify the local USB service and driver. Check the usbipd-win installation.");
+        return tr("Could not verify the local USB service and driver. Check the usbipd-win "
+                  "installation.");
 #endif
     }
 }

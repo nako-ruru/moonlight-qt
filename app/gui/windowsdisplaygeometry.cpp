@@ -35,10 +35,7 @@ QScreen* screenForName(const QString& name)
 namespace {
 QRect fromNativeRect(const RECT& rect)
 {
-    return QRect(rect.left,
-                 rect.top,
-                 rect.right - rect.left,
-                 rect.bottom - rect.top);
+    return QRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
 }
 
 bool populateMonitor(HMONITOR nativeMonitor, Monitor& monitor)
@@ -76,7 +73,7 @@ BOOL CALLBACK findMonitorByName(HMONITOR nativeMonitor, HDC, LPRECT, LPARAM data
     auto* context = reinterpret_cast<MonitorSearchContext*>(data);
     Monitor candidate;
     if (populateMonitor(nativeMonitor, candidate) &&
-            candidate.name.compare(context->name, Qt::CaseInsensitive) == 0) {
+        candidate.name.compare(context->name, Qt::CaseInsensitive) == 0) {
         context->monitor = candidate;
         return FALSE;
     }
@@ -90,11 +87,8 @@ bool monitorForNameExact(const QString& name, Monitor& monitor)
         return false;
     }
 
-    MonitorSearchContext context { name, {} };
-    EnumDisplayMonitors(nullptr,
-                        nullptr,
-                        findMonitorByName,
-                        reinterpret_cast<LPARAM>(&context));
+    MonitorSearchContext context{ name, {} };
+    EnumDisplayMonitors(nullptr, nullptr, findMonitorByName, reinterpret_cast<LPARAM>(&context));
     if (!context.monitor.isValid()) {
         return false;
     }
@@ -128,8 +122,8 @@ HWND windowHandle(QWindow* window)
 bool sameMonitor(const Monitor& first, const Monitor& second)
 {
     return first.isValid() && second.isValid() &&
-            (first.name.compare(second.name, Qt::CaseInsensitive) == 0 ||
-             first.bounds == second.bounds);
+           (first.name.compare(second.name, Qt::CaseInsensitive) == 0 ||
+            first.bounds == second.bounds);
 }
 } // namespace
 #endif
@@ -158,9 +152,8 @@ bool monitorForScreen(QScreen* screen, Monitor& monitor)
     }
 
     const QPoint center = screen->geometry().center();
-    const POINT nativeCenter { center.x(), center.y() };
-    return populateMonitor(
-            MonitorFromPoint(nativeCenter, MONITOR_DEFAULTTONEAREST), monitor);
+    const POINT nativeCenter{ center.x(), center.y() };
+    return populateMonitor(MonitorFromPoint(nativeCenter, MONITOR_DEFAULTTONEAREST), monitor);
 #else
     Q_UNUSED(screen)
     Q_UNUSED(monitor)
@@ -172,8 +165,8 @@ bool monitorForWindow(QWindow* window, Monitor& monitor)
 {
 #if defined(Q_OS_WIN32)
     const HWND nativeWindow = windowHandle(window);
-    return nativeWindow && populateMonitor(
-            MonitorFromWindow(nativeWindow, MONITOR_DEFAULTTONEAREST), monitor);
+    return nativeWindow &&
+           populateMonitor(MonitorFromWindow(nativeWindow, MONITOR_DEFAULTTONEAREST), monitor);
 #else
     Q_UNUSED(window)
     Q_UNUSED(monitor)
@@ -188,14 +181,13 @@ bool monitorForRect(const QRect& rect, Monitor& monitor)
         return false;
     }
 
-    RECT nativeRect {
+    RECT nativeRect{
         rect.left(),
         rect.top(),
         rect.right() + 1,
         rect.bottom() + 1,
     };
-    return populateMonitor(
-            MonitorFromRect(&nativeRect, MONITOR_DEFAULTTONEAREST), monitor);
+    return populateMonitor(MonitorFromRect(&nativeRect, MONITOR_DEFAULTTONEAREST), monitor);
 #else
     Q_UNUSED(rect)
     Q_UNUSED(monitor)
@@ -241,8 +233,7 @@ QRect windowRect(QWindow* window)
     return {};
 }
 
-bool clientRectForOverlappedWindow(QWindow* referenceWindow,
-                                   const QRect& frameRect,
+bool clientRectForOverlappedWindow(QWindow* referenceWindow, const QRect& frameRect,
                                    QRect& clientRect)
 {
 #if defined(Q_OS_WIN32)
@@ -253,10 +244,7 @@ bool clientRectForOverlappedWindow(QWindow* referenceWindow,
 
     RECT frameAdjustment = {};
     const UINT dpi = GetDpiForWindow(nativeWindow);
-    if (!AdjustWindowRectExForDpi(&frameAdjustment,
-                                  WS_OVERLAPPEDWINDOW,
-                                  FALSE,
-                                  0,
+    if (!AdjustWindowRectExForDpi(&frameAdjustment, WS_OVERLAPPEDWINDOW, FALSE, 0,
                                   dpi ? dpi : USER_DEFAULT_SCREEN_DPI)) {
         return false;
     }
@@ -269,10 +257,8 @@ bool clientRectForOverlappedWindow(QWindow* referenceWindow,
         return false;
     }
 
-    clientRect = QRect(frameRect.x() - frameAdjustment.left,
-                       frameRect.y() - frameAdjustment.top,
-                       clientWidth,
-                       clientHeight);
+    clientRect = QRect(frameRect.x() - frameAdjustment.left, frameRect.y() - frameAdjustment.top,
+                       clientWidth, clientHeight);
     return true;
 #else
     Q_UNUSED(referenceWindow)
@@ -298,13 +284,8 @@ bool setWindowRect(QWindow* window, const QRect& geometry, quint32* errorCode)
     }
 
     SetLastError(ERROR_SUCCESS);
-    if (SetWindowPos(nativeWindow,
-                     nullptr,
-                     geometry.x(),
-                     geometry.y(),
-                     geometry.width(),
-                     geometry.height(),
-                     SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER)) {
+    if (SetWindowPos(nativeWindow, nullptr, geometry.x(), geometry.y(), geometry.width(),
+                     geometry.height(), SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER)) {
         return true;
     }
 
@@ -340,7 +321,7 @@ qreal scaleFactor(const Monitor& monitor, QScreen* preferredScreen)
     QScreen* screen = preferredScreen;
     Monitor screenMonitor;
     if (!screen || !monitorForScreenExact(screen, screenMonitor) ||
-            !sameMonitor(screenMonitor, monitor)) {
+        !sameMonitor(screenMonitor, monitor)) {
         screen = screenForMonitor(monitor);
     }
 

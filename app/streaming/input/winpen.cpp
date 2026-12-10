@@ -41,9 +41,9 @@ Uint32 windowsPenStateKey(const POINTER_PEN_INFO& sample)
     return stateKey;
 }
 
-using SetWindowSubclassFn = BOOL (WINAPI *)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR);
-using RemoveWindowSubclassFn = BOOL (WINAPI *)(HWND, SUBCLASSPROC, UINT_PTR);
-using DefSubclassProcFn = LRESULT (WINAPI *)(HWND, UINT, WPARAM, LPARAM);
+using SetWindowSubclassFn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR);
+using RemoveWindowSubclassFn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR);
+using DefSubclassProcFn = LRESULT(WINAPI*)(HWND, UINT, WPARAM, LPARAM);
 
 HMODULE s_ComCtl32 = nullptr;
 SetWindowSubclassFn s_SetWindowSubclass = nullptr;
@@ -56,8 +56,8 @@ struct WindowsPenSubclassContext
 
     std::mutex mutex;
     SdlInputHandler* inputHandler;
-    std::atomic_bool orphaned{false};
-    std::atomic_bool windowDestroyed{false};
+    std::atomic_bool orphaned{ false };
+    std::atomic_bool windowDestroyed{ false };
 };
 
 bool loadWindowSubclassApis()
@@ -73,12 +73,12 @@ bool loadWindowSubclassApis()
         return false;
     }
 
-    s_SetWindowSubclass = reinterpret_cast<SetWindowSubclassFn>(
-            GetProcAddress(s_ComCtl32, "SetWindowSubclass"));
+    s_SetWindowSubclass =
+        reinterpret_cast<SetWindowSubclassFn>(GetProcAddress(s_ComCtl32, "SetWindowSubclass"));
     s_RemoveWindowSubclass = reinterpret_cast<RemoveWindowSubclassFn>(
-            GetProcAddress(s_ComCtl32, "RemoveWindowSubclass"));
-    s_DefSubclassProc = reinterpret_cast<DefSubclassProcFn>(
-            GetProcAddress(s_ComCtl32, "DefSubclassProc"));
+        GetProcAddress(s_ComCtl32, "RemoveWindowSubclass"));
+    s_DefSubclassProc =
+        reinterpret_cast<DefSubclassProcFn>(GetProcAddress(s_ComCtl32, "DefSubclassProc"));
 
     return s_SetWindowSubclass && s_RemoveWindowSubclass && s_DefSubclassProc;
 }
@@ -92,7 +92,7 @@ LRESULT CALLBACK windowsPenSubclassProc(HWND hwnd, UINT message, WPARAM wParam, 
         std::lock_guard<std::mutex> lock(context->mutex);
         if (context->inputHandler) {
             handled = context->inputHandler->handleWindowsPenPointerMessage(
-                    message, static_cast<Uint64>(wParam));
+                message, static_cast<Uint64>(wParam));
         }
     }
 
@@ -105,8 +105,7 @@ LRESULT CALLBACK windowsPenSubclassProc(HWND hwnd, UINT message, WPARAM wParam, 
     if (message == WM_NCDESTROY && context) {
         context->windowDestroyed.store(true);
         if (s_RemoveWindowSubclass) {
-            s_RemoveWindowSubclass(hwnd, windowsPenSubclassProc,
-                                   WINDOWS_PEN_SUBCLASS_ID);
+            s_RemoveWindowSubclass(hwnd, windowsPenSubclassProc, WINDOWS_PEN_SUBCLASS_ID);
         }
     }
 
@@ -132,10 +131,9 @@ bool SdlInputHandler::initializeWindowsPenInput()
     }
 
     HWND hwnd = info.info.win.window;
-    auto* installedContext =
-            static_cast<WindowsPenSubclassContext*>(m_WindowsPenSubclassContext);
-    if (m_WindowsPenSubclassInstalled && m_WindowsPenWindow == hwnd &&
-            installedContext && !installedContext->windowDestroyed.load()) {
+    auto* installedContext = static_cast<WindowsPenSubclassContext*>(m_WindowsPenSubclassContext);
+    if (m_WindowsPenSubclassInstalled && m_WindowsPenWindow == hwnd && installedContext &&
+        !installedContext->windowDestroyed.load()) {
         return true;
     }
 
@@ -175,10 +173,9 @@ bool SdlInputHandler::trySendWindowsPenCancel()
         return true;
     }
 
-    m_WindowsPenCancelPending = LiSendPenEvent(
-            LI_TOUCH_EVENT_CANCEL_ALL, LI_TOOL_TYPE_UNKNOWN, 0,
-            0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-            LI_ROT_UNKNOWN, LI_TILT_UNKNOWN) != 0;
+    m_WindowsPenCancelPending =
+        LiSendPenEvent(LI_TOUCH_EVENT_CANCEL_ALL, LI_TOOL_TYPE_UNKNOWN, 0, 0.0f, 0.0f, 0.0f, 0.0f,
+                       0.0f, LI_ROT_UNKNOWN, LI_TILT_UNKNOWN) != 0;
     if (!m_WindowsPenCancelPending) {
         m_WindowsPenLastSentStateValid = false;
     }
@@ -187,12 +184,10 @@ bool SdlInputHandler::trySendWindowsPenCancel()
 
 void SdlInputHandler::cancelWindowsPenInput(bool suppressPointer)
 {
-    const Uint32 pointerId = m_WindowsPenPointerTracked ?
-                                 m_WindowsPenPointerId :
-                                 m_WindowsPenFallbackPointerId;
-    if (m_WindowsPenPointerTracked ||
-            m_WindowsPenFallbackPointerId != UINT32_MAX ||
-            m_WindowsPenCancelPending) {
+    const Uint32 pointerId =
+        m_WindowsPenPointerTracked ? m_WindowsPenPointerId : m_WindowsPenFallbackPointerId;
+    if (m_WindowsPenPointerTracked || m_WindowsPenFallbackPointerId != UINT32_MAX ||
+        m_WindowsPenCancelPending) {
         trySendWindowsPenCancel();
     }
 
@@ -205,8 +200,7 @@ void SdlInputHandler::cancelWindowsPenInput(bool suppressPointer)
         if (pointerId != UINT32_MAX) {
             m_WindowsPenSuppressedPointerId = pointerId;
         }
-    }
-    else {
+    } else {
         m_WindowsPenSuppressedPointerId = UINT32_MAX;
     }
 }
@@ -221,11 +215,10 @@ void SdlInputHandler::routeWindowsPenPointerToSdl(Uint32 pointerId)
     m_WindowsPenLastSentStateValid = false;
 }
 
-void SdlInputHandler::recordWindowsPenHistoryStats(Uint32 availableSamples,
-                                                   Uint32 replayedSamples)
+void SdlInputHandler::recordWindowsPenHistoryStats(Uint32 availableSamples, Uint32 replayedSamples)
 {
     const Uint32 droppedSamples =
-            availableSamples > replayedSamples ? availableSamples - replayedSamples : 0;
+        availableSamples > replayedSamples ? availableSamples - replayedSamples : 0;
     if (droppedSamples == 0) {
         return;
     }
@@ -236,21 +229,18 @@ void SdlInputHandler::recordWindowsPenHistoryStats(Uint32 availableSamples,
     m_WindowsPenHistoryStats.replayedSamples += replayedSamples;
     m_WindowsPenHistoryStats.droppedSamples += droppedSamples;
     m_WindowsPenHistoryStats.maxDepth =
-            std::max(m_WindowsPenHistoryStats.maxDepth, availableSamples);
+        std::max(m_WindowsPenHistoryStats.maxDepth, availableSamples);
 
     if (m_WindowsPenHistoryStats.lastReportTicks != 0 &&
-            now - m_WindowsPenHistoryStats.lastReportTicks <
-            PEN_HISTORY_REPORT_INTERVAL_MS) {
+        now - m_WindowsPenHistoryStats.lastReportTicks < PEN_HISTORY_REPORT_INTERVAL_MS) {
         return;
     }
 
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                 "Windows pen history: updates=%u available=%u replayed=%u "
                 "dropped=%u maxDepth=%u",
-                m_WindowsPenHistoryStats.updateCount,
-                m_WindowsPenHistoryStats.availableSamples,
-                m_WindowsPenHistoryStats.replayedSamples,
-                m_WindowsPenHistoryStats.droppedSamples,
+                m_WindowsPenHistoryStats.updateCount, m_WindowsPenHistoryStats.availableSamples,
+                m_WindowsPenHistoryStats.replayedSamples, m_WindowsPenHistoryStats.droppedSamples,
                 m_WindowsPenHistoryStats.maxDepth);
 
     m_WindowsPenHistoryStats = {};
@@ -269,24 +259,20 @@ void SdlInputHandler::shutdownWindowsPenInput(bool suppressPointer)
         context->inputHandler = nullptr;
     }
 
-    bool detached = !m_WindowsPenSubclassInstalled ||
-            (context && context->windowDestroyed.load());
+    bool detached = !m_WindowsPenSubclassInstalled || (context && context->windowDestroyed.load());
     HWND hwnd = static_cast<HWND>(m_WindowsPenWindow);
     if (!detached && (!hwnd || !IsWindow(hwnd))) {
         // Window destruction automatically removes its subclass callbacks.
         detached = true;
-    }
-    else if (!detached && s_RemoveWindowSubclass &&
-             s_RemoveWindowSubclass(hwnd, windowsPenSubclassProc,
-                                    WINDOWS_PEN_SUBCLASS_ID)) {
+    } else if (!detached && s_RemoveWindowSubclass &&
+               s_RemoveWindowSubclass(hwnd, windowsPenSubclassProc, WINDOWS_PEN_SUBCLASS_ID)) {
         detached = true;
     }
 
     if (context) {
         if (detached) {
             delete context;
-        }
-        else {
+        } else {
             // The callback can no longer reach this handler. Keep the stable
             // context alive until WM_NCDESTROY removes the subclass.
             context->orphaned.store(true);
@@ -302,8 +288,7 @@ void SdlInputHandler::shutdownWindowsPenInput(bool suppressPointer)
 
 bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint64 wParamValue)
 {
-    if (!m_Window || !m_WindowsPenWindow ||
-            !(LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS)) {
+    if (!m_Window || !m_WindowsPenWindow || !(LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS)) {
         return false;
     }
 
@@ -320,10 +305,9 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
     }
 
     const UINT32 pointerId = GET_POINTERID_WPARAM(static_cast<WPARAM>(wParamValue));
-    const bool terminalMessage = message == WM_POINTERUP ||
-            message == WM_POINTERLEAVE || message == WM_POINTERCAPTURECHANGED;
-    const bool hasInputFocus =
-            (SDL_GetWindowFlags(m_Window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    const bool terminalMessage = message == WM_POINTERUP || message == WM_POINTERLEAVE ||
+                                 message == WM_POINTERCAPTURECHANGED;
+    const bool hasInputFocus = (SDL_GetWindowFlags(m_Window) & SDL_WINDOW_INPUT_FOCUS) != 0;
 
     if (m_WindowsPenCancelPending && !trySendWindowsPenCancel()) {
         // Do not send more pen state until the remote reset has been queued.
@@ -334,14 +318,12 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
         // The remote state for this pointer was cancelled during a focus,
         // capture, or transport failure. Do not resume it with a MOVE that has
         // no matching DOWN. Hover may resume after contact ends at UP.
-        if (message == WM_POINTERDOWN ||
-                IS_POINTER_NEW_WPARAM(static_cast<WPARAM>(wParamValue))) {
+        if (message == WM_POINTERDOWN || IS_POINTER_NEW_WPARAM(static_cast<WPARAM>(wParamValue))) {
             // Windows may recycle an ID after the old pointer lifetime ends
             // without delivering its terminal message to this window. A new
             // pointer marker is safe to treat as a fresh sequence.
             m_WindowsPenSuppressedPointerId = UINT32_MAX;
-        }
-        else {
+        } else {
             if (terminalMessage) {
                 m_WindowsPenSuppressedPointerId = UINT32_MAX;
             }
@@ -364,7 +346,7 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
     POINTER_INPUT_TYPE pointerType = PT_POINTER;
     bool isPen = GetPointerType(pointerId, &pointerType) && pointerType == PT_PEN;
     if (!isPen && terminalMessage && m_WindowsPenPointerTracked &&
-            pointerId == m_WindowsPenPointerId) {
+        pointerId == m_WindowsPenPointerId) {
         // Windows can discard type/details before a terminal notification.
         isPen = true;
     }
@@ -414,7 +396,7 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
     };
 
     const bool currentInfoCanceled =
-            (currentInfo.pointerInfo.pointerFlags & POINTER_FLAG_CANCELED) != 0;
+        (currentInfo.pointerInfo.pointerFlags & POINTER_FLAG_CANCELED) != 0;
 
     HWND hwnd = static_cast<HWND>(m_WindowsPenWindow);
     RECT clientRect = {};
@@ -458,8 +440,9 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
         case WM_POINTERENTER:
         case WM_POINTERUPDATE:
         default:
-            return (sample.pointerInfo.pointerFlags & POINTER_FLAG_INCONTACT) ?
-                        LI_TOUCH_EVENT_MOVE : LI_TOUCH_EVENT_HOVER;
+            return (sample.pointerInfo.pointerFlags & POINTER_FLAG_INCONTACT)
+                       ? LI_TOUCH_EVENT_MOVE
+                       : LI_TOUCH_EVENT_HOVER;
         }
     };
 
@@ -484,12 +467,13 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
         }
 
         const uint8_t eventType = eventTypeForSample(sample);
-        const uint8_t toolType = (sample.penFlags & (PEN_FLAG_INVERTED | PEN_FLAG_ERASER)) ?
-                                     LI_TOOL_TYPE_ERASER : LI_TOOL_TYPE_PEN;
+        const uint8_t toolType = (sample.penFlags & (PEN_FLAG_INVERTED | PEN_FLAG_ERASER))
+                                     ? LI_TOOL_TYPE_ERASER
+                                     : LI_TOOL_TYPE_PEN;
         const uint8_t penButtons =
-                eventType == LI_TOUCH_EVENT_CANCEL ||
-                eventType == LI_TOUCH_EVENT_HOVER_LEAVE ? 0 :
-                (sample.penFlags & PEN_FLAG_BARREL ? LI_PEN_BUTTON_PRIMARY : 0);
+            eventType == LI_TOUCH_EVENT_CANCEL || eventType == LI_TOUCH_EVENT_HOVER_LEAVE
+                ? 0
+                : (sample.penFlags & PEN_FLAG_BARREL ? LI_PEN_BUTTON_PRIMARY : 0);
 
         // POINTER_PEN_INFO::rotation is barrel twist, while Moonlight rotation
         // is the tool azimuth in the screen plane. Derive azimuth and tilt from
@@ -502,11 +486,9 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
             const double tanX = qTan(qDegreesToRadians(static_cast<double>(tiltX)));
             const double tanY = qTan(qDegreesToRadians(static_cast<double>(tiltY)));
             const double tiltFromNormal = qAtan(qSqrt(tanX * tanX + tanY * tanY));
-            tilt = static_cast<uint8_t>(qBound(
-                    0, qRound(qRadiansToDegrees(tiltFromNormal)), 90));
+            tilt = static_cast<uint8_t>(qBound(0, qRound(qRadiansToDegrees(tiltFromNormal)), 90));
 
-            if ((tiltX != 0 || tiltY != 0) &&
-                    qAbs(tiltX) != 90 && qAbs(tiltY) != 90) {
+            if ((tiltX != 0 || tiltY != 0) && qAbs(tiltX) != 90 && qAbs(tiltY) != 90) {
                 // Sunshine reconstructs Windows tilt axes as
                 // X=-sin(rotation)*tan(tilt), Y=cos(rotation)*tan(tilt).
                 // Use the inverse conversion so the remote axes match the
@@ -515,14 +497,12 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
                 if (rotationRad < 0.0) {
                     rotationRad += qDegreesToRadians(360.0);
                 }
-                rotation = static_cast<uint16_t>(
-                        qRound(qRadiansToDegrees(rotationRad)) % 360);
+                rotation = static_cast<uint16_t>(qRound(qRadiansToDegrees(rotationRad)) % 360);
             }
         }
 
-        if (LiSendPenEvent(eventType, toolType, penButtons,
-                           normalizedX, normalizedY, pressure, 0.0f, 0.0f,
-                           rotation, tilt) != 0) {
+        if (LiSendPenEvent(eventType, toolType, penButtons, normalizedX, normalizedY, pressure,
+                           0.0f, 0.0f, rotation, tilt) != 0) {
             transportFailed = true;
             return false;
         }
@@ -533,9 +513,8 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
 
     bool sentAllSamples = true;
     if (message == WM_POINTERUPDATE && currentInfo.pointerInfo.historyCount > 1) {
-        const UINT32 capacity = std::min(
-                currentInfo.pointerInfo.historyCount,
-                static_cast<UINT32>(PenHistory::MAX_HISTORY_SAMPLES));
+        const UINT32 capacity = std::min(currentInfo.pointerInfo.historyCount,
+                                         static_cast<UINT32>(PenHistory::MAX_HISTORY_SAMPLES));
         std::array<POINTER_PEN_INFO, PenHistory::MAX_HISTORY_SAMPLES> history = {};
         UINT32 available = capacity;
         if (GetPointerPenInfoHistory(pointerId, &available, history.data())) {
@@ -544,8 +523,7 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
                 sentAllSamples = sendPenSample(currentInfo);
                 recordWindowsPenHistoryStats(currentInfo.pointerInfo.historyCount,
                                              sentAllSamples ? 1 : 0);
-            }
-            else {
+            } else {
                 std::array<std::uint32_t, PenHistory::MAX_HISTORY_SAMPLES> timestamps = {};
                 std::array<std::uint32_t, PenHistory::MAX_HISTORY_SAMPLES> stateKeys = {};
                 for (UINT32 i = 0; i < valid; i++) {
@@ -553,11 +531,9 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
                     stateKeys[i] = windowsPenStateKey(history[i]);
                 }
 
-                const PenHistory::ReplaySelection selection =
-                        PenHistory::selectReplaySamples(
-                                timestamps.data(), stateKeys.data(), valid, GetTickCount(),
-                                m_WindowsPenLastSentStateValid,
-                                m_WindowsPenLastSentStateKey);
+                const PenHistory::ReplaySelection selection = PenHistory::selectReplaySamples(
+                    timestamps.data(), stateKeys.data(), valid, GetTickCount(),
+                    m_WindowsPenLastSentStateValid, m_WindowsPenLastSentStateKey);
 
                 UINT32 replayedSamples = 0;
                 for (std::size_t i = 0; i < selection.count; i++) {
@@ -567,24 +543,20 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
                     }
                     replayedSamples++;
                 }
-                recordWindowsPenHistoryStats(currentInfo.pointerInfo.historyCount,
-                                             replayedSamples);
+                recordWindowsPenHistoryStats(currentInfo.pointerInfo.historyCount, replayedSamples);
             }
-        }
-        else {
+        } else {
             sentAllSamples = sendPenSample(currentInfo);
             recordWindowsPenHistoryStats(currentInfo.pointerInfo.historyCount,
                                          sentAllSamples ? 1 : 0);
         }
-    }
-    else {
+    } else {
         sentAllSamples = sendPenSample(currentInfo);
     }
 
     if (!sentAllSamples && transportFailed) {
         SDL_LogWarn(SDL_LOG_CATEGORY_INPUT,
-                    "Windows pen input queue rejected an event; cancelling pointer %u",
-                    pointerId);
+                    "Windows pen input queue rejected an event; cancelling pointer %u", pointerId);
         cancelWindowsPenInput(true);
         if (terminalMessage || currentInfoCanceled) {
             m_WindowsPenSuppressedPointerId = UINT32_MAX;
@@ -611,9 +583,8 @@ bool SdlInputHandler::handleWindowsPenPointerMessage(unsigned int message, Uint6
         m_WindowsPenPointerId = 0;
         m_WindowsPenPointerTracked = false;
         m_WindowsPenSuppressedPointerId = pointerId;
-    }
-    else if (message == WM_POINTERLEAVE || message == WM_POINTERCAPTURECHANGED ||
-             currentInfoCanceled) {
+    } else if (message == WM_POINTERLEAVE || message == WM_POINTERCAPTURECHANGED ||
+               currentInfoCanceled) {
         m_WindowsPenPointerId = 0;
         m_WindowsPenPointerTracked = false;
     }

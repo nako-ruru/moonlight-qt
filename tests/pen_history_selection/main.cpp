@@ -4,7 +4,11 @@
 #include <cstdint>
 #include <limits>
 
-#define CHECK(condition) do { if (!(condition)) return __LINE__; } while (false)
+#define CHECK(condition)                                                                           \
+    do {                                                                                           \
+        if (!(condition))                                                                          \
+            return __LINE__;                                                                       \
+    } while (false)
 
 int main()
 {
@@ -28,7 +32,8 @@ int main()
     CHECK(selectRecentSampleCount(delayedBatch.data(), delayedBatch.size(), 130) == 1);
 
     const std::array<std::uint32_t, 3> unavailable = { 0, 0, 0 };
-    CHECK(selectRecentSampleCount(unavailable.data(), unavailable.size(), 100) == unavailable.size());
+    CHECK(selectRecentSampleCount(unavailable.data(), unavailable.size(), 100) ==
+          unavailable.size());
 
     const std::array<std::uint32_t, 3> partialTimestamps = { 100, 0, 90 };
     CHECK(selectRecentSampleCount(partialTimestamps.data(), partialTimestamps.size(), 100) == 1);
@@ -45,8 +50,8 @@ int main()
     // but they remain in the replay set while ordinary stale motion is removed.
     const std::array<std::uint32_t, 6> stateTimes = { 100, 95, 80, 75, 70, 65 };
     const std::array<std::uint32_t, 6> barrelStates = { 0, 0, 0, 1, 1, 0 };
-    const auto barrelSelection = selectReplaySamples(
-            stateTimes.data(), barrelStates.data(), stateTimes.size(), 100, true, 0);
+    const auto barrelSelection = selectReplaySamples(stateTimes.data(), barrelStates.data(),
+                                                     stateTimes.size(), 100, true, 0);
     CHECK(barrelSelection.count == 4);
     CHECK(barrelSelection.oldestFirstIndices[0] == 4); // press
     CHECK(barrelSelection.oldestFirstIndices[1] == 2); // release
@@ -54,8 +59,8 @@ int main()
     CHECK(barrelSelection.oldestFirstIndices[3] == 0); // latest position
 
     const std::array<std::uint32_t, 6> stableStates = { 0, 0, 0, 0, 0, 0 };
-    const auto motionSelection = selectReplaySamples(
-            stateTimes.data(), stableStates.data(), stateTimes.size(), 100, true, 0);
+    const auto motionSelection = selectReplaySamples(stateTimes.data(), stableStates.data(),
+                                                     stateTimes.size(), 100, true, 0);
     CHECK(motionSelection.count == 2);
     CHECK(motionSelection.oldestFirstIndices[0] == 1);
     CHECK(motionSelection.oldestFirstIndices[1] == 0);
@@ -68,8 +73,8 @@ int main()
     for (std::size_t i = 19; i <= 22; i++) {
         deepStates[i] = 1;
     }
-    const auto deepSelection = selectReplaySamples(
-            deepTimes.data(), deepStates.data(), deepTimes.size(), 100, true, 0);
+    const auto deepSelection =
+        selectReplaySamples(deepTimes.data(), deepStates.data(), deepTimes.size(), 100, true, 0);
     CHECK(deepSelection.oldestFirstIndices[0] == 22); // press outside the 16-sample cap
     CHECK(deepSelection.oldestFirstIndices[1] == 18); // release outside the 16-sample cap
     CHECK(deepSelection.oldestFirstIndices[deepSelection.count - 1] == 0);

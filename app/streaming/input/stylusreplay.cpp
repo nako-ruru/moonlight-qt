@@ -63,8 +63,7 @@ bool StylusReplayController::loadFile(const QString& path, QString& error)
 
     std::vector<Sample> samples;
     samples.reserve(std::min<std::size_t>(
-            static_cast<std::size_t>(std::max<qint64>(0, fileInfo.size() / 64)),
-            MaxSamples));
+        static_cast<std::size_t>(std::max<qint64>(0, fileInfo.size() / 64)), MaxSamples));
     bool truncated = false;
     std::uint64_t previousTimestamp = 0;
     bool havePreviousTimestamp = false;
@@ -105,20 +104,18 @@ bool StylusReplayController::loadFile(const QString& path, QString& error)
         const unsigned int rotation = fields[6].toUInt(&rotationOk);
         const int tilt = fields[7].toInt(&tiltOk);
 
-        if (!timestampOk || !eventTypeOk || !xOk || !yOk || !pressureOk ||
-                !rotationOk || !tiltOk || eventType > 7 ||
-                !std::isfinite(x) || x < 0.0 || x > 1.0 ||
-                !std::isfinite(y) || y < 0.0 || y > 1.0 ||
-                !std::isfinite(pressure) || pressure < 0.0 || pressure > 1.0 ||
-                (rotation > 359 && rotation != RotationUnknown) ||
-                (tilt < 0 || (tilt > 90 && tilt != TiltUnknown))) {
-            error = replayText("Line %1 contains a value outside the supported range.")
-                    .arg(lineNumber);
+        if (!timestampOk || !eventTypeOk || !xOk || !yOk || !pressureOk || !rotationOk || !tiltOk ||
+            eventType > 7 || !std::isfinite(x) || x < 0.0 || x > 1.0 || !std::isfinite(y) ||
+            y < 0.0 || y > 1.0 || !std::isfinite(pressure) || pressure < 0.0 || pressure > 1.0 ||
+            (rotation > 359 && rotation != RotationUnknown) ||
+            (tilt < 0 || (tilt > 90 && tilt != TiltUnknown))) {
+            error =
+                replayText("Line %1 contains a value outside the supported range.").arg(lineNumber);
             return false;
         }
         if (havePreviousTimestamp && timestamp < previousTimestamp) {
             error = replayText("Line %1 has a timestamp earlier than the previous sample.")
-                    .arg(lineNumber);
+                        .arg(lineNumber);
             return false;
         }
         if (samples.size() >= MaxSamples) {
@@ -181,8 +178,9 @@ void StylusReplayController::stop()
     m_StartTimeUs = 0;
 }
 
-StylusReplayController::ProcessResult StylusReplayController::processDue(
-        std::uint64_t nowUs, const SendCallback& send, std::size_t* sentSamples)
+StylusReplayController::ProcessResult StylusReplayController::processDue(std::uint64_t nowUs,
+                                                                         const SendCallback& send,
+                                                                         std::size_t* sentSamples)
 {
     if (sentSamples) {
         *sentSamples = 0;
@@ -230,7 +228,7 @@ int StylusReplayController::nextDelayMs(std::uint64_t nowUs) const
 
     const std::uint64_t remainingMs = (dueUs - elapsedUs + 999) / 1000;
     return static_cast<int>(std::min<std::uint64_t>(
-            remainingMs, static_cast<std::uint64_t>(std::numeric_limits<int>::max())));
+        remainingMs, static_cast<std::uint64_t>(std::numeric_limits<int>::max())));
 }
 
 std::uint64_t StylusReplayController::durationUs() const
@@ -254,8 +252,7 @@ std::uint64_t StylusReplayController::remainingUs(std::uint64_t nowUs) const
 
 std::uint64_t StylusReplayController::dueOffsetUs(std::size_t index) const
 {
-    const std::uint64_t sourceOffset =
-            m_Samples[index].timestampUs - m_Samples.front().timestampUs;
+    const std::uint64_t sourceOffset = m_Samples[index].timestampUs - m_Samples.front().timestampUs;
     const std::uint64_t speed = static_cast<std::uint64_t>(m_Speed);
     return sourceOffset / speed + (sourceOffset % speed != 0 ? 1 : 0);
 }

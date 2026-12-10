@@ -15,12 +15,18 @@ namespace {
 const char* visibilityName(QWindow::Visibility visibility)
 {
     switch (visibility) {
-    case QWindow::Hidden:     return "hidden";
-    case QWindow::AutomaticVisibility: return "automatic";
-    case QWindow::Windowed:   return "windowed";
-    case QWindow::Minimized:  return "minimized";
-    case QWindow::Maximized:  return "maximized";
-    case QWindow::FullScreen: return "fullscreen";
+    case QWindow::Hidden:
+        return "hidden";
+    case QWindow::AutomaticVisibility:
+        return "automatic";
+    case QWindow::Windowed:
+        return "windowed";
+    case QWindow::Minimized:
+        return "minimized";
+    case QWindow::Maximized:
+        return "maximized";
+    case QWindow::FullScreen:
+        return "fullscreen";
     }
     return "unknown";
 }
@@ -28,26 +34,25 @@ const char* visibilityName(QWindow::Visibility visibility)
 QString nativeRectText(const RECT& rect)
 {
     return QStringLiteral("[%1,%2 %3x%4]")
-            .arg(rect.left)
-            .arg(rect.top)
-            .arg(rect.right - rect.left)
-            .arg(rect.bottom - rect.top);
+        .arg(rect.left)
+        .arg(rect.top)
+        .arg(rect.right - rect.left)
+        .arg(rect.bottom - rect.top);
 }
 
 QString qtRectText(const QRect& rect)
 {
     return QStringLiteral("[%1,%2 %3x%4]")
-            .arg(rect.x())
-            .arg(rect.y())
-            .arg(rect.width())
-            .arg(rect.height());
+        .arg(rect.x())
+        .arg(rect.y())
+        .arg(rect.width())
+        .arg(rect.height());
 }
 
 LONG nativeMaximumTrackLength(int logicalMaximum, qreal scale)
 {
     const qint64 nativeMaximum = qCeil(qMax(1, logicalMaximum) * scale);
-    return static_cast<LONG>(qMin<qint64>(
-            nativeMaximum, (std::numeric_limits<LONG>::max)()));
+    return static_cast<LONG>(qMin<qint64>(nativeMaximum, (std::numeric_limits<LONG>::max)()));
 }
 
 void constrainMaximizedDragRestoreSize(HWND window)
@@ -65,10 +70,8 @@ void constrainMaximizedDragRestoreSize(HWND window)
 
     const LONG workWidth = monitorInfo.rcWork.right - monitorInfo.rcWork.left;
     const LONG workHeight = monitorInfo.rcWork.bottom - monitorInfo.rcWork.top;
-    const LONG normalWidth = placement.rcNormalPosition.right -
-                             placement.rcNormalPosition.left;
-    const LONG normalHeight = placement.rcNormalPosition.bottom -
-                              placement.rcNormalPosition.top;
+    const LONG normalWidth = placement.rcNormalPosition.right - placement.rcNormalPosition.left;
+    const LONG normalHeight = placement.rcNormalPosition.bottom - placement.rcNormalPosition.top;
     if (workWidth <= 0 || workHeight <= 0 || normalWidth <= 0 || normalHeight <= 0) {
         return;
     }
@@ -86,18 +89,14 @@ void constrainMaximizedDragRestoreSize(HWND window)
         return;
     }
 
-    qInfo().noquote()
-            << QStringLiteral("Window drag restore constrained normal size from %1 to %2")
-                       .arg(nativeRectText(previousNormalPosition),
-                            nativeRectText(placement.rcNormalPosition));
+    qInfo().noquote() << QStringLiteral("Window drag restore constrained normal size from %1 to %2")
+                             .arg(nativeRectText(previousNormalPosition),
+                                  nativeRectText(placement.rcNormalPosition));
 }
 }
 #endif
 
-WindowsWindowChrome::WindowsWindowChrome(QObject* parent)
-    : QObject(parent)
-{
-}
+WindowsWindowChrome::WindowsWindowChrome(QObject* parent) : QObject(parent) {}
 
 WindowsWindowChrome::~WindowsWindowChrome()
 {
@@ -126,8 +125,8 @@ void WindowsWindowChrome::setWindow(QWindow* window)
     m_Maximized = false;
     m_StateUpdatePending = false;
     if (m_Window) {
-        connect(m_Window, &QWindow::visibilityChanged,
-                this, &WindowsWindowChrome::scheduleNativeStateUpdate);
+        connect(m_Window, &QWindow::visibilityChanged, this,
+                &WindowsWindowChrome::scheduleNativeStateUpdate);
     }
     emit windowChanged();
 }
@@ -172,23 +171,16 @@ void WindowsWindowChrome::activate()
     const HWND nativeWindow = reinterpret_cast<HWND>(m_WindowId);
     const LONG_PTR style = GetWindowLongPtrW(nativeWindow, GWL_STYLE);
     SetLastError(ERROR_SUCCESS);
-    if (SetWindowLongPtrW(nativeWindow,
-                          GWL_STYLE,
-                          (style & ~WS_POPUP) | WS_OVERLAPPEDWINDOW) == 0) {
+    if (SetWindowLongPtrW(nativeWindow, GWL_STYLE, (style & ~WS_POPUP) | WS_OVERLAPPEDWINDOW) ==
+        0) {
         const DWORD error = GetLastError();
         if (error != ERROR_SUCCESS) {
             qWarning() << "Failed to apply native window styles:" << error;
         }
     }
 
-    if (!SetWindowPos(nativeWindow,
-                      nullptr,
-                      0,
-                      0,
-                      0,
-                      0,
-                      SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE |
-                              SWP_NOZORDER | SWP_NOACTIVATE)) {
+    if (!SetWindowPos(nativeWindow, nullptr, 0, 0, 0, 0,
+                      SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)) {
         const DWORD error = GetLastError();
         qWarning() << "Failed to refresh native window frame:" << error;
     }
@@ -213,16 +205,14 @@ void WindowsWindowChrome::toggleMaximized()
 #ifdef Q_OS_WIN32
     if (isMaximized()) {
         postSystemCommand(SC_RESTORE, QStringLiteral("restore"));
-    }
-    else {
+    } else {
         postSystemCommand(SC_MAXIMIZE, QStringLiteral("maximize"));
     }
 #else
     if (m_Window) {
         if (m_Window->visibility() == QWindow::Maximized) {
             m_Window->showNormal();
-        }
-        else {
+        } else {
             m_Window->showMaximized();
         }
     }
@@ -289,25 +279,22 @@ void WindowsWindowChrome::logWindowState(const QString& action, const char* phas
     }
 
     qInfo().noquote()
-            << QStringLiteral("Window action=%1 phase=%2 qtVisibility=%3 nativeMaximized=%4 "
-                              "nativeMinimized=%5 window=%6 normalWorkspace=%7 qtGeometry=%8 "
-                              "dpr=%9 placementFlags=0x%10 showCmd=%11 monitor=%12 "
-                              "monitorRect=%13 workRect=%14 qtScreen=%15")
-                       .arg(action,
-                            QString::fromLatin1(phase),
-                            QString::fromLatin1(visibilityName(m_Window->visibility())))
-                       .arg(IsZoomed(nativeWindow) ? 1 : 0)
-                       .arg(IsIconic(nativeWindow) ? 1 : 0)
-                       .arg(nativeRectText(windowRect),
-                            nativeRectText(placement.rcNormalPosition),
-                            qtRectText(m_Window->geometry()))
-                       .arg(m_Window->devicePixelRatio())
-                       .arg(placement.flags, 0, 16)
-                       .arg(placement.showCmd)
-                       .arg(QString::fromWCharArray(monitorInfo.szDevice),
-                            nativeRectText(monitorInfo.rcMonitor),
-                            nativeRectText(monitorInfo.rcWork),
-                            m_Window->screen() ? m_Window->screen()->name() : QStringLiteral("unknown"));
+        << QStringLiteral("Window action=%1 phase=%2 qtVisibility=%3 nativeMaximized=%4 "
+                          "nativeMinimized=%5 window=%6 normalWorkspace=%7 qtGeometry=%8 "
+                          "dpr=%9 placementFlags=0x%10 showCmd=%11 monitor=%12 "
+                          "monitorRect=%13 workRect=%14 qtScreen=%15")
+               .arg(action, QString::fromLatin1(phase),
+                    QString::fromLatin1(visibilityName(m_Window->visibility())))
+               .arg(IsZoomed(nativeWindow) ? 1 : 0)
+               .arg(IsIconic(nativeWindow) ? 1 : 0)
+               .arg(nativeRectText(windowRect), nativeRectText(placement.rcNormalPosition),
+                    qtRectText(m_Window->geometry()))
+               .arg(m_Window->devicePixelRatio())
+               .arg(placement.flags, 0, 16)
+               .arg(placement.showCmd)
+               .arg(QString::fromWCharArray(monitorInfo.szDevice),
+                    nativeRectText(monitorInfo.rcMonitor), nativeRectText(monitorInfo.rcWork),
+                    m_Window->screen() ? m_Window->screen()->name() : QStringLiteral("unknown"));
 #else
     Q_UNUSED(action)
     Q_UNUSED(phase)
@@ -321,18 +308,20 @@ void WindowsWindowChrome::scheduleNativeStateUpdate()
     }
 
     m_StateUpdatePending = true;
-    QMetaObject::invokeMethod(this, [this]() {
-        m_StateUpdatePending = false;
-        const bool maximized = isMaximized();
-        if (m_Maximized != maximized) {
-            m_Maximized = maximized;
-            emit maximizedChanged();
-        }
-    }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(
+        this,
+        [this]() {
+            m_StateUpdatePending = false;
+            const bool maximized = isMaximized();
+            if (m_Maximized != maximized) {
+                m_Maximized = maximized;
+                emit maximizedChanged();
+            }
+        },
+        Qt::QueuedConnection);
 }
 
-bool WindowsWindowChrome::nativeEventFilter(const QByteArray& eventType,
-                                            void* message,
+bool WindowsWindowChrome::nativeEventFilter(const QByteArray& eventType, void* message,
                                             WindowsWindowChrome::NativeEventResult* result)
 {
 #ifdef Q_OS_WIN32
@@ -347,14 +336,14 @@ bool WindowsWindowChrome::nativeEventFilter(const QByteArray& eventType,
 
     if (nativeMessage->message == WM_NCCALCSIZE) {
         if (IsZoomed(nativeMessage->hwnd)) {
-            const HMONITOR monitor = MonitorFromWindow(nativeMessage->hwnd, MONITOR_DEFAULTTONEAREST);
+            const HMONITOR monitor =
+                MonitorFromWindow(nativeMessage->hwnd, MONITOR_DEFAULTTONEAREST);
             MONITORINFO monitorInfo = { sizeof(monitorInfo) };
             if (monitor && GetMonitorInfoW(monitor, &monitorInfo)) {
                 if (nativeMessage->wParam) {
                     auto* parameters = reinterpret_cast<NCCALCSIZE_PARAMS*>(nativeMessage->lParam);
                     parameters->rgrc[0] = monitorInfo.rcWork;
-                }
-                else {
+                } else {
                     *reinterpret_cast<RECT*>(nativeMessage->lParam) = monitorInfo.rcWork;
                 }
             }
@@ -363,9 +352,8 @@ bool WindowsWindowChrome::nativeEventFilter(const QByteArray& eventType,
         return true;
     }
 
-    if (nativeMessage->message == WM_SIZE ||
-            nativeMessage->message == WM_WINDOWPOSCHANGED ||
-            nativeMessage->message == WM_SHOWWINDOW) {
+    if (nativeMessage->message == WM_SIZE || nativeMessage->message == WM_WINDOWPOSCHANGED ||
+        nativeMessage->message == WM_SHOWWINDOW) {
         scheduleNativeStateUpdate();
     }
 
@@ -383,18 +371,17 @@ bool WindowsWindowChrome::nativeEventFilter(const QByteArray& eventType,
             // Startup restoration applies its own safety constraints when a
             // saved window no longer fits the current display.
             const qreal scale = m_Window->devicePixelRatio();
-            minMaxInfo->ptMaxTrackSize.x = nativeMaximumTrackLength(
-                    m_Window->maximumWidth(), scale);
-            minMaxInfo->ptMaxTrackSize.y = nativeMaximumTrackLength(
-                    m_Window->maximumHeight(), scale);
+            minMaxInfo->ptMaxTrackSize.x =
+                nativeMaximumTrackLength(m_Window->maximumWidth(), scale);
+            minMaxInfo->ptMaxTrackSize.y =
+                nativeMaximumTrackLength(m_Window->maximumHeight(), scale);
             *result = 0;
             return true;
         }
     }
 
-    if (nativeMessage->message == WM_NCLBUTTONDOWN &&
-            nativeMessage->wParam == HTCAPTION &&
-            IsZoomed(nativeMessage->hwnd)) {
+    if (nativeMessage->message == WM_NCLBUTTONDOWN && nativeMessage->wParam == HTCAPTION &&
+        IsZoomed(nativeMessage->hwnd)) {
         // Windows restores rcNormalPosition before beginning a caption drag.
         // Keep explicit restore-button behavior intact, but prevent a normal
         // rectangle larger than the current display from reappearing during
@@ -402,16 +389,13 @@ bool WindowsWindowChrome::nativeEventFilter(const QByteArray& eventType,
         constrainMaximizedDragRestoreSize(nativeMessage->hwnd);
     }
 
-    if (nativeMessage->message != WM_NCHITTEST ||
-            m_Window->visibility() == QWindow::FullScreen ||
-            !m_TitleBar->isVisible()) {
+    if (nativeMessage->message != WM_NCHITTEST || m_Window->visibility() == QWindow::FullScreen ||
+        !m_TitleBar->isVisible()) {
         return false;
     }
 
-    const POINT screenPoint = {
-        GET_X_LPARAM(nativeMessage->lParam),
-        GET_Y_LPARAM(nativeMessage->lParam)
-    };
+    const POINT screenPoint = { GET_X_LPARAM(nativeMessage->lParam),
+                                GET_Y_LPARAM(nativeMessage->lParam) };
 
     if (!IsZoomed(nativeMessage->hwnd) && !IsIconic(nativeMessage->hwnd)) {
         RECT windowRect;
@@ -469,8 +453,8 @@ bool WindowsWindowChrome::nativeEventFilter(const QByteArray& eventType,
 
     const qreal scale = m_Window->devicePixelRatio();
     const QPointF scenePoint(clientPoint.x / scale, clientPoint.y / scale);
-    const QRectF titleBarRect = m_TitleBar->mapRectToScene(
-            QRectF(0, 0, m_TitleBar->width(), m_TitleBar->height()));
+    const QRectF titleBarRect =
+        m_TitleBar->mapRectToScene(QRectF(0, 0, m_TitleBar->width(), m_TitleBar->height()));
     if (titleBarRect.contains(scenePoint)) {
         *result = HTCAPTION;
         return true;

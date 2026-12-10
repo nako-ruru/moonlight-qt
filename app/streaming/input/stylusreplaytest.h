@@ -23,8 +23,7 @@ public:
     using ToastCallback = std::function<void(const QString&, int)>;
     using PanelClosedCallback = std::function<void()>;
 
-    StylusReplayTest(SDL_Window* streamingWindow,
-                     ToastCallback toastCallback,
+    StylusReplayTest(SDL_Window* streamingWindow, ToastCallback toastCallback,
                      PanelClosedCallback panelClosedCallback);
     ~StylusReplayTest();
 

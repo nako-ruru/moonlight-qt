@@ -45,8 +45,7 @@ QString clientUuid()
 } // namespace
 
 FileMappingClient::FileMappingClient(NvComputer* computer, QObject* parent)
-    : QObject(parent),
-      m_Computer(computer)
+    : QObject(parent), m_Computer(computer)
 {
 }
 
@@ -81,8 +80,7 @@ FileMappingClient::Capability FileMappingClient::fetchCapability(int timeoutMs)
 
     if (timer.isActive()) {
         timer.stop();
-    }
-    else {
+    } else {
         reply->abort();
         capability.error = tr("Timed out while fetching file mapping capability");
         delete reply;
@@ -97,9 +95,10 @@ FileMappingClient::Capability FileMappingClient::fetchCapability(int timeoutMs)
     }
     QByteArray responseBody = reply->readAll();
     if (reply->error() != QNetworkReply::NoError) {
-        capability.error = httpStatus > 0 ?
-                    tr("Capability request failed with HTTP %1: %2").arg(httpStatus).arg(reply->errorString()) :
-                    reply->errorString();
+        capability.error = httpStatus > 0 ? tr("Capability request failed with HTTP %1: %2")
+                                                .arg(httpStatus)
+                                                .arg(reply->errorString())
+                                          : reply->errorString();
         if (!responseBody.isEmpty()) {
             capability.error += tr(" body=%1").arg(QString::fromUtf8(responseBody.left(512)));
         }
@@ -115,10 +114,11 @@ FileMappingClient::Capability FileMappingClient::fetchCapability(int timeoutMs)
     }
     delete reply;
 
-    QJsonParseError parseError {};
+    QJsonParseError parseError{};
     QJsonDocument doc = QJsonDocument::fromJson(responseBody, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
-        capability.error = tr("Capability response was not valid JSON: %1").arg(parseError.errorString());
+        capability.error =
+            tr("Capability response was not valid JSON: %1").arg(parseError.errorString());
         return capability;
     }
 
@@ -141,12 +141,13 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
     const QDeadlineTimer deadline(qMax(0, timeoutMs));
     if (!capability.ok || !capability.enabled || !capability.listening) {
         if (error != nullptr) {
-            *error = tr("File mapping capability is unavailable: ok=%1 enabled=%2 listening=%3 port=%4 error=%5")
-                    .arg(capability.ok)
-                    .arg(capability.enabled)
-                    .arg(capability.listening)
-                    .arg(capability.port)
-                    .arg(capability.error);
+            *error = tr("File mapping capability is unavailable: ok=%1 enabled=%2 listening=%3 "
+                        "port=%4 error=%5")
+                         .arg(capability.ok)
+                         .arg(capability.enabled)
+                         .arg(capability.listening)
+                         .arg(capability.port)
+                         .arg(capability.error);
         }
         return false;
     }
@@ -175,7 +176,9 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
     m_Socket->connectToHostEncrypted(sessionUrl.host(), static_cast<quint16>(sessionUrl.port(443)));
     if (!m_Socket->waitForEncrypted(static_cast<int>(deadline.remainingTime()))) {
         if (error != nullptr) {
-            *error = m_Socket->errorString().isEmpty() ? tr("Timed out while opening file mapping TLS connection") : m_Socket->errorString();
+            *error = m_Socket->errorString().isEmpty()
+                         ? tr("Timed out while opening file mapping TLS connection")
+                         : m_Socket->errorString();
         }
         closeSession();
         return false;
@@ -226,7 +229,9 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
     }
     if (!requestWritten) {
         if (error != nullptr) {
-            *error = m_Socket->errorString().isEmpty() ? tr("Failed to write file mapping WebSocket upgrade request") : m_Socket->errorString();
+            *error = m_Socket->errorString().isEmpty()
+                         ? tr("Failed to write file mapping WebSocket upgrade request")
+                         : m_Socket->errorString();
         }
         closeSession();
         return false;
@@ -245,7 +250,9 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
             (m_Socket->bytesAvailable() == 0 &&
              !m_Socket->waitForReadyRead(static_cast<int>(deadline.remainingTime())))) {
             if (error != nullptr) {
-                *error = m_Socket->errorString().isEmpty() ? tr("Timed out waiting for file mapping WebSocket upgrade") : m_Socket->errorString();
+                *error = m_Socket->errorString().isEmpty()
+                             ? tr("Timed out waiting for file mapping WebSocket upgrade")
+                             : m_Socket->errorString();
             }
             closeSession();
             return false;
@@ -269,7 +276,7 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
     if (status.size() < 2 || status[0] != "HTTP/1.1" || status[1] != "101") {
         if (error != nullptr) {
             *error = tr("File mapping WebSocket upgrade was rejected: %1")
-                    .arg(QString::fromUtf8(headerLines.value(0).trimmed()));
+                         .arg(QString::fromUtf8(headerLines.value(0).trimmed()));
         }
         closeSession();
         return false;
@@ -297,10 +304,10 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
         }
     }
 
-    const QByteArray expectedAccept = QCryptographicHash::hash(
-                                          websocketKey + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11",
-                                          QCryptographicHash::Sha1)
-                                          .toBase64();
+    const QByteArray expectedAccept =
+        QCryptographicHash::hash(websocketKey + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11",
+                                 QCryptographicHash::Sha1)
+            .toBase64();
     if (!upgraded || !connectionUpgrade || acceptHeader != expectedAccept) {
         if (error != nullptr) {
             *error = tr("File mapping WebSocket accept header is invalid");
@@ -309,13 +316,12 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
         return false;
     }
 
-    QJsonObject hello {
-        { QStringLiteral("type"), QStringLiteral("hello") },
-        { QStringLiteral("version"), 1 },
-        { QStringLiteral("endpoint"), QStringLiteral("client") },
-        { QStringLiteral("client_uuid"), capability.clientUuid.isEmpty() ? clientUuid() : capability.clientUuid },
-        { QStringLiteral("mappings"), QJsonArray {} }
-    };
+    QJsonObject hello{ { QStringLiteral("type"), QStringLiteral("hello") },
+                       { QStringLiteral("version"), 1 },
+                       { QStringLiteral("endpoint"), QStringLiteral("client") },
+                       { QStringLiteral("client_uuid"),
+                         capability.clientUuid.isEmpty() ? clientUuid() : capability.clientUuid },
+                       { QStringLiteral("mappings"), QJsonArray{} } };
     QString sendError;
     if (!sendAndWait(hello, m_LastHello, deadline, &sendError)) {
         if (error != nullptr) {
@@ -338,44 +344,38 @@ bool FileMappingClient::connectSession(const Capability& capability, int timeout
     return true;
 }
 
-FileMappingClient::RpcResult FileMappingClient::list(const QString& mappingId, const QString& path, int timeoutMs)
-{
-    return sendRpc({
-        { QStringLiteral("type"), QStringLiteral("list") },
-        { QStringLiteral("mapping"), mappingId },
-        { QStringLiteral("path"), path }
-    }, timeoutMs);
-}
-
-FileMappingClient::RpcResult FileMappingClient::stat(const QString& mappingId, const QString& path, int timeoutMs)
-{
-    return sendRpc({
-        { QStringLiteral("type"), QStringLiteral("stat") },
-        { QStringLiteral("mapping"), mappingId },
-        { QStringLiteral("path"), path }
-    }, timeoutMs);
-}
-
-FileMappingClient::RpcResult FileMappingClient::read(const QString& mappingId,
-                                                     const QString& path,
-                                                     quint64 offset,
-                                                     quint32 length,
+FileMappingClient::RpcResult FileMappingClient::list(const QString& mappingId, const QString& path,
                                                      int timeoutMs)
 {
-    return sendRpc({
-        { QStringLiteral("type"), QStringLiteral("read") },
-        { QStringLiteral("mapping"), mappingId },
-        { QStringLiteral("path"), path },
-        { QStringLiteral("offset"), static_cast<double>(offset) },
-        { QStringLiteral("length"), static_cast<int>(length) }
-    }, timeoutMs);
+    return sendRpc({ { QStringLiteral("type"), QStringLiteral("list") },
+                     { QStringLiteral("mapping"), mappingId },
+                     { QStringLiteral("path"), path } },
+                   timeoutMs);
+}
+
+FileMappingClient::RpcResult FileMappingClient::stat(const QString& mappingId, const QString& path,
+                                                     int timeoutMs)
+{
+    return sendRpc({ { QStringLiteral("type"), QStringLiteral("stat") },
+                     { QStringLiteral("mapping"), mappingId },
+                     { QStringLiteral("path"), path } },
+                   timeoutMs);
+}
+
+FileMappingClient::RpcResult FileMappingClient::read(const QString& mappingId, const QString& path,
+                                                     quint64 offset, quint32 length, int timeoutMs)
+{
+    return sendRpc({ { QStringLiteral("type"), QStringLiteral("read") },
+                     { QStringLiteral("mapping"), mappingId },
+                     { QStringLiteral("path"), path },
+                     { QStringLiteral("offset"), static_cast<double>(offset) },
+                     { QStringLiteral("length"), static_cast<int>(length) } },
+                   timeoutMs);
 }
 
 FileMappingClient::SmokeResult FileMappingClient::smokeRead(const QString& mappingId,
-                                                            const QString& path,
-                                                            quint64 offset,
-                                                            quint32 length,
-                                                            int timeoutMs)
+                                                            const QString& path, quint64 offset,
+                                                            quint32 length, int timeoutMs)
 {
     SmokeResult result;
     Capability capability = fetchCapability(timeoutMs);
@@ -405,9 +405,8 @@ FileMappingClient::SmokeResult FileMappingClient::smokeRead(const QString& mappi
                 result.read.value(QStringLiteral("type")).toString() == QStringLiteral("result");
     if (!result.ok) {
         result.error = tr("Unexpected file mapping smoke response: hello=%1 list=%2 read=%3")
-                       .arg(compactJsonForLog(result.hello),
-                            compactJsonForLog(result.list),
-                            compactJsonForLog(result.read));
+                           .arg(compactJsonForLog(result.hello), compactJsonForLog(result.list),
+                                compactJsonForLog(result.read));
     }
     closeSession();
     return result;
@@ -425,7 +424,9 @@ bool FileMappingClient::sendAndWait(const QJsonObject& message, QJsonObject& out
     if (!FileMappingWebSocket::writeText(
             *m_Socket, QJsonDocument(message).toJson(QJsonDocument::Compact), deadline)) {
         if (error != nullptr) {
-            *error = m_Socket->errorString().isEmpty() ? tr("Failed to write file mapping WebSocket message") : m_Socket->errorString();
+            *error = m_Socket->errorString().isEmpty()
+                         ? tr("Failed to write file mapping WebSocket message")
+                         : m_Socket->errorString();
         }
         return false;
     }
@@ -472,7 +473,8 @@ FileMappingClient::RpcResult FileMappingClient::sendRpc(QJsonObject message, int
                 result.reply.value(QStringLiteral("type")).toString() == QStringLiteral("result") &&
                 result.reply.value(QStringLiteral("ok")).toBool(true);
     if (!result.ok && result.error.isEmpty()) {
-        result.error = tr("Unexpected file mapping RPC response: %1").arg(compactJsonForLog(result.reply));
+        result.error =
+            tr("Unexpected file mapping RPC response: %1").arg(compactJsonForLog(result.reply));
     }
     return result;
 }
@@ -492,11 +494,9 @@ void FileMappingClient::closeSession()
 
 bool FileMappingClient::buildCapabilityUrl(QUrl& outUrl) const
 {
-    if (m_Computer == nullptr ||
-            m_Computer->activeAddress.isNull() ||
-            m_Computer->activeHttpsPort == 0 ||
-            m_Computer->serverCert.isNull() ||
-            clientUuid().isEmpty()) {
+    if (m_Computer == nullptr || m_Computer->activeAddress.isNull() ||
+        m_Computer->activeHttpsPort == 0 || m_Computer->serverCert.isNull() ||
+        clientUuid().isEmpty()) {
         return false;
     }
 
@@ -506,8 +506,8 @@ bool FileMappingClient::buildCapabilityUrl(QUrl& outUrl) const
     }
 
     outUrl = QUrl(QStringLiteral("https://%1:%2/api/v1/file-mapping/capability")
-                  .arg(host)
-                  .arg(m_Computer->activeHttpsPort));
+                      .arg(host)
+                      .arg(m_Computer->activeHttpsPort));
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("client_uuid"), clientUuid());
     outUrl.setQuery(query);
@@ -518,15 +518,14 @@ bool FileMappingClient::buildSessionUrl(const Capability& capability, QUrl& outU
 {
     if (!capability.sessionUrl.isEmpty()) {
         outUrl = QUrl(capability.sessionUrl);
-    }
-    else {
+    } else {
         if (m_Computer == nullptr || m_Computer->activeAddress.isNull() || capability.port == 0) {
             return false;
         }
 
         QString endpoint = capability.sessionEndpoint.isEmpty()
-                ? QStringLiteral("/api/v1/file-mapping/session")
-                : capability.sessionEndpoint;
+                               ? QStringLiteral("/api/v1/file-mapping/session")
+                               : capability.sessionEndpoint;
         if (!endpoint.startsWith('/')) {
             endpoint.prepend('/');
         }

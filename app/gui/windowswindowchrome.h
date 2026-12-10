@@ -37,7 +37,8 @@ public:
     Q_INVOKABLE void toggleMaximized();
     Q_INVOKABLE void close();
 
-    bool nativeEventFilter(const QByteArray& eventType, void* message, NativeEventResult* result) override;
+    bool nativeEventFilter(const QByteArray& eventType, void* message,
+                           NativeEventResult* result) override;
 
 signals:
     void windowChanged();

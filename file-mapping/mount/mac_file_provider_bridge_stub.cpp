@@ -2,7 +2,8 @@
 
 namespace FileMapping {
 
-MacFileProviderDomainResult MacFileProviderBridge::registerDomain(const MacFileProviderDomainRequest& request)
+MacFileProviderDomainResult
+MacFileProviderBridge::registerDomain(const MacFileProviderDomainRequest& request)
 {
     Q_UNUSED(request);
 
@@ -21,7 +22,8 @@ MacFileProviderDomainResult MacFileProviderBridge::unregisterDomain(const QStrin
     return result;
 }
 
-MacFileProviderDomainResult MacFileProviderBridge::revealDomain(const QString& identifier, const QString& fallbackPath)
+MacFileProviderDomainResult MacFileProviderBridge::revealDomain(const QString& identifier,
+                                                                const QString& fallbackPath)
 {
     Q_UNUSED(identifier);
     Q_UNUSED(fallbackPath);

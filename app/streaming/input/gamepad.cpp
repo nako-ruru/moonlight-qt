@@ -278,8 +278,7 @@ void SdlInputHandler::sendGamepadBatteryState(GamepadState* state, SDL_JoystickP
     LiSendControllerBatteryEvent(state->index, batteryState, batteryPercentage);
 }
 
-void SdlInputHandler::sendGamepadArrival(GamepadState* state,
-                                         SDL_JoystickPowerLevel powerLevel)
+void SdlInputHandler::sendGamepadArrival(GamepadState* state, SDL_JoystickPowerLevel powerLevel)
 {
 #if SDL_VERSION_ATLEAST(2, 0, 14)
     LiSendControllerArrivalEvent(state->index, m_GamepadMask, state->type,
@@ -504,8 +503,7 @@ void SdlInputHandler::handleControllerButtonEvent(SDL_ControllerButtonEvent* eve
                     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                                 "Mouse emulation active");
                     Session::get()->notifyMouseEmulationMode(true);
-                }
-                else {
+                } else {
                     // Gamepad mouse disabled — long-press Start opens overlay menu
                     Session::get()->showQtOverlayMenu();
                 }
@@ -660,9 +658,8 @@ void SdlInputHandler::handleControllerTouchpadEvent(SDL_ControllerTouchpadEvent*
         return;
     }
 
-    LiSendControllerTouchEvent2((uint8_t)state->index, eventType,
-                                (uint8_t)event->touchpad, event->finger,
-                                event->x, event->y, event->pressure);
+    LiSendControllerTouchEvent2((uint8_t)state->index, eventType, (uint8_t)event->touchpad,
+                                event->finger, event->x, event->y, event->pressure);
 }
 
 #endif
@@ -933,8 +930,7 @@ void SdlInputHandler::handleControllerDeviceEvent(SDL_ControllerDeviceEvent* eve
                     type = LI_CTYPE_UNKNOWN;
                     break;
                 }
-            }
-            else {
+            } else {
                 type = LI_CTYPE_UNKNOWN;
             }
             break;
@@ -990,8 +986,7 @@ void SdlInputHandler::handleControllerDeviceEvent(SDL_ControllerDeviceEvent* eve
 
             // Send a final event to let the PC know this gamepad is gone
             if (notifyHost) {
-                LiSendMultiControllerEvent(state->index, m_GamepadMask,
-                                           0, 0, 0, 0, 0, 0, 0);
+                LiSendMultiControllerEvent(state->index, m_GamepadMask, 0, 0, 0, 0, 0, 0, 0);
             }
 
             // Clear all remaining state from this slot
@@ -1188,17 +1183,16 @@ void SdlInputHandler::setAdaptiveTriggers(uint16_t controllerNumber, DualSenseOu
 
 #if SDL_VERSION_ATLEAST(2, 0, 16)
     // Make sure the controller number is within our supported count
-    if (report != nullptr &&
-        controllerNumber < MAX_GAMEPADS &&
+    if (report != nullptr && controllerNumber < MAX_GAMEPADS &&
         // and we have a valid controller
         m_GamepadState[controllerNumber].controller != nullptr &&
         // and it's a PS5 controller
-        SDL_GameControllerGetType(m_GamepadState[controllerNumber].controller) == SDL_CONTROLLER_TYPE_PS5) {
-        if (SDL_GameControllerSendEffect(m_GamepadState[controllerNumber].controller,
-                                         report, sizeof(*report)) < 0) {
+        SDL_GameControllerGetType(m_GamepadState[controllerNumber].controller) ==
+            SDL_CONTROLLER_TYPE_PS5) {
+        if (SDL_GameControllerSendEffect(m_GamepadState[controllerNumber].controller, report,
+                                         sizeof(*report)) < 0) {
             SDL_LogWarn(SDL_LOG_CATEGORY_INPUT,
-                        "Unable to send DualSense adaptive trigger effect: %s",
-                        SDL_GetError());
+                        "Unable to send DualSense adaptive trigger effect: %s", SDL_GetError());
         }
     }
 #endif
@@ -1341,19 +1335,17 @@ bool SdlInputHandler::toggleGamepadMouseEmulation()
                 SDL_RemoveTimer(state->mouseEmulationTimer);
                 state->mouseEmulationTimer = 0;
                 releaseMouseEmulationButtons(state);
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Mouse emulation deactivated (via menu)");
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Mouse emulation deactivated (via menu)");
                 Session::get()->notifyMouseEmulationMode(false);
                 return false;
             } else {
                 // Activate
                 sendGamepadState(state);
                 state->mouseEmulationDeadzonePercent = m_GamepadDeadzone;
-                state->mouseEmulationTimer = SDL_AddTimer(
-                    MOUSE_EMULATION_POLLING_INTERVAL,
-                    SdlInputHandler::mouseEmulationTimerCallback, state);
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Mouse emulation active (via menu)");
+                state->mouseEmulationTimer =
+                    SDL_AddTimer(MOUSE_EMULATION_POLLING_INTERVAL,
+                                 SdlInputHandler::mouseEmulationTimerCallback, state);
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Mouse emulation active (via menu)");
                 Session::get()->notifyMouseEmulationMode(true);
                 return true;
             }
@@ -1364,8 +1356,7 @@ bool SdlInputHandler::toggleGamepadMouseEmulation()
 bool SdlInputHandler::isMouseEmulationActive()
 {
     for (int i = 0; i < MAX_GAMEPADS; i++) {
-        if (m_GamepadState[i].controller != nullptr &&
-            m_GamepadState[i].mouseEmulationTimer != 0) {
+        if (m_GamepadState[i].controller != nullptr && m_GamepadState[i].mouseEmulationTimer != 0) {
             return true;
         }
     }

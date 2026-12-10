@@ -12,10 +12,9 @@
 // 这里把那条带子拉高到和我们的 bar 一样，并把三颗按钮在新高度里垂直居中。
 // 于是红绿灯落到 bar 的中线上，AppKit 的拖动 / 双击缩放也自然覆盖整条 bar ——
 // 不需要自己去接 startSystemMove()。
-namespace MacWindowChrome
-{
-    // barHeight 要和 main.qml 里那条 ToolBar 的 height 保持一致。
-    // AppKit 会在窗口尺寸变化、进出全屏时把带子的布局改回去，所以内部装了通知
-    // 观察者自动重新应用，调用方只需要在窗口创建后调一次。
-    void useTallTitleBar(QWindow* window, int barHeight);
+namespace MacWindowChrome {
+// barHeight 要和 main.qml 里那条 ToolBar 的 height 保持一致。
+// AppKit 会在窗口尺寸变化、进出全屏时把带子的布局改回去，所以内部装了通知
+// 观察者自动重新应用，调用方只需要在窗口创建后调一次。
+void useTallTitleBar(QWindow* window, int barHeight);
 }

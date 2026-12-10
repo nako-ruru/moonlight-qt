@@ -11,7 +11,8 @@ namespace FileMappingWebSocket {
 
 constexpr quint64 kMaxMessageBytes = 16ULL * 1024ULL * 1024ULL;
 
-struct Frame {
+struct Frame
+{
     bool fin = false;
     quint8 opcode = 0;
     QByteArray payload;
@@ -20,7 +21,8 @@ struct Frame {
 class TextMessageReader
 {
 public:
-    QString read(QByteArray& buffer, QByteArray& out, bool& needMore, QList<QByteArray>* pongPayloads = nullptr);
+    QString read(QByteArray& buffer, QByteArray& out, bool& needMore,
+                 QList<QByteArray>* pongPayloads = nullptr);
 
 private:
     QByteArray m_Payload;

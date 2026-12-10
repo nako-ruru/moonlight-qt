@@ -18,7 +18,7 @@ NSWindow* nativeWindowForSdlWindow(SDL_Window* streamingWindow)
     SDL_SysWMinfo windowInfo;
     SDL_VERSION(&windowInfo.version);
     if (!SDL_GetWindowWMInfo(streamingWindow, &windowInfo) ||
-            windowInfo.subsystem != SDL_SYSWM_COCOA) {
+        windowInfo.subsystem != SDL_SYSWM_COCOA) {
         return nil;
     }
     return windowInfo.info.cocoa.window;
@@ -26,9 +26,8 @@ NSWindow* nativeWindowForSdlWindow(SDL_Window* streamingWindow)
 
 bool isKeyboardEvent(NSEventType type)
 {
-    return type == NSEventTypeKeyDown ||
-            type == NSEventTypeKeyUp ||
-            type == NSEventTypeFlagsChanged;
+    return type == NSEventTypeKeyDown || type == NSEventTypeKeyUp ||
+           type == NSEventTypeFlagsChanged;
 }
 
 bool isMouseEventHandledBySdl(NSEventType type)
@@ -93,7 +92,8 @@ void MacQtEventPumpInputGuard::setStreamingWindow(SDL_Window* streamingWindow)
     m_StreamingNativeWindow = nativeWindow;
 
     if (!nativeWindow) {
-        qWarning("Unable to identify the macOS SDL streaming window; pointer input protection is unavailable");
+        qWarning("Unable to identify the macOS SDL streaming window; pointer input protection is "
+                 "unavailable");
     }
 }
 
@@ -110,8 +110,7 @@ void MacQtEventPumpInputGuard::finishEventProcessing()
         // postEvent:atStart: inserts one event at the front. Reposting in
         // reverse order preserves the original input sequence while also
         // keeping it ahead of events that arrived after the Qt pass.
-        for (auto it = m_DeferredInputEvents.rbegin();
-                it != m_DeferredInputEvents.rend(); ++it) {
+        for (auto it = m_DeferredInputEvents.rbegin(); it != m_DeferredInputEvents.rend(); ++it) {
             NSEvent* event = static_cast<NSEvent*>(*it);
             [NSApp postEvent:event atStart:YES];
             [event release];
@@ -120,13 +119,11 @@ void MacQtEventPumpInputGuard::finishEventProcessing()
     }
 }
 
-bool MacQtEventPumpInputGuard::nativeEventFilter(
-        const QByteArray& eventType,
-        void* message,
-        MacQtEventPumpInputGuard::NativeEventResult*)
+bool MacQtEventPumpInputGuard::nativeEventFilter(const QByteArray& eventType, void* message,
+                                                 MacQtEventPumpInputGuard::NativeEventResult*)
 {
     if (!m_InterceptingInputEvents || message == nullptr ||
-            eventType != QByteArrayLiteral("NSEvent")) {
+        eventType != QByteArrayLiteral("NSEvent")) {
         return false;
     }
 
@@ -135,10 +132,10 @@ bool MacQtEventPumpInputGuard::nativeEventFilter(
     // event before passing it to NSApplication, so requeueing it would produce
     // duplicate SDL input on the next pump.
     NSEvent* event = static_cast<NSEvent*>(message);
-    const bool belongsToStreamingWindow = m_StreamingNativeWindow &&
-            event.window == static_cast<NSWindow*>(m_StreamingNativeWindow);
+    const bool belongsToStreamingWindow =
+        m_StreamingNativeWindow && event.window == static_cast<NSWindow*>(m_StreamingNativeWindow);
     if (isKeyboardEvent(event.type) ||
-            (belongsToStreamingWindow && isMouseEventHandledBySdl(event.type))) {
+        (belongsToStreamingWindow && isMouseEventHandledBySdl(event.type))) {
         [event retain];
         m_DeferredInputEvents.push_back(event);
         return true;

@@ -37,7 +37,7 @@ QString localPathFromUrlOrPath(const QString &value)
 
 bool hasSupportedBackgroundExtension(const QString &filePath)
 {
-    static const QStringList allowedExtensions = {"jpg", "jpeg", "png", "webp", "bmp"};
+    static const QStringList allowedExtensions = { "jpg", "jpeg", "png", "webp", "bmp" };
     return allowedExtensions.contains(QFileInfo(filePath).suffix().toLower());
 }
 
@@ -106,11 +106,7 @@ QString originalFormatDestination(const QUrl &requestedUrl, const QString &exten
 #pragma comment(lib, "ole32.lib")
 #endif
 
-ImageUtils::ImageUtils(QObject *parent)
-    : QObject(parent),
-      m_backgroundNetworkManager(this)
-{
-}
+ImageUtils::ImageUtils(QObject *parent) : QObject(parent), m_backgroundNetworkManager(this) {}
 
 ImageUtils::~ImageUtils()
 {
@@ -359,9 +355,8 @@ bool ImageUtils::fetchAndSaveRandomBackground(const QString &apiUrl)
 
     cancelBackgroundFetch();
     m_backgroundApiUrl = QUrl(apiUrl);
-    if (!m_backgroundApiUrl.isValid() ||
-            (m_backgroundApiUrl.scheme() != QStringLiteral("http") &&
-             m_backgroundApiUrl.scheme() != QStringLiteral("https"))) {
+    if (!m_backgroundApiUrl.isValid() || (m_backgroundApiUrl.scheme() != QStringLiteral("http") &&
+                                          m_backgroundApiUrl.scheme() != QStringLiteral("https"))) {
         // Keep signal delivery asynchronous like a real network failure. This
         // lets QML record which source the failed request belonged to first.
         const quint64 generation = m_backgroundGeneration;
@@ -399,7 +394,8 @@ void ImageUtils::startBackgroundRequest()
     request.setRawHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                                        "AppleWebKit/537.36 (KHTML, like Gecko) "
                                        "Chrome/125.0.0.0 Safari/537.36");
-    request.setRawHeader("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8");
+    request.setRawHeader("Accept",
+                         "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8");
     request.setRawHeader("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8");
     request.setRawHeader("Referer", m_backgroundApiUrl.toEncoded());
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
@@ -613,8 +609,8 @@ QByteArray ImageUtils::convertToJpeg(const QByteArray &imageData)
     hr = factory->CreateStream(&stream);
     if (FAILED(hr)) goto cleanup;
 
-    hr = stream->InitializeFromMemory(reinterpret_cast<BYTE *>(const_cast<char *>(imageData.data())),
-                                      imageData.size());
+    hr = stream->InitializeFromMemory(
+        reinterpret_cast<BYTE *>(const_cast<char *>(imageData.data())), imageData.size());
     if (FAILED(hr)) goto cleanup;
 
     hr = factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnDemand, &decoder);
@@ -632,11 +628,10 @@ QByteArray ImageUtils::convertToJpeg(const QByteArray &imageData)
         const qint64 bufferSize = stride * static_cast<qint64>(height);
         static constexpr qint64 kMaximumDecodedBytes = 512LL * 1024 * 1024;
         if (width == 0 || height == 0 ||
-                width > static_cast<UINT>((std::numeric_limits<int>::max)()) ||
-                height > static_cast<UINT>((std::numeric_limits<int>::max)()) ||
-                stride > (std::numeric_limits<UINT>::max)() ||
-                bufferSize <= 0 || bufferSize > kMaximumDecodedBytes ||
-                bufferSize > (std::numeric_limits<UINT>::max)()) {
+            width > static_cast<UINT>((std::numeric_limits<int>::max)()) ||
+            height > static_cast<UINT>((std::numeric_limits<int>::max)()) ||
+            stride > (std::numeric_limits<UINT>::max)() || bufferSize <= 0 ||
+            bufferSize > kMaximumDecodedBytes || bufferSize > (std::numeric_limits<UINT>::max)()) {
             goto cleanup;
         }
 
@@ -644,18 +639,17 @@ QByteArray ImageUtils::convertToJpeg(const QByteArray &imageData)
         hr = factory->CreateFormatConverter(&converter);
         if (FAILED(hr)) goto cleanup;
 
-        hr = converter->Initialize(frame, GUID_WICPixelFormat32bppBGRA,
-                                   WICBitmapDitherTypeNone, nullptr, 0.0,
-                                   WICBitmapPaletteTypeCustom);
+        hr = converter->Initialize(frame, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
+                                   nullptr, 0.0, WICBitmapPaletteTypeCustom);
         if (FAILED(hr)) {
             converter->Release();
             goto cleanup;
         }
 
         QByteArray pixels(static_cast<qsizetype>(bufferSize), 0);
-        hr = converter->CopyPixels(nullptr, static_cast<UINT>(stride),
-                                   static_cast<UINT>(bufferSize),
-                                   reinterpret_cast<BYTE *>(pixels.data()));
+        hr =
+            converter->CopyPixels(nullptr, static_cast<UINT>(stride), static_cast<UINT>(bufferSize),
+                                  reinterpret_cast<BYTE *>(pixels.data()));
         converter->Release();
         if (FAILED(hr)) goto cleanup;
 
@@ -672,7 +666,8 @@ cleanup:
     if (decoder) decoder->Release();
     if (stream) stream->Release();
     if (factory) factory->Release();
-    if (shouldUninitialize) CoUninitialize();
+    if (shouldUninitialize)
+        CoUninitialize();
     return result;
 #else
     qWarning() << "convertToJpeg: unsupported image format. Install qtimageformats for WebP support.";
@@ -695,8 +690,7 @@ bool ImageUtils::isValidCache(const QString &cachePath)
     const QFileInfo fileInfo(cachePath);
     const qint64 twentyFourHours = 24 * 60 * 60;
     return fileInfo.lastModified().secsTo(QDateTime::currentDateTime()) < twentyFourHours &&
-           fileInfo.size() > 1024 &&
-           fileInfo.suffix().toLower() == "jpg";
+           fileInfo.size() > 1024 && fileInfo.suffix().toLower() == "jpg";
 }
 
 bool ImageUtils::validateExtension(const QString &filePath)

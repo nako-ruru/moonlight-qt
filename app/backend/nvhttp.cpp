@@ -30,11 +30,10 @@
 #define XML_NAME_EQUALS(x, y) ((x) == (u##y))
 #endif
 
-NvHTTP::NvHTTP(NvAddress address, uint16_t httpsPort, QSslCertificate serverCert, bool useTrueUid, QNetworkAccessManager* nam, QString uuid) :
-    m_Nam(nam ? nam : new QNetworkAccessManager(this)),
-    m_ServerCert(serverCert),
-    m_UseTrueUid(useTrueUid),
-    m_Uuid(uuid)
+NvHTTP::NvHTTP(NvAddress address, uint16_t httpsPort, QSslCertificate serverCert, bool useTrueUid,
+               QNetworkAccessManager* nam, QString uuid)
+    : m_Nam(nam ? nam : new QNetworkAccessManager(this)), m_ServerCert(serverCert),
+      m_UseTrueUid(useTrueUid), m_Uuid(uuid)
 {
     m_BaseUrlHttp.setScheme("http");
     m_BaseUrlHttps.setScheme("https");
@@ -47,8 +46,9 @@ NvHTTP::NvHTTP(NvAddress address, uint16_t httpsPort, QSslCertificate serverCert
     m_Nam->setProxy(noProxy);
 }
 
-NvHTTP::NvHTTP(NvComputer* computer, QNetworkAccessManager* nam) :
-    NvHTTP(computer->activeAddress, computer->activeHttpsPort, computer->serverCert, !computer->isNvidiaServerSoftware, nam, computer->uuid)
+NvHTTP::NvHTTP(NvComputer* computer, QNetworkAccessManager* nam)
+    : NvHTTP(computer->activeAddress, computer->activeHttpsPort, computer->serverCert,
+             !computer->isNvidiaServerSoftware, nam, computer->uuid)
 {
 }
 
@@ -132,12 +132,9 @@ NvHTTP::getCurrentGame(QString serverInfo)
     // has the semantics that its name would indicate. To contain the effects of this change as much
     // as possible, we'll force the current game to zero if the server isn't in a streaming session.
     QString serverState = getXmlString(serverInfo, "state");
-    if (serverState.endsWith("_SERVER_BUSY"))
-    {
+    if (serverState.endsWith("_SERVER_BUSY")) {
         return getXmlString(serverInfo, "currentgame").toInt();
-    }
-    else
-    {
+    } else {
         return 0;
     }
 }
@@ -209,20 +206,11 @@ NvHTTP::getServerInfo(NvLogLevel logLevel, bool fastFail)
     return serverInfo;
 }
 
-void
-NvHTTP::startApp(QString verb,
-                 bool isGfe,
-                 int appId,
-                 PSTREAM_CONFIGURATION streamConfig,
-                 bool sops,
-                 bool localAudio,
-                 int gamepadMask,
-                 bool persistGameControllersOnDisconnect,
-                 QString& rtspSessionUrl,
-                 int screenCombinationMode,
-                 const std::optional<bool>& useVdd,
-                 const QString& displayName,
-                 RemoteStreamConfig &remoteStreamConfig)
+void NvHTTP::startApp(QString verb, bool isGfe, int appId, PSTREAM_CONFIGURATION streamConfig,
+                      bool sops, bool localAudio, int gamepadMask,
+                      bool persistGameControllersOnDisconnect, QString& rtspSessionUrl,
+                      int screenCombinationMode, const std::optional<bool>& useVdd,
+                      const QString& displayName, RemoteStreamConfig& remoteStreamConfig)
 {
     int riKeyId;
 
@@ -259,52 +247,50 @@ NvHTTP::startApp(QString verb,
     }
 
     QString query =
-            "appid="+QString::number(appId)+
-            "&mode="+appWidth+"x"+
-            appHeight+"x"+
-            appFps+
-            "&additionalStates=1&sops="+QString::number(sops ? 1 : 0)+
-            "&rikey="+QByteArray(streamConfig->remoteInputAesKey, sizeof(streamConfig->remoteInputAesKey)).toHex()+
-            "&rikeyid="+QString::number(riKeyId)+
-            ((streamConfig->supportedVideoFormats & VIDEO_FORMAT_MASK_10BIT) ?
-                "&hdrMode="+QString::number(streamConfig->hdrMode)+
-                "&clientHdrCapVersion=0&clientHdrCapSupportedFlagsInUint32=0&clientHdrCapMetaDataId=NV_STATIC_METADATA_TYPE_1&clientHdrCapDisplayData=0x0x0x0x0x0x0x0x0x0x0" :
-                 "")+
-            "&localAudioPlayMode="+QString::number(localAudio ? 1 : 0)+
-            "&surroundAudioInfo="+QString::number(SURROUNDAUDIOINFO_FROM_AUDIO_CONFIGURATION(streamConfig->audioConfiguration))+
-            "&remoteControllersBitmap="+QString::number(gamepadMask)+
-            "&gcmap="+QString::number(gamepadMask)+
-            "&gcpersist="+QString::number(persistGameControllersOnDisconnect ? 1 : 0);
+        "appid=" + QString::number(appId) + "&mode=" + appWidth + "x" + appHeight + "x" + appFps +
+        "&additionalStates=1&sops=" + QString::number(sops ? 1 : 0) + "&rikey=" +
+        QByteArray(streamConfig->remoteInputAesKey, sizeof(streamConfig->remoteInputAesKey))
+            .toHex() +
+        "&rikeyid=" + QString::number(riKeyId) +
+        ((streamConfig->supportedVideoFormats & VIDEO_FORMAT_MASK_10BIT)
+             ? "&hdrMode=" + QString::number(streamConfig->hdrMode) +
+                   "&clientHdrCapVersion=0&clientHdrCapSupportedFlagsInUint32=0&"
+                   "clientHdrCapMetaDataId=NV_STATIC_METADATA_TYPE_1&clientHdrCapDisplayData="
+                   "0x0x0x0x0x0x0x0x0x0x0"
+             : "") +
+        "&localAudioPlayMode=" + QString::number(localAudio ? 1 : 0) + "&surroundAudioInfo=" +
+        QString::number(
+            SURROUNDAUDIOINFO_FROM_AUDIO_CONFIGURATION(streamConfig->audioConfiguration)) +
+        "&remoteControllersBitmap=" + QString::number(gamepadMask) +
+        "&gcmap=" + QString::number(gamepadMask) +
+        "&gcpersist=" + QString::number(persistGameControllersOnDisconnect ? 1 : 0);
 
     if (screenCombinationMode != -1) {
-        query += "&customScreenMode="+QString::number(screenCombinationMode);
+        query += "&customScreenMode=" + QString::number(screenCombinationMode);
     }
     if (useVdd.has_value()) {
-        query += "&useVdd="+QString::number(*useVdd ? 1 : 0);
+        query += "&useVdd=" + QString::number(*useVdd ? 1 : 0);
     }
     if (!displayName.isEmpty()) {
-        query += "&display_name="+QString::fromLatin1(QUrl::toPercentEncoding(displayName));
+        query += "&display_name=" + QString::fromLatin1(QUrl::toPercentEncoding(displayName));
     }
     if (remoteStreamConfig.maxBrightness > 0) {
-        query += "&maxBrightness="+QString::number(remoteStreamConfig.maxBrightness, 'f', 3)+
-                 "&minBrightness="+QString::number(remoteStreamConfig.minBrightness, 'f', 6)+
-                 "&maxAverageBrightness="+QString::number(remoteStreamConfig.maxAverageBrightness, 'f', 3);
+        query += "&maxBrightness=" + QString::number(remoteStreamConfig.maxBrightness, 'f', 3) +
+                 "&minBrightness=" + QString::number(remoteStreamConfig.minBrightness, 'f', 6) +
+                 "&maxAverageBrightness=" +
+                 QString::number(remoteStreamConfig.maxAverageBrightness, 'f', 3);
     }
     if (remoteStreamConfig.sdrWhiteBrightness >= 50.0f &&
-            remoteStreamConfig.sdrWhiteBrightness <= 1000.0f) {
+        remoteStreamConfig.sdrWhiteBrightness <= 1000.0f) {
         // Foundation Sunshine parses this extension as an integer number of
         // nits. It uses the value to re-anchor SDR-referred content before
         // converting the host's scRGB desktop to the negotiated HDR transfer.
-        query += "&sdrBrightness="+
-                 QString::number(qRound(remoteStreamConfig.sdrWhiteBrightness));
+        query += "&sdrBrightness=" + QString::number(qRound(remoteStreamConfig.sdrWhiteBrightness));
     }
 
     query += LiGetLaunchUrlQueryParameters();
 
-    QString response = openConnectionToString(m_BaseUrlHttps,
-                                              verb,
-                                              query,
-                                              LAUNCH_TIMEOUT_MS);
+    QString response = openConnectionToString(m_BaseUrlHttps, verb, query, LAUNCH_TIMEOUT_MS);
 
     qInfo() << "Launch response:" << response;
 
@@ -348,15 +334,12 @@ NvHTTP::getDisplayModeList(QString serverInfo)
             auto name = xmlReader.name();
             if (XML_NAME_EQUALS(name, "DisplayMode")) {
                 modes.append(NvDisplayMode());
-            }
-            else if (!modes.isEmpty()) {
+            } else if (!modes.isEmpty()) {
                 if (XML_NAME_EQUALS(name, "Width")) {
                     modes.last().width = xmlReader.readElementText().toInt();
-                }
-                else if (XML_NAME_EQUALS(name, "Height")) {
+                } else if (XML_NAME_EQUALS(name, "Height")) {
                     modes.last().height = xmlReader.readElementText().toInt();
-                }
-                else if (XML_NAME_EQUALS(name, "RefreshRate")) {
+                } else if (XML_NAME_EQUALS(name, "RefreshRate")) {
                     modes.last().refreshRate = xmlReader.readElementText().toInt();
                 }
             }
@@ -388,8 +371,7 @@ NvHTTP::getAppList()
                     throw std::runtime_error("Invalid applist XML");
                 }
                 apps.append(NvApp());
-            }
-            else if (!apps.isEmpty()) {
+            } else if (!apps.isEmpty()) {
                 if (XML_NAME_EQUALS(name, "AppTitle")) {
                     // If an app has no name, Sunshine may send us <AppTitle/>,
                     // which readElementText() returns as a null QString.
@@ -401,14 +383,11 @@ NvHTTP::getAppList()
                         name = "";
                     }
                     apps.last().name = name;
-                }
-                else if (XML_NAME_EQUALS(name, "ID")) {
+                } else if (XML_NAME_EQUALS(name, "ID")) {
                     apps.last().id = xmlReader.readElementText().toInt();
-                }
-                else if (XML_NAME_EQUALS(name, "IsHdrSupported")) {
+                } else if (XML_NAME_EQUALS(name, "IsHdrSupported")) {
                     apps.last().hdrSupported = xmlReader.readElementText() == "1";
-                }
-                else if (XML_NAME_EQUALS(name, "IsAppCollectorGame")) {
+                } else if (XML_NAME_EQUALS(name, "IsAppCollectorGame")) {
                     apps.last().isAppCollectorGame = xmlReader.readElementText() == "1";
                 }
             }
@@ -483,8 +462,7 @@ NvHTTP::verifyResponseStatus(QString xml)
 
     while (xmlReader.readNextStartElement())
     {
-        if (XML_NAME_EQUALS(xmlReader.name(), "root"))
-        {
+        if (XML_NAME_EQUALS(xmlReader.name(), "root")) {
             // Status code can be 0xFFFFFFFF in some rare cases on GFE 3.20.3, and
             // QString::toInt() will fail in that case, so use QString::toUInt()
             // and cast the result to an int instead.
@@ -595,8 +573,8 @@ UsbForwarding::Capability NvHTTP::getUsbForwardingCapability()
     if (m_ServerCert.isNull() || httpsPort() == 0) {
         throw GfeHttpResponseException(401, "USB forwarding requires a paired host");
     }
-    std::unique_ptr<QNetworkReply> reply(openConnection(m_BaseUrlHttps,
-        "api/v1/usb-forwarding", QString(), 5000, NVLL_NONE, 4096));
+    std::unique_ptr<QNetworkReply> reply(
+        openConnection(m_BaseUrlHttps, "api/v1/usb-forwarding", QString(), 5000, NVLL_NONE, 4096));
     // A normally trusted certificate may not emit sslErrors at all. Require
     // the paired leaf certificate even on that path before accepting credentials.
     if (!PairedCertificate::matches(m_ServerCert, reply->sslConfiguration().peerCertificate())) {
@@ -607,19 +585,16 @@ UsbForwarding::Capability NvHTTP::getUsbForwardingCapability()
         throw GfeHttpResponseException(400, "USB capability request failed");
     }
     const auto capability = UsbForwarding::Capability::parse(reply->readAll());
-    if (!capability) throw GfeHttpResponseException(400, "Invalid USB capability response");
+    if (!capability)
+        throw GfeHttpResponseException(400, "Invalid USB capability response");
     return *capability;
 }
 
-bool
-NvHTTP::getAbrCapabilities(int* hostMaxBitrateKbps)
+bool NvHTTP::getAbrCapabilities(int* hostMaxBitrateKbps)
 {
-    QJsonObject response = openJsonConnectionToObject(m_BaseUrlHttps,
-                                                      "api/abr/capabilities",
-                                                      QJsonObject(),
-                                                      false,
-                                                      FAST_FAIL_TIMEOUT_MS,
-                                                      NvLogLevel::NVLL_ERROR);
+    QJsonObject response =
+        openJsonConnectionToObject(m_BaseUrlHttps, "api/abr/capabilities", QJsonObject(), false,
+                                   FAST_FAIL_TIMEOUT_MS, NvLogLevel::NVLL_ERROR);
     if (hostMaxBitrateKbps != nullptr) {
         *hostMaxBitrateKbps = response.value("hostMaxBitrate").toInt(0);
     }
@@ -627,12 +602,8 @@ NvHTTP::getAbrCapabilities(int* hostMaxBitrateKbps)
     return response.value("supported").toBool(false);
 }
 
-QJsonObject
-NvHTTP::configureAbr(bool enabled,
-                     int minBitrateKbps,
-                     int maxBitrateKbps,
-                     QString mode,
-                     int timeoutMs)
+QJsonObject NvHTTP::configureAbr(bool enabled, int minBitrateKbps, int maxBitrateKbps, QString mode,
+                                 int timeoutMs)
 {
     QJsonObject body;
     body["enabled"] = enabled;
@@ -642,21 +613,12 @@ NvHTTP::configureAbr(bool enabled,
         body["mode"] = mode;
     }
 
-    return openJsonConnectionToObject(m_BaseUrlHttps,
-                                      "api/abr",
-                                      body,
-                                      true,
-                                      timeoutMs,
+    return openJsonConnectionToObject(m_BaseUrlHttps, "api/abr", body, true, timeoutMs,
                                       NvLogLevel::NVLL_ERROR);
 }
 
-QJsonObject
-NvHTTP::sendAbrFeedback(double packetLoss,
-                        double rttMs,
-                        double decodeFps,
-                        int droppedFrames,
-                        int currentBitrateKbps,
-                        int timeoutMs)
+QJsonObject NvHTTP::sendAbrFeedback(double packetLoss, double rttMs, double decodeFps,
+                                    int droppedFrames, int currentBitrateKbps, int timeoutMs)
 {
     QJsonObject body;
     body["packetLoss"] = packetLoss;
@@ -665,21 +627,12 @@ NvHTTP::sendAbrFeedback(double packetLoss,
     body["droppedFrames"] = droppedFrames;
     body["currentBitrate"] = currentBitrateKbps;
 
-    return openJsonConnectionToObject(m_BaseUrlHttps,
-                                      "api/abr/feedback",
-                                      body,
-                                      true,
-                                      timeoutMs,
+    return openJsonConnectionToObject(m_BaseUrlHttps, "api/abr/feedback", body, true, timeoutMs,
                                       NvLogLevel::NVLL_ERROR);
 }
 
-QNetworkReply*
-NvHTTP::openConnection(QUrl baseUrl,
-                       QString command,
-                       QString arguments,
-                       int timeoutMs,
-                       NvLogLevel logLevel,
-                       qint64 maxResponseBytes)
+QNetworkReply* NvHTTP::openConnection(QUrl baseUrl, QString command, QString arguments,
+                                      int timeoutMs, NvLogLevel logLevel, qint64 maxResponseBytes)
 {
     // Port must be set
     Q_ASSERT(baseUrl.port(0) != 0);
@@ -700,10 +653,10 @@ NvHTTP::openConnection(QUrl baseUrl,
     qInfo() << "clientname:" << clientname;
 
     // Use a placeholder UID for GFE allow them to quit games for each other.
-    url.setQuery("uniqueid=" + (m_UseTrueUid ? IdentityManager::get()->getUniqueId() : "0123456789ABCDEF") +
-                 "&uuid=" + QUuid::createUuid().toRfc4122().toHex() +
-                 "&clientname=" + clientname +
-                 (!arguments.isNull() ? ("&" + arguments) : ""));
+    url.setQuery(
+        "uniqueid=" + (m_UseTrueUid ? IdentityManager::get()->getUniqueId() : "0123456789ABCDEF") +
+        "&uuid=" + QUuid::createUuid().toRfc4122().toHex() + "&clientname=" + clientname +
+        (!arguments.isNull() ? ("&" + arguments) : ""));
 
     QNetworkRequest request(url);
 
@@ -806,13 +759,8 @@ NvHTTP::openConnection(QUrl baseUrl,
     return reply;
 }
 
-QJsonObject
-NvHTTP::openJsonConnectionToObject(QUrl baseUrl,
-                                   QString command,
-                                   QJsonObject body,
-                                   bool post,
-                                   int timeoutMs,
-                                   NvLogLevel logLevel)
+QJsonObject NvHTTP::openJsonConnectionToObject(QUrl baseUrl, QString command, QJsonObject body,
+                                               bool post, int timeoutMs, NvLogLevel logLevel)
 {
     QNetworkReply* reply = openJsonConnection(baseUrl, command, body, post, timeoutMs, logLevel);
     QByteArray response = reply->readAll();
@@ -828,13 +776,8 @@ NvHTTP::openJsonConnectionToObject(QUrl baseUrl,
     return document.object();
 }
 
-QNetworkReply*
-NvHTTP::openJsonConnection(QUrl baseUrl,
-                           QString command,
-                           QJsonObject body,
-                           bool post,
-                           int timeoutMs,
-                           NvLogLevel logLevel)
+QNetworkReply* NvHTTP::openJsonConnection(QUrl baseUrl, QString command, QJsonObject body,
+                                          bool post, int timeoutMs, NvLogLevel logLevel)
 {
     // Port must be set
     Q_ASSERT(baseUrl.port(0) != 0);
@@ -860,11 +803,12 @@ NvHTTP::openJsonConnection(QUrl baseUrl,
     request.setAttribute(QNetworkRequest::ConnectionCacheExpiryTimeoutSecondsAttribute, 0);
 #endif
 
-    auto sslErrorsConnection = connect(m_Nam, &QNetworkAccessManager::sslErrors, this, &NvHTTP::handleSslErrors);
+    auto sslErrorsConnection =
+        connect(m_Nam, &QNetworkAccessManager::sslErrors, this, &NvHTTP::handleSslErrors);
     auto pinnedConnection = PairedCertificate::enforce(m_Nam, this, m_ServerCert);
-    QNetworkReply* reply = post ?
-                m_Nam->post(request, QJsonDocument(body).toJson(QJsonDocument::Compact)) :
-                m_Nam->get(request);
+    QNetworkReply* reply =
+        post ? m_Nam->post(request, QJsonDocument(body).toJson(QJsonDocument::Compact))
+             : m_Nam->get(request);
 
     QEventLoop loop;
     connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
@@ -877,8 +821,7 @@ NvHTTP::openJsonConnection(QUrl baseUrl,
     }
     loop.exec(QEventLoop::ExcludeUserInputEvents);
 
-    if (!reply->isFinished())
-    {
+    if (!reply->isFinished()) {
         if (logLevel >= NvLogLevel::NVLL_ERROR) {
             qWarning() << "Aborting timed out JSON request for" << url.toString();
         }
@@ -899,8 +842,7 @@ NvHTTP::openJsonConnection(QUrl baseUrl,
                                       "Server certificate mismatch");
     }
 
-    if (reply->error() != QNetworkReply::NoError)
-    {
+    if (reply->error() != QNetworkReply::NoError) {
         if (logLevel >= NvLogLevel::NVLL_ERROR) {
             qWarning() << command << "JSON request failed with error:" << reply->error();
         }
@@ -924,7 +866,8 @@ NvHTTP::openJsonConnection(QUrl baseUrl,
     if (httpStatus >= 400) {
         QString errorText = QString::fromUtf8(reply->readAll());
         if (logLevel >= NvLogLevel::NVLL_ERROR) {
-            qWarning() << command << "JSON request failed with HTTP status" << httpStatus << errorText;
+            qWarning() << command << "JSON request failed with HTTP status" << httpStatus
+                       << errorText;
         }
         delete reply;
         throw GfeHttpResponseException(httpStatus, errorText);

@@ -193,10 +193,8 @@ bool decodeLine(const QByteArray& line, Message& outMessage, QString& outError)
     outMessage.type = stringToType(obj.value(QStringLiteral("type")).toString());
     QJsonValue sequenceValue = obj.value(QStringLiteral("sequence"));
     double sequence = sequenceValue.toDouble(-1);
-    if (!sequenceValue.isDouble() ||
-            sequence < 0 ||
-            sequence > 4294967295.0 ||
-            static_cast<double>(static_cast<quint32>(sequence)) != sequence) {
+    if (!sequenceValue.isDouble() || sequence < 0 || sequence > 4294967295.0 ||
+        static_cast<double>(static_cast<quint32>(sequence)) != sequence) {
         outError = QStringLiteral("invalid sequence number");
         return false;
     }
@@ -207,16 +205,16 @@ bool decodeLine(const QByteArray& line, Message& outMessage, QString& outError)
     }
 
     switch (outMessage.type) {
-    case MessageType::Configure:
-        {
-            QJsonObject host = obj.value(QStringLiteral("host")).toObject();
-            outMessage.config.address = host.value(QStringLiteral("address")).toString();
-            outMessage.config.httpsPort = static_cast<quint16>(host.value(QStringLiteral("httpsPort")).toInt());
-            readBase64Payload(host, QStringLiteral("serverCertPem"), outMessage.config.serverCertPem);
-            readBase64Payload(host, QStringLiteral("clientCertPem"), outMessage.config.clientCertPem);
-            readBase64Payload(host, QStringLiteral("clientKeyPem"), outMessage.config.clientKeyPem);
-            return true;
-        }
+    case MessageType::Configure: {
+        QJsonObject host = obj.value(QStringLiteral("host")).toObject();
+        outMessage.config.address = host.value(QStringLiteral("address")).toString();
+        outMessage.config.httpsPort =
+            static_cast<quint16>(host.value(QStringLiteral("httpsPort")).toInt());
+        readBase64Payload(host, QStringLiteral("serverCertPem"), outMessage.config.serverCertPem);
+        readBase64Payload(host, QStringLiteral("clientCertPem"), outMessage.config.clientCertPem);
+        readBase64Payload(host, QStringLiteral("clientKeyPem"), outMessage.config.clientKeyPem);
+        return true;
+    }
     case MessageType::HostFrame:
     case MessageType::LocalFrame:
         if (!readBase64Payload(obj, QStringLiteral("payload"), outMessage.frame)) {

@@ -32,7 +32,7 @@ std::uint64_t monotonicUs()
         return static_cast<std::uint64_t>(SDL_GetTicks()) * 1000ULL;
     }
     return static_cast<std::uint64_t>(counter / frequency) * 1000000ULL +
-            static_cast<std::uint64_t>((counter % frequency) * 1000000ULL / frequency);
+           static_cast<std::uint64_t>((counter % frequency) * 1000000ULL / frequency);
 }
 
 HWND sdlWindowHandle(SDL_Window* window)
@@ -49,16 +49,15 @@ HWND sdlWindowHandle(SDL_Window* window)
     return nullptr;
 }
 
-struct FileSelection {
+struct FileSelection
+{
     QString path;
     DWORD errorCode = 0;
 };
 
-FileSelection selectRecordingFile(HWND owner,
-                                  const QString& initialDirectory,
+FileSelection selectRecordingFile(HWND owner, const QString& initialDirectory,
                                   const QString& recordingFilterLabel,
-                                  const QString& allFilesFilterLabel,
-                                  const QString& title)
+                                  const QString& allFilesFilterLabel, const QString& title)
 {
     std::array<wchar_t, 32768> filePath{};
     // OPENFILENAMEW expects pairs of labels and patterns separated by NUL,
@@ -74,23 +73,23 @@ FileSelection selectRecordingFile(HWND owner,
     filter.push_back(L'\0');
     const std::wstring nativeTitle = title.toStdWString();
     const std::wstring nativeInitialDirectory =
-            QDir::toNativeSeparators(initialDirectory).toStdWString();
+        QDir::toNativeSeparators(initialDirectory).toStdWString();
     OPENFILENAMEW dialog = {};
     dialog.lStructSize = sizeof(dialog);
     dialog.hwndOwner = owner;
     dialog.lpstrFilter = filter.c_str();
     dialog.lpstrFile = filePath.data();
     dialog.nMaxFile = static_cast<DWORD>(filePath.size());
-    dialog.lpstrInitialDir = nativeInitialDirectory.empty() ?
-            nullptr : nativeInitialDirectory.c_str();
+    dialog.lpstrInitialDir =
+        nativeInitialDirectory.empty() ? nullptr : nativeInitialDirectory.c_str();
     dialog.lpstrTitle = nativeTitle.c_str();
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
     dialog.lpstrDefExt = L"dat";
 
     if (!GetOpenFileNameW(&dialog)) {
-        return {QString(), CommDlgExtendedError()};
+        return { QString(), CommDlgExtendedError() };
     }
-    return {QString::fromWCharArray(filePath.data()), 0};
+    return { QString::fromWCharArray(filePath.data()), 0 };
 }
 
 bool deadlineReached(Uint32 now, Uint32 deadline)
@@ -105,29 +104,21 @@ class StylusReplayTest::Impl
     // Keep Linguist extraction in the same context used at runtime.
     Q_DECLARE_TR_FUNCTIONS(StylusReplayTest)
 public:
-    Impl(SDL_Window* streamingWindow,
-         ToastCallback toastCallback,
+    Impl(SDL_Window* streamingWindow, ToastCallback toastCallback,
          PanelClosedCallback panelClosedCallback)
-        : m_StreamingWindow(streamingWindow),
-          m_ToastCallback(std::move(toastCallback)),
+        : m_StreamingWindow(streamingWindow), m_ToastCallback(std::move(toastCallback)),
           m_PanelClosedCallback(std::move(panelClosedCallback)),
-          m_Panel(std::make_unique<StylusReplayPanel>()),
-          m_Speed(1),
-          m_FilterLocalMouseInput(true),
-          m_PendingShow(false),
-          m_PendingImport(false),
-          m_ShowDeadlineTicks(0),
+          m_Panel(std::make_unique<StylusReplayPanel>()), m_Speed(1), m_FilterLocalMouseInput(true),
+          m_PendingShow(false), m_PendingImport(false), m_ShowDeadlineTicks(0),
           m_LastUiUpdateTicks(0)
     {
         if (HWND streamWindow = sdlWindowHandle(m_StreamingWindow)) {
-            SetWindowLongPtrW(reinterpret_cast<HWND>(m_Panel->winId()),
-                              GWLP_HWNDPARENT,
+            SetWindowLongPtrW(reinterpret_cast<HWND>(m_Panel->winId()), GWLP_HWNDPARENT,
                               reinterpret_cast<LONG_PTR>(streamWindow));
         }
 
-        m_Panel->setActionCallback([this](StylusReplayPanel::Action action) {
-            handlePanelAction(action);
-        });
+        m_Panel->setActionCallback(
+            [this](StylusReplayPanel::Action action) { handlePanelAction(action); });
         m_Panel->setCloseCallback([this]() {
             m_PendingImport = false;
             stop(true);
@@ -170,8 +161,7 @@ public:
         m_PendingShow = false;
         if (m_Panel->isVisible()) {
             m_Panel->closePanel();
-        }
-        else if (canceledPendingShow && m_PanelClosedCallback) {
+        } else if (canceledPendingShow && m_PanelClosedCallback) {
             // requestShow() already took ownership of the saved capture state.
             // Return it even if the stream is hidden before the delayed panel
             // show occurs.
@@ -202,8 +192,9 @@ public:
         int delay = m_Replay.nextDelayMs(monotonicUs());
         if (m_PendingShow) {
             const Uint32 now = SDL_GetTicks();
-            const int showDelay = deadlineReached(now, m_ShowDeadlineTicks) ? 0 :
-                    static_cast<int>(m_ShowDeadlineTicks - now);
+            const int showDelay = deadlineReached(now, m_ShowDeadlineTicks)
+                                      ? 0
+                                      : static_cast<int>(m_ShowDeadlineTicks - now);
             delay = delay < 0 ? showDelay : std::min(delay, showDelay);
         }
         return delay;
@@ -229,10 +220,7 @@ public:
         return m_FilterLocalMouseInput && m_Replay.isPlaying();
     }
 
-    bool isPanelVisible() const
-    {
-        return m_Panel->isVisible();
-    }
+    bool isPanelVisible() const { return m_Panel->isVisible(); }
 
 private:
     void toast(const QString& message, int durationMs = 2000)
@@ -253,11 +241,9 @@ private:
         case StylusReplayPanel::Action::ChooseRecording:
             if (m_Replay.isPlaying()) {
                 toast(tr("Stop stylus replay before importing another recording."));
-            }
-            else if (!hostSupportsStylus()) {
+            } else if (!hostSupportsStylus()) {
                 toast(tr("The connected host does not support stylus input."), 3500);
-            }
-            else {
+            } else {
                 // Defer the native dialog until after the current Qt mouse
                 // callback returns.
                 m_PendingImport = true;
@@ -296,50 +282,42 @@ private:
         }
         m_Speed = speed;
         updatePanelState();
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Stylus replay speed selected: %dx", m_Speed);
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Stylus replay speed selected: %dx", m_Speed);
     }
 
     void importRecording()
     {
-        HWND owner = m_Panel->isVisible() ?
-                reinterpret_cast<HWND>(m_Panel->winId()) :
-                sdlWindowHandle(m_StreamingWindow);
+        HWND owner = m_Panel->isVisible() ? reinterpret_cast<HWND>(m_Panel->winId())
+                                          : sdlWindowHandle(m_StreamingWindow);
         const FileSelection selection =
-                selectRecordingFile(owner,
-                                    m_LastDirectory,
-                                    tr("Stylus recording files (*.dat)"),
-                                    tr("All files (*.*)"),
-                                    tr("Import stylus recording file"));
+            selectRecordingFile(owner, m_LastDirectory, tr("Stylus recording files (*.dat)"),
+                                tr("All files (*.*)"), tr("Import stylus recording file"));
         if (!selection.path.isEmpty()) {
             m_LastDirectory = QFileInfo(selection.path).absolutePath();
             QString error;
             if (m_Replay.loadFile(selection.path, error)) {
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Stylus replay recording imported: samples=%llu durationUs=%llu truncated=%d",
-                            static_cast<unsigned long long>(m_Replay.sampleCount()),
-                            static_cast<unsigned long long>(m_Replay.durationUs()),
-                            m_Replay.isTruncated() ? 1 : 0);
+                SDL_LogInfo(
+                    SDL_LOG_CATEGORY_APPLICATION,
+                    "Stylus replay recording imported: samples=%llu durationUs=%llu truncated=%d",
+                    static_cast<unsigned long long>(m_Replay.sampleCount()),
+                    static_cast<unsigned long long>(m_Replay.durationUs()),
+                    m_Replay.isTruncated() ? 1 : 0);
                 updatePanelState();
                 QString message = tr("Stylus recording loaded: %1 samples, %2 seconds")
-                        .arg(static_cast<qulonglong>(m_Replay.sampleCount()))
-                        .arg(m_Replay.durationUs() / 1000000.0, 0, 'f', 2);
+                                      .arg(static_cast<qulonglong>(m_Replay.sampleCount()))
+                                      .arg(m_Replay.durationUs() / 1000000.0, 0, 'f', 2);
                 if (m_Replay.isTruncated()) {
                     message += tr(" (source recording is truncated)");
                 }
                 toast(message, 3500);
-            }
-            else {
+            } else {
                 toast(tr("Unable to import stylus recording: %1").arg(error), 4500);
-                SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                            "Stylus replay recording rejected");
+                SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Stylus replay recording rejected");
             }
-        }
-        else if (selection.errorCode != 0) {
-            toast(tr("Unable to open the recording picker (error %1)")
-                          .arg(selection.errorCode), 4000);
-        }
-        else {
+        } else if (selection.errorCode != 0) {
+            toast(tr("Unable to open the recording picker (error %1)").arg(selection.errorCode),
+                  4000);
+        } else {
             toast(tr("No recording was selected."));
         }
 
@@ -374,10 +352,10 @@ private:
 
         updatePanelState();
         QString message = tr("Replaying %1 at %2x: %3 samples, %4 seconds")
-                .arg(m_Replay.sourceFileName())
-                .arg(m_Speed)
-                .arg(static_cast<qulonglong>(m_Replay.sampleCount()))
-                .arg(m_Replay.durationUs() / 1000000.0, 0, 'f', 2);
+                              .arg(m_Replay.sourceFileName())
+                              .arg(m_Speed)
+                              .arg(static_cast<qulonglong>(m_Replay.sampleCount()))
+                              .arg(m_Replay.durationUs() / 1000000.0, 0, 'f', 2);
         if (m_Replay.isTruncated()) {
             message += tr(" (source recording is truncated)");
         }
@@ -385,8 +363,7 @@ private:
         m_LastUiUpdateTicks = 0;
         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                     "Stylus replay started: samples=%llu speed=%dx mouseFilter=%d",
-                    static_cast<unsigned long long>(m_Replay.sampleCount()),
-                    m_Speed,
+                    static_cast<unsigned long long>(m_Replay.sampleCount()), m_Speed,
                     m_FilterLocalMouseInput ? 1 : 0);
     }
 
@@ -396,34 +373,28 @@ private:
             return;
         }
 
-        const auto result = m_Replay.processDue(
-                monotonicUs(), [](const StylusReplayController::Sample& sample) {
-            const bool isCancel = sample.eventType == LI_TOUCH_EVENT_CANCEL ||
-                    sample.eventType == LI_TOUCH_EVENT_CANCEL_ALL;
-            return LiSendPenEvent(sample.eventType,
-                                  isCancel ? LI_TOOL_TYPE_UNKNOWN : LI_TOOL_TYPE_PEN,
-                                  0,
-                                  sample.x, sample.y, sample.pressure,
-                                  0.0f, 0.0f,
-                                  sample.rotation, sample.tilt);
-        });
+        const auto result =
+            m_Replay.processDue(monotonicUs(), [](const StylusReplayController::Sample& sample) {
+                const bool isCancel = sample.eventType == LI_TOUCH_EVENT_CANCEL ||
+                                      sample.eventType == LI_TOUCH_EVENT_CANCEL_ALL;
+                return LiSendPenEvent(
+                    sample.eventType, isCancel ? LI_TOOL_TYPE_UNKNOWN : LI_TOOL_TYPE_PEN, 0,
+                    sample.x, sample.y, sample.pressure, 0.0f, 0.0f, sample.rotation, sample.tilt);
+            });
 
         if (result == StylusReplayController::ProcessResult::Finished) {
             sendCancel();
             updatePanelState();
             toast(tr("Stylus replay completed."));
             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Stylus replay completed");
-        }
-        else if (result == StylusReplayController::ProcessResult::SendFailed) {
+        } else if (result == StylusReplayController::ProcessResult::SendFailed) {
             sendCancel();
             updatePanelState();
-            toast(tr("Stylus replay stopped because the input queue rejected an event."),
-                  4000);
+            toast(tr("Stylus replay stopped because the input queue rejected an event."), 4000);
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                         "Stylus replay stopped after an input queue error");
-        }
-        else if (result == StylusReplayController::ProcessResult::Running &&
-                 m_Panel->isVisible()) {
+        } else if (result == StylusReplayController::ProcessResult::Running &&
+                   m_Panel->isVisible()) {
             const Uint32 now = SDL_GetTicks();
             if (now - m_LastUiUpdateTicks >= 250) {
                 m_LastUiUpdateTicks = now;
@@ -439,28 +410,28 @@ private:
         int progress = -1;
         if (m_Replay.isLoaded()) {
             summary = tr("%1 samples · %2 s")
-                    .arg(static_cast<qulonglong>(m_Replay.sampleCount()))
-                    .arg(m_Replay.durationUs() / 1000000.0, 0, 'f', 1);
+                          .arg(static_cast<qulonglong>(m_Replay.sampleCount()))
+                          .arg(m_Replay.durationUs() / 1000000.0, 0, 'f', 1);
         }
         if (m_Replay.isPlaying()) {
             const std::size_t totalSamples = m_Replay.sampleCount();
-            progress = totalSamples == 0 ? 0 : qBound(
-                    0,
-                    static_cast<int>(m_Replay.processedSampleCount() * 100 / totalSamples),
-                    100);
+            progress =
+                totalSamples == 0
+                    ? 0
+                    : qBound(0,
+                             static_cast<int>(m_Replay.processedSampleCount() * 100 / totalSamples),
+                             100);
             const double remainingSeconds = m_Replay.remainingUs(monotonicUs()) / 1000000.0;
             status = tr("%1% · %2 s left").arg(progress).arg(remainingSeconds, 0, 'f', 1);
         }
-        m_Panel->updateState(summary, status, m_Speed, progress,
-                             m_Replay.isLoaded(), m_Replay.isPlaying(),
-                             hostSupportsStylus(), m_FilterLocalMouseInput);
+        m_Panel->updateState(summary, status, m_Speed, progress, m_Replay.isLoaded(),
+                             m_Replay.isPlaying(), hostSupportsStylus(), m_FilterLocalMouseInput);
     }
 
     bool sendCancel()
     {
-        return LiSendPenEvent(LI_TOUCH_EVENT_CANCEL_ALL, LI_TOOL_TYPE_UNKNOWN, 0,
-                              0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                              LI_ROT_UNKNOWN, LI_TILT_UNKNOWN) == 0;
+        return LiSendPenEvent(LI_TOUCH_EVENT_CANCEL_ALL, LI_TOOL_TYPE_UNKNOWN, 0, 0.0f, 0.0f, 0.0f,
+                              0.0f, 0.0f, LI_ROT_UNKNOWN, LI_TILT_UNKNOWN) == 0;
     }
 
     SDL_Window* m_StreamingWindow;
@@ -478,12 +449,10 @@ private:
     Uint32 m_LastUiUpdateTicks;
 };
 
-StylusReplayTest::StylusReplayTest(SDL_Window* streamingWindow,
-                                   ToastCallback toastCallback,
+StylusReplayTest::StylusReplayTest(SDL_Window* streamingWindow, ToastCallback toastCallback,
                                    PanelClosedCallback panelClosedCallback)
-    : m_Impl(std::make_unique<Impl>(streamingWindow,
-                                   std::move(toastCallback),
-                                   std::move(panelClosedCallback)))
+    : m_Impl(std::make_unique<Impl>(streamingWindow, std::move(toastCallback),
+                                    std::move(panelClosedCallback)))
 {
 }
 

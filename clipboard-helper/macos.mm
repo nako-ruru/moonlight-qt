@@ -33,8 +33,7 @@ extern "C" bool ClipboardHelperIsFinderPasteboard()
 // either payload is unusable; callers then fall back to single-flavor
 // writes.
 extern "C" bool ClipboardHelperWritePasteboardCompound(const char* utf8Text,
-                                                       const unsigned char* pngBytes,
-                                                       int pngLength)
+                                                       const unsigned char* pngBytes, int pngLength)
 {
     if (utf8Text == nullptr || pngBytes == nullptr || pngLength <= 0) {
         return false;

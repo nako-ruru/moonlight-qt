@@ -8,28 +8,32 @@
 
 namespace FileMapping {
 
-struct ChildrenResult {
+struct ChildrenResult
+{
     Error error;
     QList<VfsItem> items;
 
     bool ok() const { return error.ok(); }
 };
 
-struct ItemResult {
+struct ItemResult
+{
     Error error;
     VfsItem item;
 
     bool ok() const { return error.ok(); }
 };
 
-struct OpenResult {
+struct OpenResult
+{
     Error error;
     ReadHandle handle;
 
     bool ok() const { return error.ok(); }
 };
 
-class RemoteVfs {
+class RemoteVfs
+{
 public:
     virtual ~RemoteVfs();
 

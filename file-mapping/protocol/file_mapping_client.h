@@ -9,7 +9,8 @@
 
 namespace FileMapping {
 
-class ProtocolClient {
+class ProtocolClient
+{
 public:
     virtual ~ProtocolClient();
 
@@ -18,11 +19,8 @@ public:
     virtual QList<RemoteMapping> mappings() const = 0;
     virtual ListResult list(const QString& mappingId, const QString& path, int timeoutMs) = 0;
     virtual StatResult stat(const QString& mappingId, const QString& path, int timeoutMs) = 0;
-    virtual ReadResult read(const QString& mappingId,
-                            const QString& path,
-                            quint64 offset,
-                            quint32 length,
-                            int timeoutMs) = 0;
+    virtual ReadResult read(const QString& mappingId, const QString& path, quint64 offset,
+                            quint32 length, int timeoutMs) = 0;
 };
 
 using ProtocolClientPtr = std::shared_ptr<ProtocolClient>;

@@ -20,7 +20,8 @@ public:
     void unmount(const MountId& id) override;
 
 private:
-    struct MirrorLimits {
+    struct MirrorLimits
+    {
         int maxDepth = 4;
         int maxFiles = 128;
         quint64 maxBytes = 32ULL * 1024ULL * 1024ULL;
@@ -28,12 +29,14 @@ private:
         quint32 chunkBytes = 64U * 1024U;
     };
 
-    struct MirrorState {
+    struct MirrorState
+    {
         MountStatus status;
         QString rootPath;
     };
 
-    struct MirrorCounters {
+    struct MirrorCounters
+    {
         int files = 0;
         quint64 bytes = 0;
         QStringList warnings;
@@ -50,17 +53,10 @@ private:
     static bool writeTextFile(const QString& path, const QString& text);
     static void makeReadOnly(const QString& path, bool directory);
 
-    Error mirrorChildren(RemoteVfs& vfs,
-                         const VfsItem& parent,
-                         const QString& localPath,
-                         int depth,
-                         const MirrorLimits& limits,
-                         MirrorCounters& counters) const;
-    Error mirrorFile(RemoteVfs& vfs,
-                     const VfsItem& item,
-                     const QString& localPath,
-                     const MirrorLimits& limits,
-                     MirrorCounters& counters) const;
+    Error mirrorChildren(RemoteVfs& vfs, const VfsItem& parent, const QString& localPath, int depth,
+                         const MirrorLimits& limits, MirrorCounters& counters) const;
+    Error mirrorFile(RemoteVfs& vfs, const VfsItem& item, const QString& localPath,
+                     const MirrorLimits& limits, MirrorCounters& counters) const;
 
     QHash<QString, MirrorState> m_Mounts;
 };

@@ -21,7 +21,7 @@
  */
 
 #ifndef _H264_STREAM_H
-#define _H264_STREAM_H        1
+#define _H264_STREAM_H 1
 
 #include <stdint.h>
 
@@ -63,11 +63,11 @@ typedef struct
     int bit_depth_chroma_minus8;
     int qpprime_y_zero_transform_bypass_flag;
     int seq_scaling_matrix_present_flag;
-      int seq_scaling_list_present_flag[12];
-      int ScalingList4x4[6][16];
-      int UseDefaultScalingMatrix4x4Flag[6];
-      int ScalingList8x8[6][64];
-      int UseDefaultScalingMatrix8x8Flag[6];
+    int seq_scaling_list_present_flag[12];
+    int ScalingList4x4[6][16];
+    int UseDefaultScalingMatrix4x4Flag[6];
+    int ScalingList8x8[6][64];
+    int UseDefaultScalingMatrix8x8Flag[6];
     int log2_max_frame_num_minus4;
     int pic_order_cnt_type;
     int log2_max_pic_order_cnt_lsb_minus4;
@@ -155,13 +155,15 @@ int read_nal_unit(h264_stream_t* h, uint8_t* buf, int size);
 int write_nal_unit(h264_stream_t* h, uint8_t* buf, int size);
 
 void read_seq_parameter_set_rbsp(sps_t* sps, bs_t* b);
-void read_scaling_list(bs_t* b, int* scalingList, int sizeOfScalingList, int* useDefaultScalingMatrixFlag);
+void read_scaling_list(bs_t* b, int* scalingList, int sizeOfScalingList,
+                       int* useDefaultScalingMatrixFlag);
 void read_vui_parameters(sps_t* sps, bs_t* b);
 void read_hrd_parameters(hrd_t* hrd, bs_t* b);
 void read_rbsp_trailing_bits(bs_t* b);
 
 void write_seq_parameter_set_rbsp(sps_t* sps, bs_t* b);
-void write_scaling_list(bs_t* b, int* scalingList, int sizeOfScalingList, int* useDefaultScalingMatrixFlag);
+void write_scaling_list(bs_t* b, int* scalingList, int sizeOfScalingList,
+                        int* useDefaultScalingMatrixFlag);
 void write_vui_parameters(sps_t* sps, bs_t* b);
 void write_hrd_parameters(hrd_t* hrd, bs_t* b);
 void write_rbsp_trailing_bits(bs_t* b);

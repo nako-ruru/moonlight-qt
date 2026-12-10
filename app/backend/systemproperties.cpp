@@ -215,8 +215,7 @@ void SystemProperties::startAsyncLoad()
     testWindow = StreamUtils::createTestWindow();
     if (!testWindow) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "Failed to create window for hardware decode test: %s",
-                     SDL_GetError());
+                     "Failed to create window for hardware decode test: %s", SDL_GetError());
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return;
     }

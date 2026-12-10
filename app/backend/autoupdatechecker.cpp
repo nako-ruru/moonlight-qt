@@ -16,7 +16,7 @@
 
 // GitHub repository for update checks
 #define GITHUB_OWNER "qiin2333"
-#define GITHUB_REPO  "moonlight-qt"
+#define GITHUB_REPO "moonlight-qt"
 
 AutoUpdateChecker::AutoUpdateChecker(QObject *parent) :
     QObject(parent)
@@ -42,8 +42,8 @@ AutoUpdateChecker::AutoUpdateChecker(QObject *parent) :
 
     connect(m_PortableUpdateInstaller, &PortableUpdateInstaller::onPortableUpdateStatusChanged,
             this, &AutoUpdateChecker::onPortableUpdateStatusChanged);
-    connect(m_PortableUpdateInstaller, &PortableUpdateInstaller::onPortableUpdateFailed,
-            this, &AutoUpdateChecker::onPortableUpdateFailed);
+    connect(m_PortableUpdateInstaller, &PortableUpdateInstaller::onPortableUpdateFailed, this,
+            &AutoUpdateChecker::onPortableUpdateFailed);
 }
 
 bool AutoUpdateChecker::supportsInAppUpdate() const
@@ -107,8 +107,7 @@ bool AutoUpdateChecker::checkForUpdates()
 #endif
 
     // GitHub API requires a User-Agent header
-    request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QString("Moonlight/%1").arg(VERSION_STR));
+    request.setHeader(QNetworkRequest::UserAgentHeader, QString("Moonlight/%1").arg(VERSION_STR));
     // Request JSON response
     request.setRawHeader("Accept", "application/vnd.github+json");
 
@@ -206,8 +205,7 @@ QString AutoUpdateChecker::getCurrentBuildArch() const
 
     if (buildArch == "x86_64") {
         return QStringLiteral("x64");
-    }
-    else if (buildArch == "i386") {
+    } else if (buildArch == "i386") {
         return QStringLiteral("x86");
     }
 
@@ -308,7 +306,8 @@ void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
 
             QString preferredSuffix = getPreferredAssetSuffix();
 
-            if (!expectedSuffix.isEmpty() && releaseObj.contains("assets") && releaseObj["assets"].isArray()) {
+            if (!expectedSuffix.isEmpty() && releaseObj.contains("assets") &&
+                releaseObj["assets"].isArray()) {
                 QJsonArray assets = releaseObj["assets"].toArray();
 
                 // 后备候选：后缀对得上但不带本机架构后缀的那个（旧 release 的命名）
@@ -320,25 +319,28 @@ void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
                     if (asset.isObject()) {
                         QJsonObject assetObj = asset.toObject();
                         QString assetName = assetObj["name"].toString();
-                        bool prefixMatches = expectedPrefix.isEmpty() ||
-                                             assetName.startsWith(expectedPrefix, Qt::CaseInsensitive);
+                        bool prefixMatches =
+                            expectedPrefix.isEmpty() ||
+                            assetName.startsWith(expectedPrefix, Qt::CaseInsensitive);
 #if defined(Q_OS_WIN32)
                         // Accept pre-rebrand assets while users transition from Moonlight PC.
                         if (!prefixMatches) {
-                            const QString legacyPrefix = isPortableInstall()
-                                    ? QStringLiteral("MoonlightPortable-%1-").arg(getCurrentBuildArch())
-                                    : QStringLiteral("MoonlightSetup-");
+                            const QString legacyPrefix =
+                                isPortableInstall() ? QStringLiteral("MoonlightPortable-%1-")
+                                                          .arg(getCurrentBuildArch())
+                                                    : QStringLiteral("MoonlightSetup-");
                             prefixMatches = assetName.startsWith(legacyPrefix, Qt::CaseInsensitive);
                         }
 #endif
-                        bool suffixMatches = assetName.endsWith(expectedSuffix, Qt::CaseInsensitive);
+                        bool suffixMatches =
+                            assetName.endsWith(expectedSuffix, Qt::CaseInsensitive);
 
                         if (!prefixMatches || !suffixMatches) {
                             continue;
                         }
 
                         if (!preferredSuffix.isEmpty() &&
-                                assetName.endsWith(preferredSuffix, Qt::CaseInsensitive)) {
+                            assetName.endsWith(preferredSuffix, Qt::CaseInsensitive)) {
                             downloadUrl = assetObj["browser_download_url"].toString();
                             assetDigest = assetObj["digest"].toString();
                             qDebug() << "Found matching asset for this architecture:" << assetName;
@@ -350,11 +352,14 @@ void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
                         // DMG 喂给 Intel 客户端。这种情况下宁可让 downloadUrl 留空，
                         // 退回打开 release 页面让用户自己看。
                         bool isOtherArchAsset =
-                                assetName.endsWith(QStringLiteral("-arm64.dmg"), Qt::CaseInsensitive) ||
-                                assetName.endsWith(QStringLiteral("-x86_64.dmg"), Qt::CaseInsensitive) ||
-                                (!preferredSuffix.isEmpty() &&
-                                 (assetName.endsWith(QStringLiteral("-aarch64.AppImage"), Qt::CaseInsensitive) ||
-                                  assetName.endsWith(QStringLiteral("-x86_64.AppImage"), Qt::CaseInsensitive)));
+                            assetName.endsWith(QStringLiteral("-arm64.dmg"), Qt::CaseInsensitive) ||
+                            assetName.endsWith(QStringLiteral("-x86_64.dmg"),
+                                               Qt::CaseInsensitive) ||
+                            (!preferredSuffix.isEmpty() &&
+                             (assetName.endsWith(QStringLiteral("-aarch64.AppImage"),
+                                                 Qt::CaseInsensitive) ||
+                              assetName.endsWith(QStringLiteral("-x86_64.AppImage"),
+                                                 Qt::CaseInsensitive)));
 
                         if (fallbackUrl.isEmpty() && !isOtherArchAsset) {
                             fallbackUrl = assetObj["browser_download_url"].toString();
@@ -381,12 +386,10 @@ void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
 
             emit onUpdateAvailable(tagName, downloadUrl);
             finish(true);
-        }
-        else if (res > 0) {
+        } else if (res > 0) {
             qDebug() << "Current version is newer than latest release";
             finish(false);
-        }
-        else {
+        } else {
             qDebug() << "Current version matches latest release";
             finish(false);
         }

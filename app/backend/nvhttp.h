@@ -117,7 +117,9 @@ public:
 
     // An injected manager is exclusive to sequential NvHTTP requests on its
     // owning thread. Changing the paired identity discards cached connections.
-    explicit NvHTTP(NvAddress address, uint16_t httpsPort, QSslCertificate serverCert, bool useTrueUid = false, QNetworkAccessManager* nam = nullptr, QString uuid = "");
+    explicit NvHTTP(NvAddress address, uint16_t httpsPort, QSslCertificate serverCert,
+                    bool useTrueUid = false, QNetworkAccessManager* nam = nullptr,
+                    QString uuid = "");
 
     explicit NvHTTP(NvComputer* computer, QNetworkAccessManager* nam = nullptr);
 
@@ -151,23 +153,13 @@ public:
 
     UsbForwarding::Capability getUsbForwardingCapability();
 
-    bool
-    getAbrCapabilities(int* hostMaxBitrateKbps = nullptr);
+    bool getAbrCapabilities(int* hostMaxBitrateKbps = nullptr);
 
-    QJsonObject
-    configureAbr(bool enabled,
-                 int minBitrateKbps,
-                 int maxBitrateKbps,
-                 QString mode,
-                 int timeoutMs = 2000);
+    QJsonObject configureAbr(bool enabled, int minBitrateKbps, int maxBitrateKbps, QString mode,
+                             int timeoutMs = 2000);
 
-    QJsonObject
-    sendAbrFeedback(double packetLoss,
-                    double rttMs,
-                    double decodeFps,
-                    int droppedFrames,
-                    int currentBitrateKbps,
-                    int timeoutMs = 2000);
+    QJsonObject sendAbrFeedback(double packetLoss, double rttMs, double decodeFps,
+                                int droppedFrames, int currentBitrateKbps, int timeoutMs = 2000);
 
     void setServerCert(QSslCertificate serverCert);
     void setAddress(NvAddress address);
@@ -190,20 +182,11 @@ public:
     void
     quitApp();
 
-    void
-    startApp(QString verb,
-             bool isGfe,
-             int appId,
-             PSTREAM_CONFIGURATION streamConfig,
-             bool sops,
-             bool localAudio,
-             int gamepadMask,
-             bool persistGameControllersOnDisconnect,
-             QString& rtspSessionUrl,
-             int screenCombinationMode,
-             const std::optional<bool>& useVdd,
-             const QString& displayName,
-             RemoteStreamConfig &remoteStreamConfig);
+    void startApp(QString verb, bool isGfe, int appId, PSTREAM_CONFIGURATION streamConfig,
+                  bool sops, bool localAudio, int gamepadMask,
+                  bool persistGameControllersOnDisconnect, QString& rtspSessionUrl,
+                  int screenCombinationMode, const std::optional<bool>& useVdd,
+                  const QString& displayName, RemoteStreamConfig& remoteStreamConfig);
 
     QVector<NvApp>
     getAppList();
@@ -224,29 +207,15 @@ private:
     void
     handleSslErrors(QNetworkReply* reply, const QList<QSslError>& errors);
 
-    QNetworkReply*
-    openConnection(QUrl baseUrl,
-                   QString command,
-                   QString arguments,
-                   int timeoutMs,
-                   NvLogLevel logLevel,
-                   qint64 maxResponseBytes = 0);
+    QNetworkReply* openConnection(QUrl baseUrl, QString command, QString arguments, int timeoutMs,
+                                  NvLogLevel logLevel, qint64 maxResponseBytes = 0);
 
-    QNetworkReply*
-    openJsonConnection(QUrl baseUrl,
-                       QString command,
-                       QJsonObject body,
-                       bool post,
-                       int timeoutMs,
-                       NvLogLevel logLevel);
+    QNetworkReply* openJsonConnection(QUrl baseUrl, QString command, QJsonObject body, bool post,
+                                      int timeoutMs, NvLogLevel logLevel);
 
-    QJsonObject
-    openJsonConnectionToObject(QUrl baseUrl,
-                               QString command,
-                               QJsonObject body,
-                               bool post,
-                               int timeoutMs,
-                               NvLogLevel logLevel = NvLogLevel::NVLL_VERBOSE);
+    QJsonObject openJsonConnectionToObject(QUrl baseUrl, QString command, QJsonObject body,
+                                           bool post, int timeoutMs,
+                                           NvLogLevel logLevel = NvLogLevel::NVLL_VERBOSE);
 
     NvAddress m_Address;
     QNetworkAccessManager* m_Nam;

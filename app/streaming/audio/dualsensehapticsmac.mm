@@ -70,29 +70,28 @@ DualSenseSelection findDualSenseSelection()
         candidateCount++;
     }
 
-    return {candidate, candidateCount};
+    return { candidate, candidateCount };
 }
 
 id<CHHapticPatternPlayer> createPlayer(CHHapticEngine* engine, NSError** error)
 {
     CHHapticEventParameter* intensity =
         [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity
-                                                     value:1.0f];
+                                                      value:1.0f];
     CHHapticEventParameter* sharpness =
         [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticSharpness
-                                                     value:0.5f];
+                                                      value:0.5f];
     CHHapticEvent* event =
         [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
-                                     parameters:@[intensity, sharpness]
-                                   relativeTime:0
-                                       duration:GCHapticDurationInfinite];
-    CHHapticDynamicParameter* initialIntensity =
-        [[CHHapticDynamicParameter alloc]
-            initWithParameterID:CHHapticDynamicParameterIDHapticIntensityControl
-                           value:0.0f
-                    relativeTime:0];
-    CHHapticPattern* pattern = [[CHHapticPattern alloc] initWithEvents:@[event]
-                                                            parameters:@[initialIntensity]
+                                      parameters:@[ intensity, sharpness ]
+                                    relativeTime:0
+                                        duration:GCHapticDurationInfinite];
+    CHHapticDynamicParameter* initialIntensity = [[CHHapticDynamicParameter alloc]
+        initWithParameterID:CHHapticDynamicParameterIDHapticIntensityControl
+                      value:0.0f
+               relativeTime:0];
+    CHHapticPattern* pattern = [[CHHapticPattern alloc] initWithEvents:@[ event ]
+                                                            parameters:@[ initialIntensity ]
                                                                  error:error];
     [intensity release];
     [sharpness release];
@@ -111,8 +110,8 @@ id<CHHapticPatternPlayer> createPlayer(CHHapticEngine* engine, NSError** error)
 }
 
 bool startHandle(GCDeviceHaptics* haptics, GCHapticsLocality locality,
-                 MoonlightHapticInvalidationToken* invalidationToken,
-                 CHHapticEngine** engineOut, id<CHHapticPatternPlayer>* playerOut)
+                 MoonlightHapticInvalidationToken* invalidationToken, CHHapticEngine** engineOut,
+                 id<CHHapticPatternPlayer>* playerOut)
 {
     if (![haptics.supportedLocalities containsObject:locality]) {
         return false;
@@ -122,11 +121,11 @@ bool startHandle(GCDeviceHaptics* haptics, GCHapticsLocality locality,
     NSError* error = nil;
     engine.playsHapticsOnly = YES;
     engine.stoppedHandler = ^(CHHapticEngineStoppedReason reason) {
-        (void)reason;
-        invalidationToken.invalidated = YES;
+      (void)reason;
+      invalidationToken.invalidated = YES;
     };
     engine.resetHandler = ^{
-        invalidationToken.invalidated = YES;
+      invalidationToken.invalidated = YES;
     };
     if (engine == nil || ![engine startAndReturnError:&error]) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
@@ -149,8 +148,7 @@ bool startHandle(GCDeviceHaptics* haptics, GCHapticsLocality locality,
     return true;
 }
 
-MoonlightDualSenseHapticState* createState(GCController* controller,
-                                           std::uint16_t controllerNumber)
+MoonlightDualSenseHapticState* createState(GCController* controller, std::uint16_t controllerNumber)
 {
     GCDeviceHaptics* haptics = controller.haptics;
     if (haptics == nil) {
@@ -167,13 +165,13 @@ MoonlightDualSenseHapticState* createState(GCController* controller,
     CHHapticEngine* rightEngine = nil;
     id<CHHapticPatternPlayer> leftPlayer = nil;
     id<CHHapticPatternPlayer> rightPlayer = nil;
-    if (!startHandle(haptics, GCHapticsLocalityLeftHandle, state.invalidationToken,
-                     &leftEngine, &leftPlayer)) {
+    if (!startHandle(haptics, GCHapticsLocalityLeftHandle, state.invalidationToken, &leftEngine,
+                     &leftPlayer)) {
         [state release];
         return nil;
     }
-    if (!startHandle(haptics, GCHapticsLocalityRightHandle, state.invalidationToken,
-                     &rightEngine, &rightPlayer)) {
+    if (!startHandle(haptics, GCHapticsLocalityRightHandle, state.invalidationToken, &rightEngine,
+                     &rightPlayer)) {
         NSError* error = nil;
         [leftPlayer stopAtTime:CHHapticTimeImmediate error:&error];
         [leftEngine stopWithCompletionHandler:nil];
@@ -191,20 +189,17 @@ MoonlightDualSenseHapticState* createState(GCController* controller,
 }
 
 bool updatePlayer(id<CHHapticPatternPlayer> player,
-                  const dualsense_haptics::NativeHapticLaneOutput& output,
-                  NSError** error)
+                  const dualsense_haptics::NativeHapticLaneOutput& output, NSError** error)
 {
-    CHHapticDynamicParameter* intensity =
-        [[CHHapticDynamicParameter alloc]
-            initWithParameterID:CHHapticDynamicParameterIDHapticIntensityControl
-                           value:std::clamp(output.intensity, 0.0f, 1.0f)
-                    relativeTime:0];
-    CHHapticDynamicParameter* sharpness =
-        [[CHHapticDynamicParameter alloc]
-            initWithParameterID:CHHapticDynamicParameterIDHapticSharpnessControl
-                           value:std::clamp(output.sharpness, 0.0f, 1.0f) - 0.5f
-                    relativeTime:0];
-    const bool updated = [player sendParameters:@[intensity, sharpness]
+    CHHapticDynamicParameter* intensity = [[CHHapticDynamicParameter alloc]
+        initWithParameterID:CHHapticDynamicParameterIDHapticIntensityControl
+                      value:std::clamp(output.intensity, 0.0f, 1.0f)
+               relativeTime:0];
+    CHHapticDynamicParameter* sharpness = [[CHHapticDynamicParameter alloc]
+        initWithParameterID:CHHapticDynamicParameterIDHapticSharpnessControl
+                      value:std::clamp(output.sharpness, 0.0f, 1.0f) - 0.5f
+               relativeTime:0];
+    const bool updated = [player sendParameters:@[ intensity, sharpness ]
                                          atTime:CHHapticTimeImmediate
                                           error:error];
     [intensity release];
@@ -215,13 +210,15 @@ bool updatePlayer(id<CHHapticPatternPlayer> player,
 void stopState(MoonlightDualSenseHapticState* state)
 {
     state.leftEngine.stoppedHandler = ^(CHHapticEngineStoppedReason reason) {
-        (void)reason;
+      (void)reason;
     };
-    state.leftEngine.resetHandler = ^{};
+    state.leftEngine.resetHandler = ^{
+    };
     state.rightEngine.stoppedHandler = ^(CHHapticEngineStoppedReason reason) {
-        (void)reason;
+      (void)reason;
     };
-    state.rightEngine.resetHandler = ^{};
+    state.rightEngine.resetHandler = ^{
+    };
 
     NSError* error = nil;
     [state.leftPlayer stopAtTime:CHHapticTimeImmediate error:&error];
@@ -238,7 +235,7 @@ struct MacDualSenseHapticsRenderer::Impl
     using Clock = std::chrono::steady_clock;
     // IR arrives every 5 ms, so this tolerates packet loss while bounding an
     // infinite Core Haptics player if the final silent/end frame is dropped.
-    static constexpr std::chrono::milliseconds StateLeaseTimeout{250};
+    static constexpr std::chrono::milliseconds StateLeaseTimeout{ 250 };
 
     std::mutex mutex;
     std::condition_variable watchdogWake;
@@ -251,10 +248,7 @@ struct MacDualSenseHapticsRenderer::Impl
     bool watchdogStopping = false;
     std::thread watchdog;
 
-    Impl() :
-        watchdog([this] { runWatchdog(); })
-    {
-    }
+    Impl() : watchdog([this] { runWatchdog(); }) {}
 
     ~Impl()
     {
@@ -291,9 +285,8 @@ struct MacDualSenseHapticsRenderer::Impl
         std::unique_lock lock(mutex);
         while (!watchdogStopping) {
             if (!leaseDeadline.has_value()) {
-                watchdogWake.wait(lock, [this] {
-                    return watchdogStopping || leaseDeadline.has_value();
-                });
+                watchdogWake.wait(lock,
+                                  [this] { return watchdogStopping || leaseDeadline.has_value(); });
                 continue;
             }
 
@@ -343,13 +336,11 @@ struct MacDualSenseHapticsRenderer::Impl
 
         const auto selection = findDualSenseSelection();
         if (state != nil) {
-            const bool valid = stateController >= 0 &&
-                !state.invalidationToken.isInvalidated &&
-                dualsense_haptics::canUseNativeController(
-                    static_cast<std::uint16_t>(stateController),
-                    selectedLocalController,
-                    selection.count) &&
-                state.controller == selection.controller;
+            const bool valid = stateController >= 0 && !state.invalidationToken.isInvalidated &&
+                               dualsense_haptics::canUseNativeController(
+                                   static_cast<std::uint16_t>(stateController),
+                                   selectedLocalController, selection.count) &&
+                               state.controller == selection.controller;
             if (!valid) {
                 clearState(true);
             }
@@ -371,9 +362,11 @@ struct MacDualSenseHapticsRenderer::Impl
             return false;
         }
 
-        GCController* controller = dualsense_haptics::canUseNativeController(
-            frame.controllerNumber, selectedLocalController, selection.count) ?
-                selection.controller : nil;
+        GCController* controller =
+            dualsense_haptics::canUseNativeController(frame.controllerNumber,
+                                                      selectedLocalController, selection.count)
+                ? selection.controller
+                : nil;
 
         bool createdState = false;
         if (frameState == nil) {
@@ -408,10 +401,7 @@ struct MacDualSenseHapticsRenderer::Impl
     }
 };
 
-MacDualSenseHapticsRenderer::MacDualSenseHapticsRenderer() :
-    m_Impl(std::make_unique<Impl>())
-{
-}
+MacDualSenseHapticsRenderer::MacDualSenseHapticsRenderer() : m_Impl(std::make_unique<Impl>()) {}
 
 MacDualSenseHapticsRenderer::~MacDualSenseHapticsRenderer() = default;
 

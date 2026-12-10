@@ -22,7 +22,8 @@ public:
     void unmountAll();
 
 private:
-    struct ActiveMount {
+    struct ActiveMount
+    {
         MountProviderPtr provider;
         MountId id;
         MountStatus status;

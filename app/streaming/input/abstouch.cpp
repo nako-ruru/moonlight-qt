@@ -19,8 +19,7 @@ bool SdlInputHandler::isPenTouchDevice(SDL_TouchID touchId)
         if (touchId == SDL_GetTouchDevice(i)) {
             const char* touchName = SDL_GetTouchName(i);
             return touchName &&
-                    (SDL_strcmp(touchName, "pen") == 0 ||
-                     SDL_strcmp(touchName, "pen_input") == 0);
+                   (SDL_strcmp(touchName, "pen") == 0 || SDL_strcmp(touchName, "pen_input") == 0);
         }
     }
 #endif
@@ -135,9 +134,7 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
         if (isPenTouchDevice(event->touchId)) {
             LiSendPenEvent(eventType, LI_TOOL_TYPE_PEN, 0, vidrelx / dst.w, vidrely / dst.h, event->pressure,
                            0.0f, 0.0f, LI_ROT_UNKNOWN, LI_TILT_UNKNOWN);
-        }
-        else
-        {
+        } else {
             LiSendTouchEvent(eventType, pointerId, vidrelx / dst.w, vidrely / dst.h, event->pressure,
                              0.0f, 0.0f, LI_ROT_UNKNOWN);
         }

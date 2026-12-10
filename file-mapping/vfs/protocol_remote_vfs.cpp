@@ -9,12 +9,14 @@ namespace FileMapping {
 namespace {
 QString encodePart(const QString& value)
 {
-    return QString::fromLatin1(value.toUtf8().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+    return QString::fromLatin1(
+        value.toUtf8().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
 
 bool decodePart(const QString& value, QString& out)
 {
-    QByteArray bytes = QByteArray::fromBase64(value.toLatin1(), QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+    QByteArray bytes = QByteArray::fromBase64(value.toLatin1(), QByteArray::Base64UrlEncoding |
+                                                                    QByteArray::OmitTrailingEquals);
     out = QString::fromUtf8(bytes);
     return !out.isNull();
 }
@@ -42,8 +44,7 @@ QString normalizedRemotePath(QString path)
 } // namespace
 
 ProtocolRemoteVfs::ProtocolRemoteVfs(ProtocolClientPtr client, int timeoutMs)
-    : m_Client(std::move(client)),
-      m_TimeoutMs(timeoutMs)
+    : m_Client(std::move(client)), m_TimeoutMs(timeoutMs)
 {
 }
 
@@ -53,7 +54,8 @@ ChildrenResult ProtocolRemoteVfs::children(const VfsItemId& parentId)
 {
     ChildrenResult result;
     if (!m_Client) {
-        result.error = Error::make(ErrorKind::Unavailable, QStringLiteral("File mapping protocol client is not available"));
+        result.error = Error::make(ErrorKind::Unavailable,
+                                   QStringLiteral("File mapping protocol client is not available"));
         return result;
     }
 
@@ -89,7 +91,8 @@ ItemResult ProtocolRemoteVfs::item(const VfsItemId& id)
 {
     ItemResult result;
     if (!m_Client) {
-        result.error = Error::make(ErrorKind::Unavailable, QStringLiteral("File mapping protocol client is not available"));
+        result.error = Error::make(ErrorKind::Unavailable,
+                                   QStringLiteral("File mapping protocol client is not available"));
         return result;
     }
 
@@ -109,7 +112,8 @@ ItemResult ProtocolRemoteVfs::item(const VfsItemId& id)
                 return result;
             }
         }
-        result.error = Error::make(ErrorKind::NotFound, QStringLiteral("Shared folder was not found"));
+        result.error =
+            Error::make(ErrorKind::NotFound, QStringLiteral("Shared folder was not found"));
         return result;
     }
 
@@ -124,7 +128,8 @@ ItemResult ProtocolRemoteVfs::item(const VfsItemId& id)
         return result;
     }
     if (!statResult.stat.exists) {
-        result.error = Error::make(ErrorKind::NotFound, QStringLiteral("Remote item was not found"));
+        result.error =
+            Error::make(ErrorKind::NotFound, QStringLiteral("Remote item was not found"));
         return result;
     }
 
@@ -152,7 +157,8 @@ OpenResult ProtocolRemoteVfs::open(const VfsItemId& id)
         return result;
     }
     if (itemResult.item.directory) {
-        result.error = Error::make(ErrorKind::Unsupported, QStringLiteral("Cannot open a directory for reading"));
+        result.error = Error::make(ErrorKind::Unsupported,
+                                   QStringLiteral("Cannot open a directory for reading"));
         return result;
     }
 
@@ -166,7 +172,8 @@ ReadResult ProtocolRemoteVfs::read(const ReadHandle& handle, quint64 offset, qui
 {
     ReadResult result;
     if (!m_Client) {
-        result.error = Error::make(ErrorKind::Unavailable, QStringLiteral("File mapping protocol client is not available"));
+        result.error = Error::make(ErrorKind::Unavailable,
+                                   QStringLiteral("File mapping protocol client is not available"));
         return result;
     }
     if (!handle.isValid() || !m_OpenHandles.contains(handle.id)) {
@@ -176,10 +183,12 @@ ReadResult ProtocolRemoteVfs::read(const ReadHandle& handle, quint64 offset, qui
 
     const ReadHandle current = m_OpenHandles.value(handle.id);
     if (current.item.directory) {
-        result.error = Error::make(ErrorKind::Unsupported, QStringLiteral("Cannot read a directory"));
+        result.error =
+            Error::make(ErrorKind::Unsupported, QStringLiteral("Cannot read a directory"));
         return result;
     }
-    return m_Client->read(current.item.mappingId, current.item.remotePath, offset, length, m_TimeoutMs);
+    return m_Client->read(current.item.mappingId, current.item.remotePath, offset, length,
+                          m_TimeoutMs);
 }
 
 void ProtocolRemoteVfs::close(const ReadHandle& handle)
@@ -194,7 +203,8 @@ VfsItemId ProtocolRemoteVfs::mappingId(const QString& mappingId)
 
 VfsItemId ProtocolRemoteVfs::nodeId(const QString& mappingId, const QString& remotePath)
 {
-    return { QStringLiteral("node:%1:%2").arg(encodePart(mappingId), encodePart(normalizedRemotePath(remotePath))) };
+    return { QStringLiteral("node:%1:%2")
+                 .arg(encodePart(mappingId), encodePart(normalizedRemotePath(remotePath))) };
 }
 
 ProtocolRemoteVfs::ParsedId ProtocolRemoteVfs::parseId(const VfsItemId& id) const
@@ -261,7 +271,8 @@ VfsItem ProtocolRemoteVfs::entryItem(const VfsItemId& parentId, const RemoteEntr
 
 Error ProtocolRemoteVfs::invalidItemError(const VfsItemId& id) const
 {
-    return Error::make(ErrorKind::NotFound, QStringLiteral("Invalid file mapping VFS item id: %1").arg(id.value));
+    return Error::make(ErrorKind::NotFound,
+                       QStringLiteral("Invalid file mapping VFS item id: %1").arg(id.value));
 }
 
 } // namespace FileMapping

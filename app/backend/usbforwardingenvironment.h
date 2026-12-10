@@ -22,7 +22,7 @@ public:
     };
     Q_ENUM(State)
 
-    static UsbForwardingEnvironment* get();
+    static UsbForwardingEnvironment *get();
     static QString locateUsbipd();
     // Read-only SCM queries; also used immediately before a tunnel attempt.
     static State probeServices();

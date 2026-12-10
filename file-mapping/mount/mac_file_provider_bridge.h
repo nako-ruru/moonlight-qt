@@ -4,12 +4,14 @@
 
 namespace FileMapping {
 
-struct MacFileProviderDomainRequest {
+struct MacFileProviderDomainRequest
+{
     QString identifier;
     QString displayName;
 };
 
-struct MacFileProviderDomainResult {
+struct MacFileProviderDomainResult
+{
     bool ok = false;
     bool unsupported = false;
     QString displayPath;
@@ -26,7 +28,8 @@ class MacFileProviderBridge
 public:
     static MacFileProviderDomainResult registerDomain(const MacFileProviderDomainRequest& request);
     static MacFileProviderDomainResult unregisterDomain(const QString& identifier);
-    static MacFileProviderDomainResult revealDomain(const QString& identifier, const QString& fallbackPath);
+    static MacFileProviderDomainResult revealDomain(const QString& identifier,
+                                                    const QString& fallbackPath);
 };
 
 } // namespace FileMapping

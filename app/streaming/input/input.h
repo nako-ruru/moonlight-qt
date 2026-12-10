@@ -136,7 +136,8 @@ struct DualSenseOutputReport{
 #define GAMEPAD_HAPTIC_SIMPLE_HIFREQ_MOTOR_WEIGHT 0.33
 #define GAMEPAD_HAPTIC_SIMPLE_LOWFREQ_MOTOR_WEIGHT 0.8
 
-struct RemoteCursorUpdate {
+struct RemoteCursorUpdate
+{
     bool hasShape;
     bool visible;
     uint32_t shapeId;
@@ -263,7 +264,8 @@ public:
     QString getUnmappedGamepads();
 
     // KeyCombo 枚举（公开以便 OverlayMenu 等外部组件调用）
-    enum KeyCombo {
+    enum KeyCombo
+    {
         KeyComboQuit,
         KeyComboUngrabInput,
         KeyComboToggleFullScreen,
@@ -369,7 +371,8 @@ private:
 
     void cancelPendingRemoteCursorHide();
 
-    struct NativeTouchpadContact {
+    struct NativeTouchpadContact
+    {
         uint8_t eventType;
         uint32_t pointerId;
         float x;
@@ -379,8 +382,7 @@ private:
 
     void sendNativeTouchpadContacts(const NativeTouchpadContact* contacts, int contactCount,
                                     bool transitionToSoftwarePointer = true,
-                                    uint8_t buttonState = 0,
-                                    uint16_t deviceWidthMm = 0,
+                                    uint8_t buttonState = 0, uint16_t deviceWidthMm = 0,
                                     uint16_t deviceHeightMm = 0);
 
 #ifdef HAVE_MACOS_NATIVE_TOUCHPAD
@@ -394,13 +396,10 @@ private:
 #endif
 
 #ifdef HAVE_WINDOWS_RAW_TOUCHPAD
-    void handleWindowsTouchpadFrame(uint64_t deviceId,
-                                    const uint32_t* pointerIds,
-                                    const float* x, const float* y, const float* pressure,
-                                    const uint8_t* touching,
-                                    int contactCount, bool hasContactFrame,
-                                    bool buttonDown, uint16_t deviceWidthMm,
-                                    uint16_t deviceHeightMm);
+    void handleWindowsTouchpadFrame(uint64_t deviceId, const uint32_t* pointerIds, const float* x,
+                                    const float* y, const float* pressure, const uint8_t* touching,
+                                    int contactCount, bool hasContactFrame, bool buttonDown,
+                                    uint16_t deviceWidthMm, uint16_t deviceHeightMm);
 
     void cancelWindowsTouchpadContacts(uint64_t deviceId = 0);
 
@@ -427,8 +426,7 @@ private:
     static
     Uint32 dragTimerCallback(Uint32 interval, void* param);
 
-    static
-    Uint32 remoteCursorHideTimerCallback(Uint32 interval, void* param);
+    static Uint32 remoteCursorHideTimerCallback(Uint32 interval, void* param);
 
     SDL_Window* m_Window;
 #ifdef HAS_QT_SDL_WAYLAND_BRIDGE
@@ -494,7 +492,8 @@ private:
     bool m_DisabledTouchFeedback;
 
 #ifdef HAVE_WINDOWS_PEN_INPUT
-    struct WindowsPenHistoryStats {
+    struct WindowsPenHistoryStats
+    {
         Uint32 lastReportTicks;
         Uint32 updateCount;
         Uint32 availableSamples;
@@ -516,7 +515,8 @@ private:
     WindowsPenHistoryStats m_WindowsPenHistoryStats;
 #endif
 
-    enum NativeTouchpadTransport {
+    enum NativeTouchpadTransport
+    {
         NTT_UNKNOWN,
         NTT_FRAME,
         NTT_INDIVIDUAL,

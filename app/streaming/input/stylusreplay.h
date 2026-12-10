@@ -12,7 +12,8 @@
 class StylusReplayController
 {
 public:
-    struct Sample {
+    struct Sample
+    {
         std::uint64_t timestampUs;
         std::uint8_t eventType;
         float x;
@@ -22,7 +23,8 @@ public:
         std::uint8_t tilt;
     };
 
-    enum class ProcessResult {
+    enum class ProcessResult
+    {
         Idle,
         Running,
         Finished,

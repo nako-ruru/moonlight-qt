@@ -3,8 +3,7 @@
 #import <AppKit/AppKit.h>
 #import <objc/runtime.h>
 
-namespace
-{
+namespace {
 
 // 红绿灯距窗口左边的留白。main.qml 里工具栏的 windowButtonInsetLeft 是按
 // 「这个值 + 整组 60pt 宽 + 一格间距」算出来的，两边要一起改。
@@ -18,7 +17,8 @@ void removeTitleBarObservers(NSWindow* window)
     for (id token in observerTokens) {
         [center removeObserver:token];
     }
-    objc_setAssociatedObject(window, kTitleBarObserverTokensKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(window, kTitleBarObserverTokensKey, nil,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 // 把系统标题栏那条带子拉高到 barHeight，并让红绿灯在新高度里垂直居中。
@@ -124,12 +124,13 @@ void MacWindowChrome::useTallTitleBar(QWindow* window, int barHeight)
     ];
 
     for (NSNotificationName name in names) {
-        id token = [center addObserverForName:name
-                                      object:nsWindow
-                                       queue:nil
-                                  usingBlock:^(NSNotification* note) {
-            applyTallTitleBar(static_cast<NSWindow*>(note.object), barHeight);
-        }];
+        id token =
+            [center addObserverForName:name
+                                object:nsWindow
+                                 queue:nil
+                            usingBlock:^(NSNotification* note) {
+                              applyTallTitleBar(static_cast<NSWindow*>(note.object), barHeight);
+                            }];
         [observerTokens addObject:token];
     }
 
@@ -137,11 +138,9 @@ void MacWindowChrome::useTallTitleBar(QWindow* window, int barHeight)
                                         object:nsWindow
                                          queue:nil
                                     usingBlock:^(NSNotification* note) {
-        removeTitleBarObservers(static_cast<NSWindow*>(note.object));
-    }];
+                                      removeTitleBarObservers(static_cast<NSWindow*>(note.object));
+                                    }];
     [observerTokens addObject:closeToken];
-    objc_setAssociatedObject(nsWindow,
-                             kTitleBarObserverTokensKey,
-                             observerTokens,
+    objc_setAssociatedObject(nsWindow, kTitleBarObserverTokensKey, observerTokens,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }

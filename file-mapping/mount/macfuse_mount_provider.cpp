@@ -34,7 +34,8 @@ namespace {
 QString unsupportedMessage()
 {
 #if defined(Q_OS_MACOS)
-    return QStringLiteral("macFUSE is not installed or its user-space library could not be loaded. Install macFUSE to mount Host Files as a Finder volume.");
+    return QStringLiteral("macFUSE is not installed or its user-space library could not be loaded. "
+                          "Install macFUSE to mount Host Files as a Finder volume.");
 #else
     return QStringLiteral("macFUSE mounting is only available on macOS.");
 #endif
@@ -73,7 +74,8 @@ QString uniqueChildName(const QString& requestedName, QSet<QString>& usedNames)
 
     const QFileInfo info(candidate);
     const QString base = info.completeBaseName().isEmpty() ? candidate : info.completeBaseName();
-    const QString suffix = info.suffix().isEmpty() ? QString() : QStringLiteral(".") + info.suffix();
+    const QString suffix =
+        info.suffix().isEmpty() ? QString() : QStringLiteral(".") + info.suffix();
     for (int i = 2; i < 10000; ++i) {
         candidate = QStringLiteral("%1 %2%3").arg(base).arg(i).arg(suffix);
         if (!usedNames.contains(candidate)) {
@@ -138,7 +140,7 @@ public:
             return false;
         }
 
-        const QStringList candidates {
+        const QStringList candidates{
             QStringLiteral("/usr/local/lib/libfuse.dylib"),
             QStringLiteral("/usr/local/lib/libfuse.2.dylib"),
             QStringLiteral("/opt/homebrew/lib/libfuse.dylib"),
@@ -171,8 +173,10 @@ public:
                 continue;
             }
 
-            auto fuseMainReal = reinterpret_cast<FuseMainRealFn>(m_Library.resolve("fuse_main_real"));
-            auto fuseGetContext = reinterpret_cast<FuseGetContextFn>(m_Library.resolve("fuse_get_context"));
+            auto fuseMainReal =
+                reinterpret_cast<FuseMainRealFn>(m_Library.resolve("fuse_main_real"));
+            auto fuseGetContext =
+                reinterpret_cast<FuseGetContextFn>(m_Library.resolve("fuse_get_context"));
             if (fuseMainReal == nullptr || fuseGetContext == nullptr) {
                 failed.append(QStringLiteral("%1: missing libfuse2 symbols").arg(path));
                 m_Library.unload();
@@ -187,11 +191,14 @@ public:
         }
 
         m_ErrorMessage = unsupportedMessage();
-        m_Diagnostics = failed.isEmpty()
+        m_Diagnostics =
+            failed.isEmpty()
                 ? QStringLiteral("No macFUSE library was found in the standard locations.")
-                : QStringLiteral("macFUSE libraries were found but could not be loaded: %1").arg(failed.join(QStringLiteral("; ")));
+                : QStringLiteral("macFUSE libraries were found but could not be loaded: %1")
+                      .arg(failed.join(QStringLiteral("; ")));
         if (!missing.isEmpty()) {
-            m_Diagnostics += QStringLiteral(" Missing paths checked: %1").arg(missing.join(QStringLiteral(", ")));
+            m_Diagnostics += QStringLiteral(" Missing paths checked: %1")
+                                 .arg(missing.join(QStringLiteral(", ")));
         }
         m_LastFailedProbeMs = now;
         errorMessage = m_ErrorMessage;
@@ -208,10 +215,7 @@ public:
         return m_FuseGetContext == nullptr ? nullptr : m_FuseGetContext();
     }
 
-    QString loadedPath() const
-    {
-        return m_LoadedPath;
-    }
+    QString loadedPath() const { return m_LoadedPath; }
 
     QString diagnostics()
     {
@@ -236,14 +240,10 @@ private:
 class MacFuseSession
 {
 public:
-    MacFuseSession(QString mountPath,
-                   QString hostName,
-                   QString sessionId,
+    MacFuseSession(QString mountPath, QString hostName, QString sessionId,
                    std::shared_ptr<RemoteVfs> vfs)
-        : m_MountPath(std::move(mountPath)),
-          m_HostName(std::move(hostName)),
-          m_SessionId(std::move(sessionId)),
-          m_Vfs(std::move(vfs))
+        : m_MountPath(std::move(mountPath)), m_HostName(std::move(hostName)),
+          m_SessionId(std::move(sessionId)), m_Vfs(std::move(vfs))
     {
         VfsItem root;
         root.id = VfsItemId::root();
@@ -258,10 +258,7 @@ public:
         join();
     }
 
-    QString mountPath() const
-    {
-        return m_MountPath;
-    }
+    QString mountPath() const { return m_MountPath; }
 
     bool start(QString& errorMessage)
     {
@@ -269,9 +266,7 @@ public:
             return false;
         }
 
-        m_Thread = std::thread([this]() {
-            runFuse();
-        });
+        m_Thread = std::thread([this]() { runFuse(); });
 
         QMutexLocker locker(&m_StateLock);
         if (!m_StateChanged.wait(&m_StateLock, 5000)) {
@@ -280,8 +275,8 @@ public:
         }
         if (m_StartFailed) {
             errorMessage = m_ErrorMessage.isEmpty()
-                    ? QStringLiteral("macFUSE could not mount the host files volume.")
-                    : m_ErrorMessage;
+                               ? QStringLiteral("macFUSE could not mount the host files volume.")
+                               : m_ErrorMessage;
             return false;
         }
         return m_Mounted;
@@ -293,9 +288,8 @@ public:
         MountStatus status;
         status.displayPath = m_MountPath;
         status.state = m_Mounted ? MountState::Mounted : MountState::Unmounted;
-        status.message = m_Mounted
-                ? QStringLiteral("Host files are mounted in Finder.")
-                : QStringLiteral("Host files are not mounted.");
+        status.message = m_Mounted ? QStringLiteral("Host files are mounted in Finder.")
+                                   : QStringLiteral("Host files are not mounted.");
         return status;
     }
 
@@ -351,8 +345,8 @@ public:
         stbuf->st_mode = item.directory ? (S_IFDIR | 0555) : (S_IFREG | 0444);
         stbuf->st_size = item.directory ? 0 : static_cast<off_t>(item.size);
         const time_t modified = item.modifiedAt.isValid()
-                ? static_cast<time_t>(item.modifiedAt.toSecsSinceEpoch())
-                : time(nullptr);
+                                    ? static_cast<time_t>(item.modifiedAt.toSecsSinceEpoch())
+                                    : time(nullptr);
         stbuf->st_atime = modified;
         stbuf->st_mtime = modified;
         stbuf->st_ctime = modified;
@@ -439,7 +433,8 @@ public:
             handle = m_OpenHandles.value(fi->fh);
         }
 
-        const quint32 readSize = static_cast<quint32>(qMin<quint64>(static_cast<quint64>(size), 1024ULL * 1024ULL));
+        const quint32 readSize =
+            static_cast<quint32>(qMin<quint64>(static_cast<quint64>(size), 1024ULL * 1024ULL));
         ReadResult result = m_Vfs->read(handle, static_cast<quint64>(offset), readSize);
         if (!result.ok()) {
             return -errnoForError(result.error);
@@ -555,18 +550,15 @@ private:
         operations.release = &MacFuseSession::releaseCallback;
         operations.init = &MacFuseSession::initCallback;
 
-        const QString volumeName = m_HostName.isEmpty()
+        const QString volumeName =
+            m_HostName.isEmpty()
                 ? QStringLiteral("Moonlight Host Files")
                 : QStringLiteral("Moonlight Host Files - %1").arg(m_HostName.left(40));
 
         QVector<QByteArray> args;
-        args << QByteArray("moonlight-macfuse")
-             << QByteArray("-f")
-             << QByteArray("-s")
-             << QByteArray("-oro")
-             << QByteArray("-olocal")
-             << QByteArray("-ovolname=") + volumeName.toUtf8()
-             << m_MountPath.toUtf8();
+        args << QByteArray("moonlight-macfuse") << QByteArray("-f") << QByteArray("-s")
+             << QByteArray("-oro") << QByteArray("-olocal")
+             << QByteArray("-ovolname=") + volumeName.toUtf8() << m_MountPath.toUtf8();
 
         QVector<char*> argv;
         argv.reserve(args.size());
@@ -574,7 +566,8 @@ private:
             argv.append(arg.data());
         }
 
-        const int result = MacFuseRuntime::instance().fuseMain(static_cast<int>(argv.size()), argv.data(), &operations, this);
+        const int result = MacFuseRuntime::instance().fuseMain(static_cast<int>(argv.size()),
+                                                               argv.data(), &operations, this);
         markStopped(result);
         QDir().rmdir(m_MountPath);
     }
@@ -600,7 +593,8 @@ private:
         return current == nullptr ? -EIO : current->getattr(path, stbuf);
     }
 
-    static int readdirCallback(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info* fi)
+    static int readdirCallback(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset,
+                               struct fuse_file_info* fi)
     {
         MacFuseSession* current = session();
         return current == nullptr ? -EIO : current->readdir(path, buf, filler, offset, fi);
@@ -612,7 +606,8 @@ private:
         return current == nullptr ? -EIO : current->open(path, fi);
     }
 
-    static int readCallback(const char* path, char* buf, size_t size, off_t offset, struct fuse_file_info* fi)
+    static int readCallback(const char* path, char* buf, size_t size, off_t offset,
+                            struct fuse_file_info* fi)
     {
         MacFuseSession* current = session();
         return current == nullptr ? -EIO : current->read(path, buf, size, offset, fi);
@@ -629,7 +624,7 @@ private:
     QString m_SessionId;
     std::shared_ptr<RemoteVfs> m_Vfs;
     std::thread m_Thread;
-    std::atomic_bool m_UnmountRequested { false };
+    std::atomic_bool m_UnmountRequested{ false };
 
     QMutex m_StateLock;
     QWaitCondition m_StateChanged;
@@ -650,9 +645,7 @@ QHash<QString, std::shared_ptr<MacFuseSession>> g_Mounts;
 #endif
 } // namespace
 
-MacFuseMountProvider::MacFuseMountProvider()
-{
-}
+MacFuseMountProvider::MacFuseMountProvider() {}
 
 MacFuseMountProvider::~MacFuseMountProvider() = default;
 
@@ -687,7 +680,8 @@ MountResult MacFuseMountProvider::mount(const MountRequest& request)
     MountResult result;
 #if defined(Q_OS_MACOS)
     if (!request.vfs) {
-        result.error = MountError::make(ErrorKind::Unavailable, QStringLiteral("Host files are unavailable."));
+        result.error =
+            MountError::make(ErrorKind::Unavailable, QStringLiteral("Host files are unavailable."));
         result.status.state = MountState::Unavailable;
         result.status.message = result.error.message;
         return result;
@@ -700,19 +694,22 @@ MountResult MacFuseMountProvider::mount(const MountRequest& request)
         mountDir.removeRecursively();
     }
     if (!QDir().mkpath(mountPath)) {
-        result.error = MountError::make(ErrorKind::Internal, QStringLiteral("Could not create macFUSE mount point."));
+        result.error = MountError::make(ErrorKind::Internal,
+                                        QStringLiteral("Could not create macFUSE mount point."));
         result.status.state = MountState::Error;
         result.status.message = result.error.message;
         return result;
     }
 
-    auto session = std::make_shared<MacFuseSession>(mountPath, request.hostName, request.sessionId, request.vfs);
+    auto session = std::make_shared<MacFuseSession>(mountPath, request.hostName, request.sessionId,
+                                                    request.vfs);
     QString errorMessage;
     if (!session->start(errorMessage)) {
         session->requestUnmount();
         session->join();
         QDir(mountPath).removeRecursively();
-        result.error = MountError::make(ErrorKind::Unsupported, errorMessage.isEmpty() ? unsupportedMessage() : errorMessage);
+        result.error = MountError::make(
+            ErrorKind::Unsupported, errorMessage.isEmpty() ? unsupportedMessage() : errorMessage);
         result.status.state = MountState::Unavailable;
         result.status.message = result.error.message;
         const QString diagnostics = MacFuseRuntime::instance().diagnostics();
@@ -731,7 +728,8 @@ MountResult MacFuseMountProvider::mount(const MountRequest& request)
     status.state = MountState::Mounted;
     status.displayPath = mountPath;
     status.message = QStringLiteral("Host files are mounted in Finder.");
-    result.diagnostics.append(QStringLiteral("macFUSE loaded from %1").arg(MacFuseRuntime::instance().loadedPath()));
+    result.diagnostics.append(
+        QStringLiteral("macFUSE loaded from %1").arg(MacFuseRuntime::instance().loadedPath()));
 
     MountId id;
     id.value = mountPath;
@@ -755,7 +753,8 @@ MountError MacFuseMountProvider::reveal(const MountId& id)
 {
     MountStatus current = status(id);
     if (current.state != MountState::Mounted || current.displayPath.isEmpty()) {
-        return MountError::make(ErrorKind::NotFound, QStringLiteral("Host files are not mounted for this session."));
+        return MountError::make(ErrorKind::NotFound,
+                                QStringLiteral("Host files are not mounted for this session."));
     }
 
     bool opened = false;
@@ -766,7 +765,8 @@ MountError MacFuseMountProvider::reveal(const MountId& id)
         opened = QDesktopServices::openUrl(QUrl::fromLocalFile(current.displayPath));
     }
     if (!opened) {
-        return MountError::make(ErrorKind::Internal, QStringLiteral("Could not open host files in Finder."));
+        return MountError::make(ErrorKind::Internal,
+                                QStringLiteral("Could not open host files in Finder."));
     }
     return MountError::none();
 }
@@ -808,7 +808,8 @@ QString MacFuseMountProvider::mountBasePath()
     if (base.isEmpty()) {
         base = QDir::tempPath();
     }
-    return QDir(QDir(base).filePath(QStringLiteral("Moonlight Host Files"))).filePath(QStringLiteral("Mounted"));
+    return QDir(QDir(base).filePath(QStringLiteral("Moonlight Host Files")))
+        .filePath(QStringLiteral("Mounted"));
 }
 
 QString MacFuseMountProvider::mountPathForRequest(const MountRequest& request)

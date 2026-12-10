@@ -369,8 +369,7 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
             return ReachabilityType::RI_UNKNOWN;
         }
 
-        if (m_HasActiveAddressReachability &&
-                m_ActiveAddressReachabilityAddress == activeAddress) {
+        if (m_HasActiveAddressReachability && m_ActiveAddressReachabilityAddress == activeAddress) {
             return m_ActiveAddressReachability;
         }
 

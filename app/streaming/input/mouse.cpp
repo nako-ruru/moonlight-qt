@@ -72,8 +72,8 @@ void SdlInputHandler::handleMouseButtonEvent(SDL_MouseButtonEvent* event)
 
         // Not capturing
         return;
-    }
-    else if (m_AbsoluteMouseMode && !isMouseInVideoRegion(event->x, event->y) && event->state == SDL_PRESSED) {
+    } else if (m_AbsoluteMouseMode && !isMouseInVideoRegion(event->x, event->y) &&
+               event->state == SDL_PRESSED) {
         // Ignore button presses outside the video region, but allow button releases
         return;
     }
@@ -120,8 +120,7 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
     if (!isCaptureActive()) {
         // Not capturing
         return;
-    }
-    else if (isSyntheticPointerMouseEvent(event->which)) {
+    } else if (isSyntheticPointerMouseEvent(event->which)) {
         // Ignore mouse events synthesized from touch or native pen input.
         return;
     }
@@ -201,9 +200,9 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
 
         // Adjust the cursor visibility if applicable
         if (mouseInVideoRegion ^ m_MouseWasInVideoRegion) {
-            SDL_ShowCursor((mouseInVideoRegion &&
-                            getCapturedCursorVisibilityState() == SDL_DISABLE) ?
-                               SDL_DISABLE : SDL_ENABLE);
+            SDL_ShowCursor((mouseInVideoRegion && getCapturedCursorVisibilityState() == SDL_DISABLE)
+                               ? SDL_DISABLE
+                               : SDL_ENABLE);
             if (!mouseInVideoRegion && buttonState != 0) {
                 // If we still have a button pressed on leave, wait for that to come up
                 // before we stop sending mouse position events.
@@ -223,18 +222,16 @@ void SdlInputHandler::handleMouseWheelEvent(SDL_MouseWheelEvent* event)
     if (!isCaptureActive()) {
         // Not capturing
         return;
-    }
-    else if (isSyntheticPointerMouseEvent(event->which)) {
+    } else if (isSyntheticPointerMouseEvent(event->which)) {
         // Ignore mouse events synthesized from touch or native pen input.
         return;
-    }
-    else if (m_NativeTouchpadEnabled &&
-             (m_NativeTouchpadTransport == NTT_FRAME ||
-              m_NativeTouchpadTransport == NTT_INDIVIDUAL) &&
-             (m_ActiveTouchpadContacts.size() >= 2 ||
-              (m_LastTouchpadScrollTimestamp != 0 &&
-               event->timestamp - m_LastTouchpadScrollTimestamp <=
-                   TOUCHPAD_SCROLL_SUPPRESSION_TIMEOUT_MS))) {
+    } else if (m_NativeTouchpadEnabled &&
+               (m_NativeTouchpadTransport == NTT_FRAME ||
+                m_NativeTouchpadTransport == NTT_INDIVIDUAL) &&
+               (m_ActiveTouchpadContacts.size() >= 2 ||
+                (m_LastTouchpadScrollTimestamp != 0 &&
+                 event->timestamp - m_LastTouchpadScrollTimestamp <=
+                     TOUCHPAD_SCROLL_SUPPRESSION_TIMEOUT_MS))) {
         // SDL may still report a native two-finger trackpad gesture as a mouse
         // wheel event even when the contacts are being sent via the native
         // touchpad protocol. Keep extending a short suppression window for

@@ -24,8 +24,7 @@ void settleQtEvents(OverlayMenuButton& button)
         button.beginEventProcessing();
         QCoreApplication::processEvents(QEventLoop::AllEvents);
     }
-    require(!button.needsEventProcessing(),
-            "overlay button event processing must settle");
+    require(!button.needsEventProcessing(), "overlay button event processing must settle");
 }
 
 void sendPointerEvent(NSInteger windowNumber)
@@ -42,11 +41,8 @@ void sendPointerEvent(NSInteger windowNumber)
     [NSApp sendEvent:event];
 }
 
-void postKeyEvent(NSEventType type,
-                  NSInteger windowNumber,
-                  NSString* characters,
-                  NSEventModifierFlags modifiers,
-                  unsigned short keyCode)
+void postKeyEvent(NSEventType type, NSInteger windowNumber, NSString* characters,
+                  NSEventModifierFlags modifiers, unsigned short keyCode)
 {
     NSEvent* event = [NSEvent keyEventWithType:type
                                       location:NSZeroPoint
@@ -56,8 +52,8 @@ void postKeyEvent(NSEventType type,
                                        context:nil
                                     characters:characters
                    charactersIgnoringModifiers:characters
-                                      isARepeat:NO
-                                        keyCode:keyCode];
+                                     isARepeat:NO
+                                       keyCode:keyCode];
     [NSApp postEvent:event atStart:NO];
 }
 
@@ -81,8 +77,7 @@ NSWindow* nativeWindowForSdlWindow(SDL_Window* window)
     SDL_VERSION(&windowInfo.version);
     require(SDL_GetWindowWMInfo(window, &windowInfo),
             "SDL streaming window must expose native information");
-    require(windowInfo.subsystem == SDL_SYSWM_COCOA,
-            "SDL streaming window must use Cocoa");
+    require(windowInfo.subsystem == SDL_SYSWM_COCOA, "SDL streaming window must use Cocoa");
     return windowInfo.info.cocoa.window;
 }
 
@@ -97,23 +92,16 @@ int main(int argc, char* argv[])
 {
     QTemporaryDir settingsDirectory;
     require(settingsDirectory.isValid(), "temporary settings directory must be available");
-    qputenv("MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR",
-            settingsDirectory.path().toLocal8Bit());
+    qputenv("MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR", settingsDirectory.path().toLocal8Bit());
 
     QGuiApplication app(argc, argv);
-    require(SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS) == 0,
-            SDL_GetError());
-    SDL_Window* streamingWindow = SDL_CreateWindow(
-            "overlay input ownership test",
-            SDL_WINDOWPOS_CENTERED,
-            SDL_WINDOWPOS_CENTERED,
-            320,
-            240,
-            SDL_WINDOW_SHOWN);
+    require(SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS) == 0, SDL_GetError());
+    SDL_Window* streamingWindow =
+        SDL_CreateWindow("overlay input ownership test", SDL_WINDOWPOS_CENTERED,
+                         SDL_WINDOWPOS_CENTERED, 320, 240, SDL_WINDOW_SHOWN);
     require(streamingWindow != nullptr, SDL_GetError());
     NSWindow* streamingNativeWindow = nativeWindowForSdlWindow(streamingWindow);
-    require(streamingNativeWindow != nil,
-            "SDL streaming window must have a native Cocoa window");
+    require(streamingNativeWindow != nil, "SDL streaming window must have a native Cocoa window");
 
     OverlayMenuButton button;
     int wakeCount = 0;
@@ -159,12 +147,10 @@ int main(int argc, char* argv[])
     button.showButton(100, 100, 800, 600);
     settleQtEvents(button);
     nativeView = static_cast<NSView*>(reinterpret_cast<void*>(button.winId()));
-    require(nativeView.window != nil,
-            "re-shown overlay button must have a native macOS window");
+    require(nativeView.window != nil, "re-shown overlay button must have a native macOS window");
     const int reattachedWakeCount = wakeCount;
     sendPointerEvent(nativeView.window.windowNumber);
-    require(button.needsEventProcessing(),
-            "re-shown button must reattach its macOS event monitor");
+    require(button.needsEventProcessing(), "re-shown button must reattach its macOS event monitor");
     require(wakeCount == reattachedWakeCount + 1,
             "reattached monitor must wake for native pointer input");
 
@@ -172,17 +158,10 @@ int main(int argc, char* argv[])
         MacQtEventPumpInputGuard inputGuard(streamingWindow);
         flushSdlEvents();
 
-        postKeyEvent(NSEventTypeKeyDown,
-                     streamingNativeWindow.windowNumber,
-                     @"a", 0, 0);
-        postKeyEvent(NSEventTypeKeyUp,
-                     streamingNativeWindow.windowNumber,
-                     @"a", 0, 0);
-        postKeyEvent(NSEventTypeFlagsChanged,
-                     streamingNativeWindow.windowNumber,
-                     @"",
-                     NSEventModifierFlagShift,
-                     56);
+        postKeyEvent(NSEventTypeKeyDown, streamingNativeWindow.windowNumber, @"a", 0, 0);
+        postKeyEvent(NSEventTypeKeyUp, streamingNativeWindow.windowNumber, @"a", 0, 0);
+        postKeyEvent(NSEventTypeFlagsChanged, streamingNativeWindow.windowNumber, @"",
+                     NSEventModifierFlagShift, 56);
         inputGuard.beginEventProcessing();
         QCoreApplication::processEvents(QEventLoop::AllEvents);
         inputGuard.finishEventProcessing();
@@ -193,30 +172,23 @@ int main(int argc, char* argv[])
         int shiftDownCount = 0;
         SDL_Event sdlEvent;
         while (SDL_PollEvent(&sdlEvent)) {
-            if (sdlEvent.type == SDL_KEYDOWN &&
-                    sdlEvent.key.keysym.scancode == SDL_SCANCODE_A) {
+            if (sdlEvent.type == SDL_KEYDOWN && sdlEvent.key.keysym.scancode == SDL_SCANCODE_A) {
                 aKeyDownCount++;
-            }
-            else if (sdlEvent.type == SDL_KEYUP &&
-                     sdlEvent.key.keysym.scancode == SDL_SCANCODE_A) {
+            } else if (sdlEvent.type == SDL_KEYUP &&
+                       sdlEvent.key.keysym.scancode == SDL_SCANCODE_A) {
                 aKeyUpCount++;
-            }
-            else if (sdlEvent.type == SDL_KEYDOWN &&
-                     sdlEvent.key.keysym.scancode == SDL_SCANCODE_LSHIFT) {
+            } else if (sdlEvent.type == SDL_KEYDOWN &&
+                       sdlEvent.key.keysym.scancode == SDL_SCANCODE_LSHIFT) {
                 shiftDownCount++;
             }
         }
         require(aKeyDownCount == 1 && aKeyUpCount == 1,
                 "Qt event processing must preserve one ordered SDL key press");
-        require(shiftDownCount == 1,
-                "Qt event processing must preserve SDL modifier changes");
+        require(shiftDownCount == 1, "Qt event processing must preserve SDL modifier changes");
 
-        postMouseEvent(NSEventTypeMouseMoved,
-                       streamingNativeWindow.windowNumber);
-        postMouseEvent(NSEventTypeLeftMouseDown,
-                       streamingNativeWindow.windowNumber);
-        postMouseEvent(NSEventTypeLeftMouseUp,
-                       streamingNativeWindow.windowNumber);
+        postMouseEvent(NSEventTypeMouseMoved, streamingNativeWindow.windowNumber);
+        postMouseEvent(NSEventTypeLeftMouseDown, streamingNativeWindow.windowNumber);
+        postMouseEvent(NSEventTypeLeftMouseUp, streamingNativeWindow.windowNumber);
         inputGuard.beginEventProcessing();
         QCoreApplication::processEvents(QEventLoop::AllEvents);
         inputGuard.finishEventProcessing();
@@ -228,13 +200,11 @@ int main(int argc, char* argv[])
         while (SDL_PollEvent(&sdlEvent)) {
             if (sdlEvent.type == SDL_MOUSEMOTION) {
                 motionCount++;
-            }
-            else if (sdlEvent.type == SDL_MOUSEBUTTONDOWN &&
-                     sdlEvent.button.button == SDL_BUTTON_LEFT) {
+            } else if (sdlEvent.type == SDL_MOUSEBUTTONDOWN &&
+                       sdlEvent.button.button == SDL_BUTTON_LEFT) {
                 buttonDownCount++;
-            }
-            else if (sdlEvent.type == SDL_MOUSEBUTTONUP &&
-                     sdlEvent.button.button == SDL_BUTTON_LEFT) {
+            } else if (sdlEvent.type == SDL_MOUSEBUTTONUP &&
+                       sdlEvent.button.button == SDL_BUTTON_LEFT) {
                 buttonUpCount++;
             }
         }
@@ -247,39 +217,31 @@ int main(int argc, char* argv[])
         inputGuard.beginEventProcessing();
         QCoreApplication::processEvents(QEventLoop::AllEvents);
         inputGuard.finishEventProcessing();
-        NSEvent* requeuedOverlayEvent = [NSApp
-                nextEventMatchingMask:NSEventMaskMouseMoved
-                untilDate:[NSDate distantPast]
-                inMode:NSDefaultRunLoopMode
-                dequeue:YES];
+        NSEvent* requeuedOverlayEvent = [NSApp nextEventMatchingMask:NSEventMaskMouseMoved
+                                                           untilDate:[NSDate distantPast]
+                                                              inMode:NSDefaultRunLoopMode
+                                                             dequeue:YES];
         require(requeuedOverlayEvent == nil,
                 "Qt overlay pointer input must not be requeued for SDL");
 
-        SDL_Window* replacementStreamingWindow = SDL_CreateWindow(
-                "replacement overlay input ownership test",
-                SDL_WINDOWPOS_CENTERED,
-                SDL_WINDOWPOS_CENTERED,
-                320,
-                240,
-                SDL_WINDOW_SHOWN);
+        SDL_Window* replacementStreamingWindow =
+            SDL_CreateWindow("replacement overlay input ownership test", SDL_WINDOWPOS_CENTERED,
+                             SDL_WINDOWPOS_CENTERED, 320, 240, SDL_WINDOW_SHOWN);
         require(replacementStreamingWindow != nullptr, SDL_GetError());
-        NSWindow* replacementNativeWindow =
-                nativeWindowForSdlWindow(replacementStreamingWindow);
+        NSWindow* replacementNativeWindow = nativeWindowForSdlWindow(replacementStreamingWindow);
         require(replacementNativeWindow != nil,
                 "replacement SDL window must have a native Cocoa window");
         inputGuard.setStreamingWindow(replacementStreamingWindow);
-        postMouseEvent(NSEventTypeMouseMoved,
-                       replacementNativeWindow.windowNumber);
+        postMouseEvent(NSEventTypeMouseMoved, replacementNativeWindow.windowNumber);
         inputGuard.beginEventProcessing();
         QCoreApplication::processEvents(QEventLoop::AllEvents);
         inputGuard.finishEventProcessing();
-        NSEvent* replacementWindowEvent = [NSApp
-                nextEventMatchingMask:NSEventMaskMouseMoved
-                untilDate:[NSDate distantPast]
-                inMode:NSDefaultRunLoopMode
-                dequeue:YES];
+        NSEvent* replacementWindowEvent = [NSApp nextEventMatchingMask:NSEventMaskMouseMoved
+                                                             untilDate:[NSDate distantPast]
+                                                                inMode:NSDefaultRunLoopMode
+                                                               dequeue:YES];
         require(replacementWindowEvent != nil &&
-                        replacementWindowEvent.window == replacementNativeWindow,
+                    replacementWindowEvent.window == replacementNativeWindow,
                 "input guard must follow a recreated SDL native window");
         inputGuard.setStreamingWindow(streamingWindow);
         SDL_DestroyWindow(replacementStreamingWindow);

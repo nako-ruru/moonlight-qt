@@ -14,12 +14,16 @@ namespace FileMapping {
 namespace {
 QString errorMessage(const Error& error)
 {
-    return error.message.isEmpty() ? QStringLiteral("Host files could not be copied.") : error.message;
+    return error.message.isEmpty() ? QStringLiteral("Host files could not be copied.")
+                                   : error.message;
 }
 
 QString skippedFileText(const QString& reason)
 {
-    return QStringLiteral("This host file was not copied into the local snapshot.\n\nReason: %1\n\nTry opening a smaller folder or increase the Moonlight file mapping mirror limits for testing.\n").arg(reason);
+    return QStringLiteral("This host file was not copied into the local snapshot.\n\nReason: "
+                          "%1\n\nTry opening a smaller folder or increase the Moonlight file "
+                          "mapping mirror limits for testing.\n")
+        .arg(reason);
 }
 
 QString revealMarkerPath(const QString& rootPath)
@@ -33,9 +37,7 @@ QString normalizePathForCompare(const QString& path)
 }
 } // namespace
 
-MacOSFinderMirrorProvider::MacOSFinderMirrorProvider()
-{
-}
+MacOSFinderMirrorProvider::MacOSFinderMirrorProvider() {}
 
 MountProviderKind MacOSFinderMirrorProvider::kind() const
 {
@@ -69,7 +71,8 @@ MountResult MacOSFinderMirrorProvider::mount(const MountRequest& request)
 {
     MountResult result;
     if (!request.vfs) {
-        result.error = MountError::make(ErrorKind::Unavailable, QStringLiteral("Host files are unavailable."));
+        result.error =
+            MountError::make(ErrorKind::Unavailable, QStringLiteral("Host files are unavailable."));
         result.status.state = MountState::Unavailable;
         result.status.message = result.error.message;
         return result;
@@ -78,28 +81,34 @@ MountResult MacOSFinderMirrorProvider::mount(const MountRequest& request)
     const QString rootPath = cacheRootPath(request);
     QDir root(rootPath);
     if (root.exists() && !root.removeRecursively()) {
-        result.error = MountError::make(ErrorKind::Internal, QStringLiteral("Could not refresh the local host files snapshot."));
+        result.error =
+            MountError::make(ErrorKind::Internal,
+                             QStringLiteral("Could not refresh the local host files snapshot."));
         result.status.state = MountState::Error;
         result.status.message = result.error.message;
         return result;
     }
 
     if (!QDir().mkpath(rootPath)) {
-        result.error = MountError::make(ErrorKind::Internal, QStringLiteral("Could not create the local host files snapshot."));
+        result.error = MountError::make(
+            ErrorKind::Internal, QStringLiteral("Could not create the local host files snapshot."));
         result.status.state = MountState::Error;
         result.status.message = result.error.message;
         return result;
     }
 
     const QString hostLabel = request.hostName.isEmpty() ? request.hostUuid : request.hostName;
-    writeTextFile(rootPath + QStringLiteral("/README.txt"),
-                  QStringLiteral("Moonlight Host Files\n\n"
-                                 "Host: %1\n"
-                                 "Session: %2\n\n"
-                                 "This folder is a read-only snapshot of folders shared by the host for the current streaming session.\n"
-                                 "To refresh it, choose Host Files in Moonlight again. Large files or very deep folders may be skipped.\n")
-                          .arg(hostLabel.isEmpty() ? QStringLiteral("Unknown host") : hostLabel,
-                               request.sessionId.isEmpty() ? QStringLiteral("current") : request.sessionId));
+    writeTextFile(
+        rootPath + QStringLiteral("/README.txt"),
+        QStringLiteral("Moonlight Host Files\n\n"
+                       "Host: %1\n"
+                       "Session: %2\n\n"
+                       "This folder is a read-only snapshot of folders shared by the host for the "
+                       "current streaming session.\n"
+                       "To refresh it, choose Host Files in Moonlight again. Large files or very "
+                       "deep folders may be skipped.\n")
+            .arg(hostLabel.isEmpty() ? QStringLiteral("Unknown host") : hostLabel,
+                 request.sessionId.isEmpty() ? QStringLiteral("current") : request.sessionId));
 
     MirrorCounters counters;
     const MirrorLimits limits = limitsFromEnvironment();
@@ -117,10 +126,10 @@ MountResult MacOSFinderMirrorProvider::mount(const MountRequest& request)
     }
 
     if (!counters.warnings.isEmpty()) {
-        writeTextFile(rootPath + QStringLiteral("/Moonlight skipped files.txt"),
-                      QStringLiteral("Some host files were not copied into this local snapshot:\n\n") +
-                      counters.warnings.join(QLatin1Char('\n')) +
-                      QStringLiteral("\n"));
+        writeTextFile(
+            rootPath + QStringLiteral("/Moonlight skipped files.txt"),
+            QStringLiteral("Some host files were not copied into this local snapshot:\n\n") +
+                counters.warnings.join(QLatin1Char('\n')) + QStringLiteral("\n"));
     }
 
     makeReadOnly(rootPath + QStringLiteral("/README.txt"), false);
@@ -129,7 +138,8 @@ MountResult MacOSFinderMirrorProvider::mount(const MountRequest& request)
     MountStatus status;
     status.state = MountState::Mounted;
     status.displayPath = rootPath;
-    status.message = counters.warnings.isEmpty()
+    status.message =
+        counters.warnings.isEmpty()
             ? QStringLiteral("Host files are ready.")
             : QStringLiteral("Host files are ready. Some large or deep items were skipped.");
 
@@ -146,7 +156,8 @@ MountError MacOSFinderMirrorProvider::reveal(const MountId& id)
 {
     MountStatus current = status(id);
     if (current.state != MountState::Mounted || current.displayPath.isEmpty()) {
-        return MountError::make(ErrorKind::NotFound, QStringLiteral("Host files are not mounted for this session."));
+        return MountError::make(ErrorKind::NotFound,
+                                QStringLiteral("Host files are not mounted for this session."));
     }
 
     bool opened = false;
@@ -154,19 +165,18 @@ MountError MacOSFinderMirrorProvider::reveal(const MountId& id)
     const QString markerPath = revealMarkerPath(current.displayPath);
     if (QFileInfo::exists(markerPath)) {
         opened = QProcess::startDetached(QStringLiteral("/usr/bin/open"),
-                                         { QStringLiteral("-R"),
-                                           markerPath });
+                                         { QStringLiteral("-R"), markerPath });
     }
     if (!opened) {
-        opened = QProcess::startDetached(QStringLiteral("/usr/bin/open"),
-                                         { current.displayPath });
+        opened = QProcess::startDetached(QStringLiteral("/usr/bin/open"), { current.displayPath });
     }
 #endif
     if (!opened) {
         opened = QDesktopServices::openUrl(QUrl::fromLocalFile(current.displayPath));
     }
     if (!opened) {
-        return MountError::make(ErrorKind::Internal, QStringLiteral("Could not open host files in Finder."));
+        return MountError::make(ErrorKind::Internal,
+                                QStringLiteral("Could not open host files in Finder."));
     }
 
     return MountError::none();
@@ -191,7 +201,8 @@ QString MacOSFinderMirrorProvider::safeName(const QString& name, const QString& 
     return safeFileName(name, fallback, 160);
 }
 
-QString MacOSFinderMirrorProvider::uniqueChildPath(const QString& parentPath, const QString& requestedName)
+QString MacOSFinderMirrorProvider::uniqueChildPath(const QString& parentPath,
+                                                   const QString& requestedName)
 {
     const QString safe = safeName(requestedName, QStringLiteral("item"));
     QString candidate = QDir(parentPath).filePath(safe);
@@ -201,9 +212,11 @@ QString MacOSFinderMirrorProvider::uniqueChildPath(const QString& parentPath, co
 
     const QFileInfo info(safe);
     const QString base = info.completeBaseName().isEmpty() ? safe : info.completeBaseName();
-    const QString suffix = info.suffix().isEmpty() ? QString() : QStringLiteral(".") + info.suffix();
+    const QString suffix =
+        info.suffix().isEmpty() ? QString() : QStringLiteral(".") + info.suffix();
     for (int i = 2; i < 10000; ++i) {
-        candidate = QDir(parentPath).filePath(QStringLiteral("%1 %2%3").arg(base).arg(i).arg(suffix));
+        candidate =
+            QDir(parentPath).filePath(QStringLiteral("%1 %2%3").arg(base).arg(i).arg(suffix));
         if (!QFileInfo::exists(candidate)) {
             return candidate;
         }
@@ -309,22 +322,22 @@ bool MacOSFinderMirrorProvider::writeTextFile(const QString& path, const QString
 
 void MacOSFinderMirrorProvider::makeReadOnly(const QString& path, bool directory)
 {
-    QFileDevice::Permissions permissions = QFileDevice::ReadOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther;
+    QFileDevice::Permissions permissions =
+        QFileDevice::ReadOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther;
     if (directory) {
         permissions |= QFileDevice::ExeOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther;
     }
     QFile::setPermissions(path, permissions);
 }
 
-Error MacOSFinderMirrorProvider::mirrorChildren(RemoteVfs& vfs,
-                                                const VfsItem& parent,
-                                                const QString& localPath,
-                                                int depth,
+Error MacOSFinderMirrorProvider::mirrorChildren(RemoteVfs& vfs, const VfsItem& parent,
+                                                const QString& localPath, int depth,
                                                 const MirrorLimits& limits,
                                                 MirrorCounters& counters) const
 {
     if (depth > limits.maxDepth) {
-        counters.warnings.append(QStringLiteral("%1: skipped because the folder is too deep").arg(localPath));
+        counters.warnings.append(
+            QStringLiteral("%1: skipped because the folder is too deep").arg(localPath));
         writeTextFile(QDir(localPath).filePath(QStringLiteral("Moonlight folder depth limit.txt")),
                       skippedFileText(QStringLiteral("folder depth limit reached")));
         return Error::none();
@@ -339,15 +352,16 @@ Error MacOSFinderMirrorProvider::mirrorChildren(RemoteVfs& vfs,
         if (item.directory) {
             const QString childPath = uniqueChildPath(localPath, item.displayName);
             if (!QDir().mkpath(childPath)) {
-                return Error::make(ErrorKind::Internal, QStringLiteral("Could not create local folder: %1").arg(childPath));
+                return Error::make(
+                    ErrorKind::Internal,
+                    QStringLiteral("Could not create local folder: %1").arg(childPath));
             }
 
             Error error = mirrorChildren(vfs, item, childPath, depth + 1, limits, counters);
             if (!error.ok()) {
                 return error;
             }
-        }
-        else {
+        } else {
             const QString childPath = uniqueChildPath(localPath, item.displayName);
             Error error = mirrorFile(vfs, item, childPath, limits, counters);
             if (!error.ok()) {
@@ -359,26 +373,28 @@ Error MacOSFinderMirrorProvider::mirrorChildren(RemoteVfs& vfs,
     return Error::none();
 }
 
-Error MacOSFinderMirrorProvider::mirrorFile(RemoteVfs& vfs,
-                                            const VfsItem& item,
-                                            const QString& localPath,
-                                            const MirrorLimits& limits,
+Error MacOSFinderMirrorProvider::mirrorFile(RemoteVfs& vfs, const VfsItem& item,
+                                            const QString& localPath, const MirrorLimits& limits,
                                             MirrorCounters& counters) const
 {
     if (counters.files >= limits.maxFiles) {
-        counters.warnings.append(QStringLiteral("%1: skipped because the file count limit was reached").arg(localPath));
+        counters.warnings.append(
+            QStringLiteral("%1: skipped because the file count limit was reached").arg(localPath));
         writeTextFile(localPath + QStringLiteral(".moonlight-skipped.txt"),
                       skippedFileText(QStringLiteral("file count limit reached")));
         return Error::none();
     }
     if (item.size > limits.maxFileBytes) {
-        counters.warnings.append(QStringLiteral("%1: skipped because the file is too large").arg(localPath));
+        counters.warnings.append(
+            QStringLiteral("%1: skipped because the file is too large").arg(localPath));
         writeTextFile(localPath + QStringLiteral(".moonlight-skipped.txt"),
                       skippedFileText(QStringLiteral("file exceeds the per-file mirror limit")));
         return Error::none();
     }
     if (counters.bytes + item.size > limits.maxBytes) {
-        counters.warnings.append(QStringLiteral("%1: skipped because the snapshot size limit was reached").arg(localPath));
+        counters.warnings.append(
+            QStringLiteral("%1: skipped because the snapshot size limit was reached")
+                .arg(localPath));
         writeTextFile(localPath + QStringLiteral(".moonlight-skipped.txt"),
                       skippedFileText(QStringLiteral("snapshot size limit reached")));
         return Error::none();
@@ -392,20 +408,24 @@ Error MacOSFinderMirrorProvider::mirrorFile(RemoteVfs& vfs,
     QFile file(localPath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         vfs.close(open.handle);
-        return Error::make(ErrorKind::Internal, QStringLiteral("Could not create local file: %1").arg(localPath));
+        return Error::make(ErrorKind::Internal,
+                           QStringLiteral("Could not create local file: %1").arg(localPath));
     }
 
     quint64 offset = 0;
     Error result = Error::none();
     for (;;) {
         if (offset >= limits.maxFileBytes || counters.bytes >= limits.maxBytes) {
-            counters.warnings.append(QStringLiteral("%1: truncated because the snapshot size limit was reached").arg(localPath));
+            counters.warnings.append(
+                QStringLiteral("%1: truncated because the snapshot size limit was reached")
+                    .arg(localPath));
             break;
         }
 
         const quint64 remainingTotal = limits.maxBytes - counters.bytes;
         const quint64 remainingFile = limits.maxFileBytes - offset;
-        const quint32 readLength = static_cast<quint32>(qMin<quint64>(limits.chunkBytes, qMin(remainingTotal, remainingFile)));
+        const quint32 readLength = static_cast<quint32>(
+            qMin<quint64>(limits.chunkBytes, qMin(remainingTotal, remainingFile)));
         if (readLength == 0) {
             break;
         }
@@ -419,7 +439,8 @@ Error MacOSFinderMirrorProvider::mirrorFile(RemoteVfs& vfs,
             break;
         }
         if (file.write(read.data) != read.data.size()) {
-            result = Error::make(ErrorKind::Internal, QStringLiteral("Could not write local file: %1").arg(localPath));
+            result = Error::make(ErrorKind::Internal,
+                                 QStringLiteral("Could not write local file: %1").arg(localPath));
             break;
         }
 

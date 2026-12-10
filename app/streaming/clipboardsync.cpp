@@ -37,8 +37,8 @@ extern "C" bool ClipboardHelperIsFinderPasteboard();
 namespace {
 bool isImageLikeMimeFormat(const QString& format)
 {
-    if (format.startsWith(QStringLiteral("image/"), Qt::CaseInsensitive)
-            || format.compare(QStringLiteral("application/x-qt-image"), Qt::CaseInsensitive) == 0) {
+    if (format.startsWith(QStringLiteral("image/"), Qt::CaseInsensitive) ||
+        format.compare(QStringLiteral("application/x-qt-image"), Qt::CaseInsensitive) == 0) {
         return true;
     }
 
@@ -54,15 +54,17 @@ bool isImageLikeMimeFormat(const QString& format)
         const int endQuote = format.indexOf(QLatin1Char('"'), prefixLen);
         if (endQuote > prefixLen) {
             const QString inner = format.mid(prefixLen, endQuote - prefixLen);
-            if (inner.compare(QStringLiteral("PNG"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("image/png"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("image/jpeg"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("image/bmp"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("image/webp"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("DeviceIndependentBitmap"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("DeviceIndependentBitmapV5"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("JFIF"), Qt::CaseInsensitive) == 0
-                    || inner.compare(QStringLiteral("GIF"), Qt::CaseInsensitive) == 0) {
+            if (inner.compare(QStringLiteral("PNG"), Qt::CaseInsensitive) == 0 ||
+                inner.compare(QStringLiteral("image/png"), Qt::CaseInsensitive) == 0 ||
+                inner.compare(QStringLiteral("image/jpeg"), Qt::CaseInsensitive) == 0 ||
+                inner.compare(QStringLiteral("image/bmp"), Qt::CaseInsensitive) == 0 ||
+                inner.compare(QStringLiteral("image/webp"), Qt::CaseInsensitive) == 0 ||
+                inner.compare(QStringLiteral("DeviceIndependentBitmap"), Qt::CaseInsensitive) ==
+                    0 ||
+                inner.compare(QStringLiteral("DeviceIndependentBitmapV5"), Qt::CaseInsensitive) ==
+                    0 ||
+                inner.compare(QStringLiteral("JFIF"), Qt::CaseInsensitive) == 0 ||
+                inner.compare(QStringLiteral("GIF"), Qt::CaseInsensitive) == 0) {
                 return true;
             }
         }
@@ -79,14 +81,12 @@ bool isImageLikeMimeFormat(const QString& format)
 bool looksLikePngBytes(const QByteArray& bytes)
 {
     static const unsigned char kMagic[8] = { 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a };
-    return bytes.size() >= 8
-            && memcmp(bytes.constData(), kMagic, sizeof(kMagic)) == 0;
+    return bytes.size() >= 8 && memcmp(bytes.constData(), kMagic, sizeof(kMagic)) == 0;
 }
 }
 
 ClipboardSync::ClipboardSync(const ClipboardSyncHostContext& hostContext, QObject* parent)
-    : QObject(parent),
-      m_HostContext(hostContext)
+    : QObject(parent), m_HostContext(hostContext)
 {
     qRegisterMetaType<QByteArray>("QByteArray");
     m_Clock.start();
@@ -123,13 +123,10 @@ bool ClipboardSync::hasFileReferences(const QMimeData* mime)
     // Some native and promised-file providers expose only a platform format,
     // without a URL that QMimeData can normalize. Match the identifying part
     // so this also covers Qt's application/x-qt-*-mime wrappers.
-    static const QStringList fileFormatMarkers {
-        QStringLiteral("public.file-url"),
-        QStringLiteral("NSFilenamesPboardType"),
-        QStringLiteral("promised-file"),
-        QStringLiteral("FileNameW"),
-        QStringLiteral("FileGroupDescriptor"),
-        QStringLiteral("FileContents"),
+    static const QStringList fileFormatMarkers{
+        QStringLiteral("public.file-url"),     QStringLiteral("NSFilenamesPboardType"),
+        QStringLiteral("promised-file"),       QStringLiteral("FileNameW"),
+        QStringLiteral("FileGroupDescriptor"), QStringLiteral("FileContents"),
         QStringLiteral("Shell IDList Array")
     };
 
@@ -177,18 +174,16 @@ void ClipboardSync::start()
 
 #ifdef Q_OS_MACOS
     m_LastPasteboardChangeCount = ClipboardHelperPasteboardChangeCount();
-    connect(cb, &QClipboard::dataChanged,
-            this, &ClipboardSync::onMacClipboardDataChanged,
+    connect(cb, &QClipboard::dataChanged, this, &ClipboardSync::onMacClipboardDataChanged,
             Qt::UniqueConnection);
     if (m_PasteboardPollTimer == nullptr) {
         m_PasteboardPollTimer = new QTimer(this);
-        connect(m_PasteboardPollTimer, &QTimer::timeout,
-                this, &ClipboardSync::pollPasteboardChangeCount);
+        connect(m_PasteboardPollTimer, &QTimer::timeout, this,
+                &ClipboardSync::pollPasteboardChangeCount);
     }
     m_PasteboardPollTimer->start(500);
 #else
-    connect(cb, &QClipboard::dataChanged,
-            this, &ClipboardSync::onLocalClipboardChanged,
+    connect(cb, &QClipboard::dataChanged, this, &ClipboardSync::onLocalClipboardChanged,
             Qt::UniqueConnection);
 #endif
 
@@ -205,11 +200,9 @@ void ClipboardSync::stop()
     QClipboard* cb = QGuiApplication::clipboard();
     if (cb != nullptr) {
 #ifdef Q_OS_MACOS
-        disconnect(cb, &QClipboard::dataChanged,
-                   this, &ClipboardSync::onMacClipboardDataChanged);
+        disconnect(cb, &QClipboard::dataChanged, this, &ClipboardSync::onMacClipboardDataChanged);
 #else
-        disconnect(cb, &QClipboard::dataChanged,
-                   this, &ClipboardSync::onLocalClipboardChanged);
+        disconnect(cb, &QClipboard::dataChanged, this, &ClipboardSync::onLocalClipboardChanged);
 #endif
     }
 
@@ -286,7 +279,7 @@ void ClipboardSync::onIncomingFrame(QByteArray frame)
     QByteArray payload;
     if (!decodeFrame(frame, kind, token, payload)) {
         ClipboardLog::warn("ClipboardSync: discarding malformed inbound frame (%d bytes)",
-                    static_cast<int>(frame.size()));
+                           static_cast<int>(frame.size()));
         return;
     }
 
@@ -415,7 +408,7 @@ void ClipboardSync::applyInboundPng(const QByteArray& payload)
     QImage image;
     if (!decodeImage(payload, image, "PNG") || image.isNull()) {
         ClipboardLog::warn("ClipboardSync: dropping inbound PNG payload (decode failed, %d bytes)",
-                    static_cast<int>(payload.size()));
+                           static_cast<int>(payload.size()));
         return;
     }
 
@@ -443,16 +436,13 @@ void ClipboardSync::applyInboundPng(const QByteArray& payload)
     cb->setMimeData(mime);
 }
 
-bool ClipboardSync::encodeImageAsPng(const QImage& image,
-                                     QByteArray& outPng,
+bool ClipboardSync::encodeImageAsPng(const QImage& image, QByteArray& outPng,
                                      const char* sourceDescription) const
 {
     const qint64 pixels = static_cast<qint64>(image.width()) * image.height();
     if (pixels <= 0 || pixels > MAX_IMAGE_PIXELS) {
         ClipboardLog::info("ClipboardSync: image too large from %s (%dx%d), dropping",
-                    sourceDescription,
-                    image.width(),
-                    image.height());
+                           sourceDescription, image.width(), image.height());
         return false;
     }
 
@@ -461,10 +451,8 @@ bool ClipboardSync::encodeImageAsPng(const QImage& image,
     QBuffer buf(&outPng);
     buf.open(QIODevice::WriteOnly);
     if (!image.save(&buf, "PNG") || outPng.isEmpty()) {
-        ClipboardLog::warn("ClipboardSync: PNG encode failed for %s (%dx%d)",
-                    sourceDescription,
-                    image.width(),
-                    image.height());
+        ClipboardLog::warn("ClipboardSync: PNG encode failed for %s (%dx%d)", sourceDescription,
+                           image.width(), image.height());
         outPng.clear();
         return false;
     }
@@ -472,19 +460,17 @@ bool ClipboardSync::encodeImageAsPng(const QImage& image,
     return true;
 }
 
-void ClipboardSync::sendClipboardPng(const QByteArray& png,
-                                     const QString& sourceDescription,
+void ClipboardSync::sendClipboardPng(const QByteArray& png, const QString& sourceDescription,
                                      quint32 token)
 {
-    const QByteArray sourceUtf8 = sourceDescription.isEmpty()
-            ? QByteArrayLiteral("unknown source")
-            : sourceDescription.toUtf8();
+    const QByteArray sourceUtf8 = sourceDescription.isEmpty() ? QByteArrayLiteral("unknown source")
+                                                              : sourceDescription.toUtf8();
 
     if (png.size() > MAX_BLOB_BYTES) {
-        ClipboardLog::info("ClipboardSync: PNG payload %lld B from %s exceeds %lld B blob cap, dropping",
-                    static_cast<long long>(png.size()),
-                    sourceUtf8.constData(),
-                    static_cast<long long>(MAX_BLOB_BYTES));
+        ClipboardLog::info(
+            "ClipboardSync: PNG payload %lld B from %s exceeds %lld B blob cap, dropping",
+            static_cast<long long>(png.size()), sourceUtf8.constData(),
+            static_cast<long long>(MAX_BLOB_BYTES));
         return;
     }
 
@@ -496,9 +482,7 @@ void ClipboardSync::sendClipboardPng(const QByteArray& png,
     QByteArray frame;
     if (encodeFrame(KIND_PNG, token, png, frame)) {
         ClipboardLog::debug("ClipboardSync: outbound PNG frame queued (%d bytes from %s, token %u)",
-                     static_cast<int>(frame.size()),
-                     sourceUtf8.constData(),
-                     token);
+                            static_cast<int>(frame.size()), sourceUtf8.constData(), token);
         emit outboundFrame(frame);
     }
 }
@@ -511,14 +495,14 @@ void ClipboardSync::sendTextOutbound(const QByteArray& utf8, quint32 token)
 
     if (utf8.size() > MAX_BLOB_BYTES) {
         ClipboardLog::info("ClipboardSync: text payload %lld B exceeds %lld B blob cap, dropping",
-                    static_cast<long long>(utf8.size()),
-                    static_cast<long long>(MAX_BLOB_BYTES));
+                           static_cast<long long>(utf8.size()),
+                           static_cast<long long>(MAX_BLOB_BYTES));
         return;
     }
 
     if (token == 0 && shouldTransferOutOfBand(utf8.size())) {
         ClipboardLog::debug("ClipboardSync: uploading outbound text blob (%lld bytes)",
-                     static_cast<long long>(utf8.size()));
+                            static_cast<long long>(utf8.size()));
         // Sunshine's blob endpoint intentionally accepts only a bare
         // RFC 6838 type/subtype without parameters. KIND_TEXT already
         // defines the blob bytes as UTF-8.
@@ -532,15 +516,12 @@ void ClipboardSync::sendTextOutbound(const QByteArray& utf8, quint32 token)
     }
 
     ClipboardLog::debug("ClipboardSync: outbound text frame queued (%d bytes, token %u)",
-                 static_cast<int>(frame.size()),
-                 token);
+                        static_cast<int>(frame.size()), token);
     emit outboundFrame(frame);
 }
 
-bool ClipboardSync::tryExtractImageBytes(const QMimeData* mime,
-                                         const QStringList& preferredFormats,
-                                         QByteArray& outPng,
-                                         QString* outSourceDescription) const
+bool ClipboardSync::tryExtractImageBytes(const QMimeData* mime, const QStringList& preferredFormats,
+                                         QByteArray& outPng, QString* outSourceDescription) const
 {
     if (mime == nullptr) {
         return false;
@@ -548,7 +529,8 @@ bool ClipboardSync::tryExtractImageBytes(const QMimeData* mime,
 
     QStringList candidateFormats = preferredFormats;
     for (const QString& format : mime->formats()) {
-        if (!isImageLikeMimeFormat(format) || candidateFormats.contains(format, Qt::CaseInsensitive)) {
+        if (!isImageLikeMimeFormat(format) ||
+            candidateFormats.contains(format, Qt::CaseInsensitive)) {
             continue;
         }
         candidateFormats.append(format);
@@ -565,21 +547,20 @@ bool ClipboardSync::tryExtractImageBytes(const QMimeData* mime,
             continue;
         }
 
-        if ((format.compare(QStringLiteral("image/png"), Qt::CaseInsensitive) == 0
-                || format.compare(QStringLiteral("application/x-qt-windows-mime;value=\"PNG\""), Qt::CaseInsensitive) == 0
-                || format.compare(QStringLiteral("application/x-qt-windows-mime;value=\"image/png\""), Qt::CaseInsensitive) == 0)
-                && looksLikePngBytes(bytes)) {
+        if ((format.compare(QStringLiteral("image/png"), Qt::CaseInsensitive) == 0 ||
+             format.compare(QStringLiteral("application/x-qt-windows-mime;value=\"PNG\""),
+                            Qt::CaseInsensitive) == 0 ||
+             format.compare(QStringLiteral("application/x-qt-windows-mime;value=\"image/png\""),
+                            Qt::CaseInsensitive) == 0) &&
+            looksLikePngBytes(bytes)) {
             const qint64 pixels = static_cast<qint64>(image.width()) * image.height();
             if (pixels <= 0 || pixels > MAX_IMAGE_PIXELS) {
                 ClipboardLog::info("ClipboardSync: image too large from mime %s (%dx%d), dropping",
-                            format.toUtf8().constData(),
-                            image.width(),
-                            image.height());
+                                   format.toUtf8().constData(), image.width(), image.height());
                 return false;
             }
             outPng = bytes;
-        }
-        else if (!encodeImageAsPng(image, outPng, format.toUtf8().constData())) {
+        } else if (!encodeImageAsPng(image, outPng, format.toUtf8().constData())) {
             continue;
         }
 
@@ -592,8 +573,7 @@ bool ClipboardSync::tryExtractImageBytes(const QMimeData* mime,
     return false;
 }
 
-bool ClipboardSync::tryExtractImageFromHtml(const QMimeData* mime,
-                                            QByteArray& outPng,
+bool ClipboardSync::tryExtractImageFromHtml(const QMimeData* mime, QByteArray& outPng,
                                             QString* outSourceDescription) const
 {
     if (mime == nullptr || !mime->hasHtml()) {
@@ -635,9 +615,9 @@ bool ClipboardSync::tryExtractImageFromHtml(const QMimeData* mime,
             if (looksLikePngBytes(bytes)) {
                 const qint64 pixels = static_cast<qint64>(image.width()) * image.height();
                 if (pixels <= 0 || pixels > MAX_IMAGE_PIXELS) {
-                    ClipboardLog::info("ClipboardSync: image too large from html data URL (%dx%d), dropping",
-                                image.width(),
-                                image.height());
+                    ClipboardLog::info(
+                        "ClipboardSync: image too large from html data URL (%dx%d), dropping",
+                        image.width(), image.height());
                     return false;
                 }
                 outPng = bytes;
@@ -657,8 +637,7 @@ bool ClipboardSync::tryExtractImageFromHtml(const QMimeData* mime,
     return false;
 }
 
-bool ClipboardSync::extractClipboardPng(const QMimeData* mime,
-                                        QByteArray& outPng,
+bool ClipboardSync::extractClipboardPng(const QMimeData* mime, QByteArray& outPng,
                                         QString* outSourceDescription) const
 {
     outPng.clear();
@@ -675,7 +654,7 @@ bool ClipboardSync::extractClipboardPng(const QMimeData* mime,
     // to re-encoding mime->imageData(). This keeps echoed inbound PNGs
     // byte-identical so the FNV-1a hash matches the echo cache and we
     // don't ping-pong the same image back to the host.
-    const QStringList preferredFormats {
+    const QStringList preferredFormats{
         QStringLiteral("image/png"),
         QStringLiteral("application/x-qt-windows-mime;value=\"PNG\""),
         QStringLiteral("application/x-qt-windows-mime;value=\"image/png\""),
@@ -801,8 +780,9 @@ void ClipboardSync::onLocalClipboardChanged()
             sendClipboardPng(png, imageSourceDescription, token);
         } else {
             if (!utf8.isEmpty()) {
-                ClipboardLog::info("ClipboardSync: burst text %lld B exceeds inline cap; sending image only",
-                            static_cast<long long>(utf8.size()));
+                ClipboardLog::info(
+                    "ClipboardSync: burst text %lld B exceeds inline cap; sending image only",
+                    static_cast<long long>(utf8.size()));
             }
             sendClipboardPng(png, imageSourceDescription);
         }
@@ -822,15 +802,17 @@ void ClipboardSync::onLocalClipboardChanged()
 
         if (hasImageLikeHints) {
             const QString formatsSummary = mime->formats().join(QStringLiteral(", "));
-            ClipboardLog::debug("ClipboardSync: no transferable image found in clipboard formats [%s]",
-                         formatsSummary.toUtf8().constData());
+            ClipboardLog::debug(
+                "ClipboardSync: no transferable image found in clipboard formats [%s]",
+                formatsSummary.toUtf8().constData());
         }
     }
 
     sendTextOutbound(utf8, 0);
 }
 
-bool ClipboardSync::encodeFrame(uint8_t kind, quint32 token, const QByteArray& payload, QByteArray& outFrame) const
+bool ClipboardSync::encodeFrame(uint8_t kind, quint32 token, const QByteArray& payload,
+                                QByteArray& outFrame) const
 {
     if (payload.size() > MAX_INLINE_PAYLOAD) {
         return false;
@@ -855,9 +837,7 @@ bool ClipboardSync::encodeFrame(uint8_t kind, quint32 token, const QByteArray& p
     return true;
 }
 
-bool ClipboardSync::decodeFrame(const QByteArray& frame,
-                                uint8_t& outKind,
-                                quint32& outToken,
+bool ClipboardSync::decodeFrame(const QByteArray& frame, uint8_t& outKind, quint32& outToken,
                                 QByteArray& outPayload) const
 {
     // 1 + 1 + 4 + 4 = 10 byte header minimum.
@@ -885,8 +865,7 @@ bool ClipboardSync::decodeFrame(const QByteArray& frame,
         return false;
     }
 
-    outPayload = QByteArray(reinterpret_cast<const char*>(p + 10),
-                            static_cast<int>(length));
+    outPayload = QByteArray(reinterpret_cast<const char*>(p + 10), static_cast<int>(length));
     return true;
 }
 
@@ -1010,9 +989,8 @@ QNetworkAccessManager* ClipboardSync::nam()
 
 bool ClipboardSync::buildBlobUrl(const QString& tail, QUrl& outUrl) const
 {
-    if (m_HostContext.address.isEmpty() ||
-            m_HostContext.httpsPort == 0 ||
-            m_HostContext.serverCertificate.isNull()) {
+    if (m_HostContext.address.isEmpty() || m_HostContext.httpsPort == 0 ||
+        m_HostContext.serverCertificate.isNull()) {
         return false;
     }
     outUrl = QUrl();
@@ -1123,23 +1101,25 @@ void ClipboardSync::uploadAndSendRef(const QByteArray& payload, const QString& m
 
 void ClipboardSync::fetchRefAndApply(const QString& id, const QString& mime, qint64 advertisedSize)
 {
-    fetchBlob(id, advertisedSize, [this, mime](const QByteArray& bytes, const QString& fetchedMime) {
-        Q_UNUSED(fetchedMime);
-        // Trust the REF descriptor's mime over Content-Type.
-        if (mime == QStringLiteral("image/png")) {
-            applyInboundPng(bytes);
-        } else if (mime.startsWith(QStringLiteral("text/"))) {
-            applyInboundText(bytes);
-        } else {
-            ClipboardLog::info("ClipboardSync: dropping fetched blob with unsupported mime '%s'",
-                        mime.toUtf8().constData());
-        }
-    });
+    fetchBlob(id, advertisedSize,
+              [this, mime](const QByteArray& bytes, const QString& fetchedMime) {
+                  Q_UNUSED(fetchedMime);
+                  // Trust the REF descriptor's mime over Content-Type.
+                  if (mime == QStringLiteral("image/png")) {
+                      applyInboundPng(bytes);
+                  } else if (mime.startsWith(QStringLiteral("text/"))) {
+                      applyInboundText(bytes);
+                  } else {
+                      ClipboardLog::info(
+                          "ClipboardSync: dropping fetched blob with unsupported mime '%s'",
+                          mime.toUtf8().constData());
+                  }
+              });
 }
 
-void ClipboardSync::fetchBlob(const QString& id,
-                              qint64 advertisedSize,
-                              const std::function<void(const QByteArray&, const QString&)>& onFetched)
+void ClipboardSync::fetchBlob(
+    const QString& id, qint64 advertisedSize,
+    const std::function<void(const QByteArray&, const QString&)>& onFetched)
 {
     QUrl url;
     if (!m_Active || m_BlobReplies.size() >= 4 ||
@@ -1255,7 +1235,8 @@ void ClipboardSync::applyCompound(const QByteArray& text, const QByteArray& png)
     }
 
     if (hasFileReferences(cb->mimeData())) {
-        ClipboardLog::debug("ClipboardSync: preserving local file clipboard; inbound compound ignored");
+        ClipboardLog::debug(
+            "ClipboardSync: preserving local file clipboard; inbound compound ignored");
         return;
     }
 
@@ -1275,11 +1256,11 @@ void ClipboardSync::applyCompound(const QByteArray& text, const QByteArray& png)
                 text.constData(), reinterpret_cast<const unsigned char*>(png.constData()),
                 png.size())) {
             ClipboardLog::debug("ClipboardSync: applied compound clipboard (text %d B + PNG %d B)",
-                         text.size(),
-                         png.size());
+                                text.size(), png.size());
             return;
         }
-        ClipboardLog::warn("ClipboardSync: native compound pasteboard write failed; falling back to image only");
+        ClipboardLog::warn(
+            "ClipboardSync: native compound pasteboard write failed; falling back to image only");
 #endif
 
         rememberClipboard(QString::fromUtf8(text).toUtf8(), image);
@@ -1292,8 +1273,7 @@ void ClipboardSync::applyCompound(const QByteArray& text, const QByteArray& png)
         mime->setData(QStringLiteral("image/png"), png);
         cb->setMimeData(mime);
         ClipboardLog::debug("ClipboardSync: applied compound clipboard (text %d B + PNG %d B)",
-                     text.size(),
-                     png.size());
+                            text.size(), png.size());
         return;
     }
 

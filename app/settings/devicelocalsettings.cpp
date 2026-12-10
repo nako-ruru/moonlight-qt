@@ -13,8 +13,7 @@ QString stateDirectory(const char* featureOverrideVariable)
         }
     }
 
-    const QString sharedOverride = qEnvironmentVariable(
-            "MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR");
+    const QString sharedOverride = qEnvironmentVariable("MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR");
     if (!sharedOverride.isEmpty()) {
         return QDir::cleanPath(sharedOverride);
     }
@@ -23,12 +22,11 @@ QString stateDirectory(const char* featureOverrideVariable)
 }
 }
 
-QString DeviceLocalSettings::filePath(const QString& fileName,
-                                      const char* featureOverrideVariable)
+QString DeviceLocalSettings::filePath(const QString& fileName, const char* featureOverrideVariable)
 {
     QDir directory(stateDirectory(featureOverrideVariable));
     if (!directory.path().isEmpty() &&
-            (directory.exists() || directory.mkpath(QStringLiteral(".")))) {
+        (directory.exists() || directory.mkpath(QStringLiteral(".")))) {
         return directory.filePath(fileName);
     }
 

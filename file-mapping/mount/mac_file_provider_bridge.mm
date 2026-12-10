@@ -62,11 +62,13 @@ MacFileProviderDomainResult resultFromError(NSError* error, const QString& fallb
         NSError* underlyingError = (NSError*)underlyingObject;
         result.underlyingErrorDomain = fromNSString(underlyingError.domain);
         result.underlyingErrorCode = static_cast<qint64>(underlyingError.code);
-        diagnostics.append(QStringLiteral("underlying_domain=%1").arg(result.underlyingErrorDomain));
+        diagnostics.append(
+            QStringLiteral("underlying_domain=%1").arg(result.underlyingErrorDomain));
         diagnostics.append(QStringLiteral("underlying_code=%1").arg(result.underlyingErrorCode));
         const QString underlyingDescription = fromNSString(underlyingError.localizedDescription);
         if (!underlyingDescription.isEmpty()) {
-            diagnostics.append(QStringLiteral("underlying_description=\"%1\"").arg(underlyingDescription));
+            diagnostics.append(
+                QStringLiteral("underlying_description=\"%1\"").arg(underlyingDescription));
         }
     }
 
@@ -75,25 +77,33 @@ MacFileProviderDomainResult resultFromError(NSError* error, const QString& fallb
 }
 } // namespace
 
-MacFileProviderDomainResult MacFileProviderBridge::registerDomain(const MacFileProviderDomainRequest& request)
+MacFileProviderDomainResult
+MacFileProviderBridge::registerDomain(const MacFileProviderDomainRequest& request)
 {
     if (@available(macOS 11.0, *)) {
         __block MacFileProviderDomainResult result;
         dispatch_semaphore_t sem = dispatch_semaphore_create(0);
 
-        NSFileProviderDomain* domain = [[NSFileProviderDomain alloc]
-                initWithIdentifier:toNSString(request.identifier)
-                        displayName:toNSString(request.displayName)];
+        NSFileProviderDomain* domain =
+            [[NSFileProviderDomain alloc] initWithIdentifier:toNSString(request.identifier)
+                                                 displayName:toNSString(request.displayName)];
 
-        [NSFileProviderManager addDomain:domain completionHandler:^(NSError* error) {
-            result = resultFromError(error, QStringLiteral("Could not register the Moonlight File Provider domain."));
-            if (result.ok) {
-                result.displayPath = QDir(QDir::homePath()).filePath(QStringLiteral("Library/CloudStorage/%1").arg(request.displayName));
-                result.message = QStringLiteral("Host files are available in Finder.");
-                result.diagnostics = QStringLiteral("Registered File Provider domain %1").arg(request.identifier);
-            }
-            dispatch_semaphore_signal(sem);
-        }];
+        [NSFileProviderManager
+                    addDomain:domain
+            completionHandler:^(NSError* error) {
+              result = resultFromError(
+                  error, QStringLiteral("Could not register the Moonlight File Provider domain."));
+              if (result.ok) {
+                  result.displayPath =
+                      QDir(QDir::homePath())
+                          .filePath(
+                              QStringLiteral("Library/CloudStorage/%1").arg(request.displayName));
+                  result.message = QStringLiteral("Host files are available in Finder.");
+                  result.diagnostics =
+                      QStringLiteral("Registered File Provider domain %1").arg(request.identifier);
+              }
+              dispatch_semaphore_signal(sem);
+            }];
 
         dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
         return result;
@@ -108,17 +118,21 @@ MacFileProviderDomainResult MacFileProviderBridge::unregisterDomain(const QStrin
         __block MacFileProviderDomainResult result;
         dispatch_semaphore_t sem = dispatch_semaphore_create(0);
 
-        NSFileProviderDomain* domain = [[NSFileProviderDomain alloc]
-                initWithIdentifier:toNSString(identifier)
-                        displayName:toNSString(identifier)];
+        NSFileProviderDomain* domain =
+            [[NSFileProviderDomain alloc] initWithIdentifier:toNSString(identifier)
+                                                 displayName:toNSString(identifier)];
 
-        [NSFileProviderManager removeDomain:domain completionHandler:^(NSError* error) {
-            result = resultFromError(error, QStringLiteral("Could not remove the Moonlight File Provider domain."));
-            if (result.ok) {
-                result.diagnostics = QStringLiteral("Removed File Provider domain %1").arg(identifier);
-            }
-            dispatch_semaphore_signal(sem);
-        }];
+        [NSFileProviderManager
+                 removeDomain:domain
+            completionHandler:^(NSError* error) {
+              result = resultFromError(
+                  error, QStringLiteral("Could not remove the Moonlight File Provider domain."));
+              if (result.ok) {
+                  result.diagnostics =
+                      QStringLiteral("Removed File Provider domain %1").arg(identifier);
+              }
+              dispatch_semaphore_signal(sem);
+            }];
 
         dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
         return result;
@@ -127,7 +141,8 @@ MacFileProviderDomainResult MacFileProviderBridge::unregisterDomain(const QStrin
     return unsupportedResult();
 }
 
-MacFileProviderDomainResult MacFileProviderBridge::revealDomain(const QString& identifier, const QString& fallbackPath)
+MacFileProviderDomainResult MacFileProviderBridge::revealDomain(const QString& identifier,
+                                                                const QString& fallbackPath)
 {
     Q_UNUSED(identifier);
 
@@ -135,8 +150,8 @@ MacFileProviderDomainResult MacFileProviderBridge::revealDomain(const QString& i
     result.displayPath = fallbackPath;
     result.ok = !fallbackPath.isEmpty();
     result.message = result.ok
-            ? QStringLiteral("Opening the Moonlight File Provider domain in Finder.")
-            : QStringLiteral("Moonlight File Provider domain is not mounted.");
+                         ? QStringLiteral("Opening the Moonlight File Provider domain in Finder.")
+                         : QStringLiteral("Moonlight File Provider domain is not mounted.");
     result.diagnostics = QStringLiteral("File Provider reveal uses the current display path.");
     return result;
 }

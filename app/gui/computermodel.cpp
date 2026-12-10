@@ -7,7 +7,6 @@
 #include <QThreadPool>
 #include <QWriteLocker>
 
-
 ComputerModel::ComputerModel(QObject* object)
     : QAbstractListModel(object) {}
 
@@ -149,7 +148,8 @@ QVariantList ComputerModel::getConnectionAddressesForComputer(int computerIndex)
     QVariantList addresses;
 
     if (computerIndex < 0 || computerIndex >= m_Computers.count()) {
-        qWarning() << "Invalid computer index for getConnectionAddressesForComputer:" << computerIndex;
+        qWarning() << "Invalid computer index for getConnectionAddressesForComputer:"
+                   << computerIndex;
         return addresses;
     }
 
@@ -206,7 +206,8 @@ bool ComputerModel::setActiveAddressForComputer(int computerIndex, QString addre
 bool ComputerModel::resetToAutomaticAddressForComputer(int computerIndex)
 {
     if (computerIndex < 0 || computerIndex >= m_Computers.count()) {
-        qWarning() << "Invalid computer index for resetToAutomaticAddressForComputer:" << computerIndex;
+        qWarning() << "Invalid computer index for resetToAutomaticAddressForComputer:"
+                   << computerIndex;
         return false;
     }
 

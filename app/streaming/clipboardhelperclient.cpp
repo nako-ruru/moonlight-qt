@@ -15,18 +15,9 @@
 #include <Limelight.h>
 
 ClipboardHelperClient::ClipboardHelperClient(NvComputer* computer, QObject* parent)
-    : QObject(parent),
-      m_Computer(computer),
-      m_Process(nullptr),
-      m_Enabled(false),
-      m_Disabled(false),
-      m_StopRequested(false),
-      m_HelperReady(false),
-      m_ConfigSequence(0),
-      m_NextSequence(1),
-      m_NextRestartTicks(0),
-      m_RestartAttempts(0),
-      m_DroppedInboundFrames(0)
+    : QObject(parent), m_Computer(computer), m_Process(nullptr), m_Enabled(false),
+      m_Disabled(false), m_StopRequested(false), m_HelperReady(false), m_ConfigSequence(0),
+      m_NextSequence(1), m_NextRestartTicks(0), m_RestartAttempts(0), m_DroppedInboundFrames(0)
 {
 }
 
@@ -68,8 +59,7 @@ bool ClipboardHelperClient::startProcess()
     m_Process->setProcessChannelMode(QProcess::SeparateChannels);
     m_Process->start();
     if (!m_Process->waitForStarted(2000)) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Clipboard helper failed to start: %s",
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper failed to start: %s",
                     m_Process->errorString().toUtf8().constData());
         delete m_Process;
         m_Process = nullptr;
@@ -82,8 +72,7 @@ bool ClipboardHelperClient::startProcess()
     m_StderrBuffer.clear();
     m_StdinBuffer.clear();
     m_ConfigSentTicks = m_LastResponseTicks = m_LastPingTicks = SDL_GetTicks();
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Clipboard helper started: %s",
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper started: %s",
                 m_HelperPath.toUtf8().constData());
 
     sendCurrentConfig();
@@ -124,7 +113,7 @@ void ClipboardHelperClient::stop()
 void ClipboardHelperClient::updateHostContext()
 {
     if (!m_Enabled || m_Disabled || m_Process == nullptr ||
-            m_Process->state() == QProcess::NotRunning) {
+        m_Process->state() == QProcess::NotRunning) {
         return;
     }
 
@@ -159,10 +148,8 @@ void ClipboardHelperClient::processPendingMessages()
         if (m_Process == nullptr) {
             return;
         }
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Clipboard helper exited: exitCode=%d error=%s",
-                    m_Process->exitCode(),
-                    m_Process->errorString().toUtf8().constData());
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper exited: exitCode=%d error=%s",
+                    m_Process->exitCode(), m_Process->errorString().toUtf8().constData());
         delete m_Process;
         m_Process = nullptr;
         m_HelperReady = false;
@@ -214,8 +201,7 @@ void ClipboardHelperClient::scheduleRestart(const char* reason)
 
     if (m_RestartAttempts >= MAX_RESTART_ATTEMPTS) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Clipboard helper disabled after %d restart attempts (%s)",
-                    m_RestartAttempts,
+                    "Clipboard helper disabled after %d restart attempts (%s)", m_RestartAttempts,
                     reason);
         m_Disabled = true;
         return;
@@ -224,9 +210,7 @@ void ClipboardHelperClient::scheduleRestart(const char* reason)
     m_RestartAttempts++;
     m_NextRestartTicks = SDL_GetTicks() + RESTART_DELAY_MS;
     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                "Clipboard helper will restart after %s (attempt %d/%d)",
-                reason,
-                m_RestartAttempts,
+                "Clipboard helper will restart after %s (attempt %d/%d)", reason, m_RestartAttempts,
                 MAX_RESTART_ATTEMPTS);
 }
 
@@ -292,12 +276,9 @@ bool ClipboardHelperClient::sendCurrentConfig()
         config.clientKeyPem = identity->getPrivateKey();
     }
 
-    if (config.address.isEmpty() || config.httpsPort == 0 ||
-            config.serverCertPem.isEmpty() ||
-            config.clientCertPem.isEmpty() ||
-            config.clientKeyPem.isEmpty()) {
-        SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION,
-                     "Clipboard helper config is not available yet");
+    if (config.address.isEmpty() || config.httpsPort == 0 || config.serverCertPem.isEmpty() ||
+        config.clientCertPem.isEmpty() || config.clientKeyPem.isEmpty()) {
+        SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper config is not available yet");
         return false;
     }
 
@@ -320,8 +301,7 @@ void ClipboardHelperClient::flushQueuedHostFrames()
 
     if (droppedFrames != 0) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Dropped %d queued clipboard frames while helper was busy",
-                    droppedFrames);
+                    "Dropped %d queued clipboard frames while helper was busy", droppedFrames);
     }
 
     while (!frames.isEmpty()) {
@@ -359,8 +339,9 @@ void ClipboardHelperClient::readHelperErrors()
 
     m_StderrBuffer += m_Process->readAllStandardError();
     if (m_StderrBuffer.size() > ClipboardIpc::MAX_LINE_BYTES) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Clipboard helper stderr line exceeded protocol limit; discarding buffered stderr");
+        SDL_LogWarn(
+            SDL_LOG_CATEGORY_APPLICATION,
+            "Clipboard helper stderr line exceeded protocol limit; discarding buffered stderr");
         m_StderrBuffer.clear();
         return;
     }
@@ -381,22 +362,16 @@ void ClipboardHelperClient::readHelperErrors()
 void ClipboardHelperClient::logHelperStderrLine(const QByteArray& line)
 {
     if (line.startsWith("ClipboardSync WARN:")) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Clipboard helper: %s",
-                    line.constData());
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper: %s", line.constData());
         return;
     }
 
     if (line.startsWith("ClipboardSync INFO:")) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Clipboard helper: %s",
-                    line.constData());
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper: %s", line.constData());
         return;
     }
 
-    SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION,
-                 "Clipboard helper: %s",
-                 line.constData());
+    SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper: %s", line.constData());
 }
 
 void ClipboardHelperClient::processProtocolLine(const QByteArray& line)
@@ -415,8 +390,7 @@ void ClipboardHelperClient::processProtocolLine(const QByteArray& line)
     if (message.type == ClipboardIpc::MessageType::Ready) {
         if (message.sequence != m_ConfigSequence) {
             SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION,
-                         "Clipboard helper READY for stale config sequence %u",
-                         message.sequence);
+                         "Clipboard helper READY for stale config sequence %u", message.sequence);
             return;
         }
         m_HelperReady = true;
@@ -432,28 +406,23 @@ void ClipboardHelperClient::processProtocolLine(const QByteArray& line)
         if (rc != 0) {
             SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION,
                          "LiSendClipboardData(helper, %d bytes) -> %d",
-                         static_cast<int>(message.frame.size()),
-                         rc);
+                         static_cast<int>(message.frame.size()), rc);
         }
         return;
     }
 
     if (message.type == ClipboardIpc::MessageType::Error) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Clipboard helper error [%s]: %s",
-                    message.code.toUtf8().constData(),
-                    message.text.toUtf8().constData());
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper error [%s]: %s",
+                    message.code.toUtf8().constData(), message.text.toUtf8().constData());
         return;
     }
 
-    SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION,
-                 "Clipboard helper sent unexpected message type");
+    SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper sent unexpected message type");
 }
 
 void ClipboardHelperClient::handleProtocolError(const QString& error)
 {
-    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                "Clipboard helper protocol error: %s",
+    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper protocol error: %s",
                 error.toUtf8().constData());
     restartHelper("protocol error");
 }
@@ -486,8 +455,7 @@ bool ClipboardHelperClient::flushProcessInput()
     while (!m_StdinBuffer.isEmpty()) {
         qint64 written = m_Process->write(m_StdinBuffer.constData(), m_StdinBuffer.size());
         if (written < 0) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Clipboard helper pipe write failed: %s",
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Clipboard helper pipe write failed: %s",
                         m_Process->errorString().toUtf8().constData());
             restartHelper("pipe write failed");
             return false;

@@ -15,7 +15,8 @@
 // 对称 + 细线"，几何上挤在一起分不干净，故意不认，让它们走位图。判不准就返回
 // Unknown，调用方回退到画主机位图——宁可回退，不要给错形状。
 
-enum class NativeCursorShape {
+enum class NativeCursorShape
+{
     Unknown,
     Arrow,
     // IDC_APPSTARTING：箭头右上角挂个转圈。macOS 有对应的原生货（HIServices 里的
@@ -33,7 +34,8 @@ enum class NativeCursorShape {
 
 // 分类用到的中间量。单独暴露出来是为了能在单测里断言，以及在流里按日志打出来——
 // 现场遇到误判时，照着日志调阈值比重新猜一遍要快。
-struct CursorShapeMetrics {
+struct CursorShapeMetrics
+{
     bool valid = false;
 
     // 不透明像素的包围盒尺寸
@@ -71,19 +73,13 @@ struct CursorShapeMetrics {
     int topMonotoneViolations = 0;
 };
 
-CursorShapeMetrics measureCursorShape(int width,
-                                      int height,
-                                      int hotspotX,
-                                      int hotspotY,
+CursorShapeMetrics measureCursorShape(int width, int height, int hotspotX, int hotspotY,
                                       const QByteArray& bgra);
 
 NativeCursorShape classifyCursorShape(const CursorShapeMetrics& metrics);
 
 // bgra 为紧打包的 BGRA8888，长度须等于 width * height * 4
-NativeCursorShape classifyCursorShape(int width,
-                                      int height,
-                                      int hotspotX,
-                                      int hotspotY,
+NativeCursorShape classifyCursorShape(int width, int height, int hotspotX, int hotspotY,
                                       const QByteArray& bgra);
 
 const char* nativeCursorShapeName(NativeCursorShape shape);

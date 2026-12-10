@@ -26,13 +26,17 @@ QList<MountProviderPtr> MountCoordinator::providers() const
 MountResult MountCoordinator::ensureMounted(const MountRequest& request)
 {
     if (request.hostUuid.isEmpty() || request.sessionId.isEmpty()) {
-        MountResult result = unavailableResult(QStringLiteral("Host files cannot be mounted without an active host session."));
-        result.diagnostics.append(QStringLiteral("coordinator unavailable: missing active host session"));
+        MountResult result = unavailableResult(
+            QStringLiteral("Host files cannot be mounted without an active host session."));
+        result.diagnostics.append(
+            QStringLiteral("coordinator unavailable: missing active host session"));
         return result;
     }
     if (!request.vfs) {
-        MountResult result = unavailableResult(QStringLiteral("Host files cannot be mounted because the remote file tree is unavailable."));
-        result.diagnostics.append(QStringLiteral("coordinator unavailable: remote file tree missing"));
+        MountResult result = unavailableResult(QStringLiteral(
+            "Host files cannot be mounted because the remote file tree is unavailable."));
+        result.diagnostics.append(
+            QStringLiteral("coordinator unavailable: remote file tree missing"));
         return result;
     }
 
@@ -47,17 +51,19 @@ MountResult MountCoordinator::ensureMounted(const MountRequest& request)
             result.id = active->id;
             result.status = current;
             result.providerName = active->provider->displayName();
-            result.diagnostics.append(QStringLiteral("provider=\"%1\" reused=true state=%2 display_path=\"%3\"")
-                                      .arg(result.providerName)
-                                      .arg(static_cast<int>(current.state))
-                                      .arg(current.displayPath));
+            result.diagnostics.append(
+                QStringLiteral("provider=\"%1\" reused=true state=%2 display_path=\"%3\"")
+                    .arg(result.providerName)
+                    .arg(static_cast<int>(current.state))
+                    .arg(current.displayPath));
             return result;
         }
         active->provider->unmount(active->id);
         m_ActiveMounts.erase(active);
     }
 
-    MountResult lastResult = unavailableResult(QStringLiteral("No host files mount provider is available."));
+    MountResult lastResult =
+        unavailableResult(QStringLiteral("No host files mount provider is available."));
     MountResult firstConcreteFailure;
     bool hasConcreteFailure = false;
     for (const MountProviderPtr& provider : m_Providers) {
@@ -69,18 +75,19 @@ MountResult MountCoordinator::ensureMounted(const MountRequest& request)
         MountResult result = provider->mount(request);
         const QStringList providerDiagnostics = result.diagnostics;
         result.providerName = providerName;
-        diagnostics.append(QStringLiteral("provider=\"%1\" ok=%2 state=%3 error_kind=%4 error=\"%5\" message=\"%6\" display_path=\"%7\"")
-                           .arg(providerName)
-                           .arg(result.ok() ? QStringLiteral("true") : QStringLiteral("false"))
-                           .arg(static_cast<int>(result.status.state))
-                           .arg(static_cast<int>(result.error.kind))
-                           .arg(result.error.message)
-                           .arg(result.status.message)
-                           .arg(result.status.displayPath));
+        diagnostics.append(QStringLiteral("provider=\"%1\" ok=%2 state=%3 error_kind=%4 "
+                                          "error=\"%5\" message=\"%6\" display_path=\"%7\"")
+                               .arg(providerName)
+                               .arg(result.ok() ? QStringLiteral("true") : QStringLiteral("false"))
+                               .arg(static_cast<int>(result.status.state))
+                               .arg(static_cast<int>(result.error.kind))
+                               .arg(result.error.message)
+                               .arg(result.status.message)
+                               .arg(result.status.displayPath));
         for (const QString& diagnostic : providerDiagnostics) {
             if (!diagnostic.isEmpty()) {
                 diagnostics.append(QStringLiteral("provider=\"%1\" diagnostic=\"%2\"")
-                                   .arg(providerName, diagnostic));
+                                       .arg(providerName, diagnostic));
             }
         }
         result.diagnostics = diagnostics;
@@ -115,7 +122,8 @@ MountError MountCoordinator::reveal(const QString& hostUuid, const QString& sess
     const QString key = sessionKey(hostUuid, sessionId);
     auto active = m_ActiveMounts.find(key);
     if (active == m_ActiveMounts.end() || !active->provider) {
-        return MountError::make(ErrorKind::NotFound, QStringLiteral("Host files are not mounted for this session."));
+        return MountError::make(ErrorKind::NotFound,
+                                QStringLiteral("Host files are not mounted for this session."));
     }
     return active->provider->reveal(active->id);
 }

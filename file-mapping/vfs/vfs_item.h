@@ -5,7 +5,8 @@
 
 namespace FileMapping {
 
-struct VfsItemId {
+struct VfsItemId
+{
     QString value;
 
     bool isRoot() const { return value == QStringLiteral("root"); }
@@ -14,7 +15,8 @@ struct VfsItemId {
     static VfsItemId root() { return { QStringLiteral("root") }; }
 };
 
-struct VfsItem {
+struct VfsItem
+{
     VfsItemId id;
     VfsItemId parentId;
     QString displayName;

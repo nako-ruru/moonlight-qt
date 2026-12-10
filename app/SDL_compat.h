@@ -77,9 +77,9 @@ typedef struct SDL_FRect
 // sdl2-compat forwards SDL3's synthetic pen device IDs, but SDL2 headers do not
 // define names for them.
 #ifndef SDL_PEN_MOUSEID
-#define SDL_PEN_MOUSEID ((Uint32)-2)
+#define SDL_PEN_MOUSEID ((Uint32) - 2)
 #endif
 
 #ifndef SDL_PEN_TOUCHID
-#define SDL_PEN_TOUCHID ((SDL_TouchID)-2)
+#define SDL_PEN_TOUCHID ((SDL_TouchID) - 2)
 #endif

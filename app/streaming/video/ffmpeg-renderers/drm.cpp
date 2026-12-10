@@ -143,27 +143,14 @@ static const std::map<AVPixelFormat, uint32_t> k_AvToDrmFormatMap
 #endif
 };
 
-DrmRenderer::DrmRenderer(AVHWDeviceType hwDeviceType, IFFmpegRenderer *backendRenderer)
-    : IFFmpegRenderer(RendererType::DRM),
-      m_BackendRenderer(backendRenderer),
+DrmRenderer::DrmRenderer(AVHWDeviceType hwDeviceType, IFFmpegRenderer* backendRenderer)
+    : IFFmpegRenderer(RendererType::DRM), m_BackendRenderer(backendRenderer),
       m_DrmPrimeBackend(backendRenderer && backendRenderer->canExportDrmPrime()),
-      m_HwDeviceType(hwDeviceType),
-      m_HwContext(nullptr),
-      m_DrmFd(-1),
-      m_DrmIsMaster(false),
-      m_DrmStateModified(false),
-      m_DrmSupportsModifiers(false),
-      m_MustCloseDrmFd(false),
-      m_SupportsDirectRendering(false),
-      m_VideoFormat(0),
-      m_OverlayCompositionSurface(nullptr),
-      m_OverlayRects{},
-      m_Version(nullptr),
-      m_HdrOutputMetadataBlobId(0),
-      m_LastHdrEotf(0),
-      m_OutputRect{},
-      m_SwFrameMapper(this),
-      m_CurrentSwFrameIdx(0)
+      m_HwDeviceType(hwDeviceType), m_HwContext(nullptr), m_DrmFd(-1), m_DrmIsMaster(false),
+      m_DrmStateModified(false), m_DrmSupportsModifiers(false), m_MustCloseDrmFd(false),
+      m_SupportsDirectRendering(false), m_VideoFormat(0), m_OverlayCompositionSurface(nullptr),
+      m_OverlayRects{}, m_Version(nullptr), m_HdrOutputMetadataBlobId(0), m_LastHdrEotf(0),
+      m_OutputRect{}, m_SwFrameMapper(this), m_CurrentSwFrameIdx(0)
 {
     SDL_zero(m_SwFrame);
 }
@@ -394,7 +381,8 @@ void DrmRenderer::cleanupRenderContext()
 
     // If we have a composition surface, unmap it before disabling planes
     if (m_OverlayCompositionSurface) {
-        munmap(m_OverlayCompositionSurface->pixels, (uintptr_t)m_OverlayCompositionSurface->userdata);
+        munmap(m_OverlayCompositionSurface->pixels,
+               (uintptr_t)m_OverlayCompositionSurface->userdata);
         SDL_FreeSurface(m_OverlayCompositionSurface);
         m_OverlayCompositionSurface = nullptr;
     }
@@ -426,7 +414,7 @@ void DrmRenderer::cleanupRenderContext()
             m_PropSetter.restorePropertyToInitial(*zpos);
         }
     }
-    for (auto &plane : m_UnusedActivePlanes) {
+    for (auto& plane : m_UnusedActivePlanes) {
         m_PropSetter.restorePlane(plane.second);
     }
 
@@ -658,11 +646,10 @@ bool DrmRenderer::initialize(PDECODER_PARAMETERS params)
                     }
                     else if (auto zpos = props.property("zpos")) {
                         activePlanesZpos.emplace(zpos->initialValue());
-                    }
-                    else {
-                        // If there's no zpos property (which if true for one plane, must be true for all),
-                        // Z-order is determined by enumeration order. Pretend that the plane index is the
-                        // (immutable) zpos value in this scenario.
+                    } else {
+                        // If there's no zpos property (which if true for one plane, must be true
+                        // for all), Z-order is determined by enumeration order. Pretend that the
+                        // plane index is the (immutable) zpos value in this scenario.
                         activePlanesZpos.emplace(i);
                     }
                 }
@@ -800,8 +787,7 @@ bool DrmRenderer::initialize(PDECODER_PARAMETERS params)
                     // This plane is too low to be visible
                     drmModeFreePlane(plane);
                     continue;
-                }
-                else {
+                } else {
                     m_VideoPlaneZpos = i;
                 }
             }
@@ -888,8 +874,7 @@ bool DrmRenderer::initialize(PDECODER_PARAMETERS params)
                     drmModeFreePlane(plane);
                     continue;
                 }
-            }
-            else {
+            } else {
                 // Use the plane index for DRM drivers without zpos support
                 if (i <= m_VideoPlaneZpos) {
                     // This plane is too low to be visible
@@ -1822,11 +1807,8 @@ bool DrmRenderer::addFbForFrame(AVFrame *frame, uint32_t* newFbId, bool testMode
             dst.w = crtc->width;
             dst.h = crtc->height;
             drmModeFreeCrtc(crtc);
-        }
-        else {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "drmModeGetCrtc() failed: %d",
-                         errno);
+        } else {
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "drmModeGetCrtc() failed: %d", errno);
 
             // We'll just hope for the best here
             dst.w = frame->width;
@@ -1842,14 +1824,9 @@ bool DrmRenderer::addFbForFrame(AVFrame *frame, uint32_t* newFbId, bool testMode
 #endif
             drmSetMaster(m_DrmFd);
         }
-        bool testResult = m_PropSetter.testPlane(m_VideoPlane,
-                                                 m_Crtc.objectId(),
-                                                 *newFbId,
-                                                 dst.x, dst.y,
-                                                 dst.w, dst.h,
-                                                 0, 0,
-                                                 frame->width << 16,
-                                                 frame->height << 16);
+        bool testResult =
+            m_PropSetter.testPlane(m_VideoPlane, m_Crtc.objectId(), *newFbId, dst.x, dst.y, dst.w,
+                                   dst.h, 0, 0, frame->width << 16, frame->height << 16);
         if (!m_DrmStateModified) {
             drmDropMaster(m_DrmFd);
 #ifdef HAVE_DRM_MASTER_HOOKS
@@ -1858,14 +1835,15 @@ bool DrmRenderer::addFbForFrame(AVFrame *frame, uint32_t* newFbId, bool testMode
         }
 
         if (testResult) {
-            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                        "Selected DRM plane supports chosen decoding format and modifier: " FOURCC_FMT " %016" PRIx64,
-                        FOURCC_FMT_ARGS(drmFrame->layers[0].format),
-                        drmFrame->objects[0].format_modifier);
-        }
-        else {
+            SDL_LogInfo(
+                SDL_LOG_CATEGORY_APPLICATION,
+                "Selected DRM plane supports chosen decoding format and modifier: " FOURCC_FMT
+                " %016" PRIx64,
+                FOURCC_FMT_ARGS(drmFrame->layers[0].format), drmFrame->objects[0].format_modifier);
+        } else {
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "Selected DRM plane doesn't support chosen decoding format and modifier: " FOURCC_FMT " %016" PRIx64,
+                         "Selected DRM plane doesn't support chosen decoding format and "
+                         "modifier: " FOURCC_FMT " %016" PRIx64,
                          FOURCC_FMT_ARGS(drmFrame->layers[0].format),
                          drmFrame->objects[0].format_modifier);
             drmModeRmFB(m_DrmFd, *newFbId);
@@ -2071,8 +2049,7 @@ int DrmRenderer::getDecoderColorRange()
         // Prefer full range if the video plane supports it
         if (prop->containsValue("YCbCr full range")) {
             return COLOR_RANGE_FULL;
-        }
-        else if (prop->containsValue("YCbCr limited range")) {
+        } else if (prop->containsValue("YCbCr limited range")) {
             return COLOR_RANGE_LIMITED;
         }
     }
@@ -2146,9 +2123,9 @@ AVPixelFormat DrmRenderer::getEGLImagePixelFormat() {
     return AV_PIX_FMT_DRM_PRIME;
 }
 
-bool DrmRenderer::initializeEGL(IFFmpegRenderer* eglRenderer,
-                                EGLDisplay display,
-                                const EGLExtensions &ext) {
+bool DrmRenderer::initializeEGL(IFFmpegRenderer* eglRenderer, EGLDisplay display,
+                                const EGLExtensions& ext)
+{
     return m_EglImageFactory.initializeEGL(eglRenderer, display, ext);
 }
 

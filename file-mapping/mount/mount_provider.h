@@ -11,7 +11,8 @@
 
 namespace FileMapping {
 
-enum class MountProviderKind {
+enum class MountProviderKind
+{
     Fallback,
     MacFileProvider,
     MacFuse,
@@ -20,14 +21,16 @@ enum class MountProviderKind {
     MobileDocumentProvider,
 };
 
-struct MountRequest {
+struct MountRequest
+{
     QString hostUuid;
     QString hostName;
     QString sessionId;
     std::shared_ptr<RemoteVfs> vfs;
 };
 
-struct MountResult {
+struct MountResult
+{
     MountError error;
     MountId id;
     MountStatus status;
@@ -37,7 +40,8 @@ struct MountResult {
     bool ok() const { return error.ok(); }
 };
 
-class MountProvider {
+class MountProvider
+{
 public:
     virtual ~MountProvider();
 

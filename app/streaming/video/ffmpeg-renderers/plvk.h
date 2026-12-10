@@ -13,12 +13,13 @@
 #include <libplacebo/vulkan.h>
 
 #ifdef Q_OS_DARWIN
-class MetalVulkanTextureFactory {
+class MetalVulkanTextureFactory
+{
 public:
     MetalVulkanTextureFactory(pl_vulkan vulkan);
     ~MetalVulkanTextureFactory();
 
-    bool mapVideoToolboxToPlacebo(const AVFrame *frame, pl_frame* mappedFrame);
+    bool mapVideoToolboxToPlacebo(const AVFrame* frame, pl_frame* mappedFrame);
     void unmapVideoToolboxFromPlacebo(pl_frame* mappedFrame);
 
 private:
@@ -39,7 +40,8 @@ private:
 
 class PlVkRenderer : public IFFmpegRenderer {
 public:
-    PlVkRenderer(AVHWDeviceType hwDeviceType = AV_HWDEVICE_TYPE_NONE, IFFmpegRenderer *backendRenderer = nullptr);
+    PlVkRenderer(AVHWDeviceType hwDeviceType = AV_HWDEVICE_TYPE_NONE,
+                 IFFmpegRenderer* backendRenderer = nullptr);
     virtual ~PlVkRenderer() override;
     virtual bool initialize(PDECODER_PARAMETERS params) override;
     virtual bool prepareDecoderContext(AVCodecContext* context, AVDictionary** options) override;
@@ -68,7 +70,7 @@ private:
     bool createSwapchain(int depth);
     bool createOverlay(pl_overlay* overlay, SDL_Surface* surface);
     bool mapAvFrameToPlacebo(const AVFrame *frame, pl_frame* mappedFrame);
-    void unmapAvFrameFromPlacebo(const AVFrame *frame, pl_frame* mappedFrame);
+    void unmapAvFrameFromPlacebo(const AVFrame* frame, pl_frame* mappedFrame);
     bool populateQueues(int videoFormat);
     bool chooseVulkanDevice(PDECODER_PARAMETERS params, bool hdrOutputRequired);
     bool tryInitializeDevice(VkPhysicalDevice device, VkPhysicalDeviceProperties* deviceProps,
@@ -115,7 +117,7 @@ private:
     //
     // Starts at Sdr rather than Unsupported: once plvk is the frontend renderer it is
     // a renderer that tone maps, even before the first frame goes through.
-    std::atomic<ToneMappingSource> m_ToneMappingSource { ToneMappingSource::Sdr };
+    std::atomic<ToneMappingSource> m_ToneMappingSource{ ToneMappingSource::Sdr };
 
 #ifdef PLVK_USE_EARLY_RENDER_TO_WAIT
     pl_overlay m_EmptyOverlay = {};

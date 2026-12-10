@@ -31,16 +31,9 @@ const QColor DisabledText(0x65, 0x6C, 0x75);
 }
 
 StylusReplayPanel::StylusReplayPanel(QWindow* parent)
-    : QRasterWindow(parent),
-      m_RecordingSummary(tr("No recording")),
-      m_Speed(1),
-      m_Progress(-1),
-      m_RecordingLoaded(false),
-      m_ReplayPlaying(false),
-      m_HostSupported(false),
-      m_MouseFilterEnabled(true),
-      m_HoveredTarget(HitTarget::None),
-      m_Dragging(false)
+    : QRasterWindow(parent), m_RecordingSummary(tr("No recording")), m_Speed(1), m_Progress(-1),
+      m_RecordingLoaded(false), m_ReplayPlaying(false), m_HostSupported(false),
+      m_MouseFilterEnabled(true), m_HoveredTarget(HitTarget::None), m_Dragging(false)
 {
     setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
     setTitle(tr("Function Tests"));
@@ -105,14 +98,9 @@ void StylusReplayPanel::closePanel()
     }
 }
 
-void StylusReplayPanel::updateState(const QString& recordingSummary,
-                                    const QString& replayStatus,
-                                    int speed,
-                                    int progress,
-                                    bool recordingLoaded,
-                                    bool replayPlaying,
-                                    bool hostSupported,
-                                    bool mouseFilterEnabled)
+void StylusReplayPanel::updateState(const QString& recordingSummary, const QString& replayStatus,
+                                    int speed, int progress, bool recordingLoaded,
+                                    bool replayPlaying, bool hostSupported, bool mouseFilterEnabled)
 {
     const bool playbackStateChanged = m_ReplayPlaying != replayPlaying;
     m_RecordingSummary = recordingSummary;
@@ -170,8 +158,7 @@ QRect StylusReplayPanel::speedButtonRect(int index) const
 {
     const int availableWidth = width() - Margin * 2 - ButtonGap * 2;
     const int buttonWidth = availableWidth / 3;
-    return QRect(Margin + index * (buttonWidth + ButtonGap), 300,
-                 buttonWidth, ButtonHeight);
+    return QRect(Margin + index * (buttonWidth + ButtonGap), 300, buttonWidth, ButtonHeight);
 }
 
 QRect StylusReplayPanel::mouseFilterRect() const
@@ -181,14 +168,22 @@ QRect StylusReplayPanel::mouseFilterRect() const
 
 StylusReplayPanel::HitTarget StylusReplayPanel::hitTargetAt(const QPoint& position) const
 {
-    if (closeButtonRect().contains(position)) return HitTarget::Close;
-    if (chooseButtonRect().contains(position)) return HitTarget::ChooseRecording;
-    if (replayButtonRect().contains(position)) return HitTarget::StartReplay;
-    if (stopButtonRect().contains(position)) return HitTarget::StopReplay;
-    if (speedButtonRect(0).contains(position)) return HitTarget::Speed1;
-    if (speedButtonRect(1).contains(position)) return HitTarget::Speed2;
-    if (speedButtonRect(2).contains(position)) return HitTarget::Speed4;
-    if (mouseFilterRect().contains(position)) return HitTarget::MouseFilter;
+    if (closeButtonRect().contains(position))
+        return HitTarget::Close;
+    if (chooseButtonRect().contains(position))
+        return HitTarget::ChooseRecording;
+    if (replayButtonRect().contains(position))
+        return HitTarget::StartReplay;
+    if (stopButtonRect().contains(position))
+        return HitTarget::StopReplay;
+    if (speedButtonRect(0).contains(position))
+        return HitTarget::Speed1;
+    if (speedButtonRect(1).contains(position))
+        return HitTarget::Speed2;
+    if (speedButtonRect(2).contains(position))
+        return HitTarget::Speed4;
+    if (mouseFilterRect().contains(position))
+        return HitTarget::MouseFilter;
     return HitTarget::None;
 }
 
@@ -283,15 +278,16 @@ void StylusReplayPanel::paintEvent(QPaintEvent*)
     painter.drawRect(statusRect.adjusted(0, 0, -1, -1));
     painter.setFont(m_LabelFont);
     painter.setPen(Text);
-    painter.drawText(statusRect.adjusted(14, 8, -14, -40),
-                     Qt::AlignLeft | Qt::AlignVCenter, tr("Stylus Test"));
+    painter.drawText(statusRect.adjusted(14, 8, -14, -40), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("Stylus Test"));
     painter.setFont(m_DetailFont);
     painter.setPen(m_HostSupported ? MutedText : DisabledText);
-    const QString statusText = !m_HostSupported ? tr("The connected host does not support stylus input.") :
-                               !m_ReplayStatus.isEmpty() ? m_ReplayStatus : m_RecordingSummary;
+    const QString statusText = !m_HostSupported
+                                   ? tr("The connected host does not support stylus input.")
+                               : !m_ReplayStatus.isEmpty() ? m_ReplayStatus
+                                                           : m_RecordingSummary;
     painter.drawText(statusRect.adjusted(14, 34, -14, -8),
-                     Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
-                     statusText);
+                     Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, statusText);
     if (m_ReplayPlaying && m_Progress >= 0) {
         const QRect progressTrack(statusRect.left() + 14, statusRect.bottom() - 7,
                                   statusRect.width() - 28, 3);
@@ -317,30 +313,28 @@ void StylusReplayPanel::paintEvent(QPaintEvent*)
         painter.drawText(rect, Qt::AlignCenter, label);
     };
 
-    drawButton(chooseButtonRect(), HitTarget::ChooseRecording,
-               tr("Choose Recording"));
+    drawButton(chooseButtonRect(), HitTarget::ChooseRecording, tr("Choose Recording"));
     drawButton(replayButtonRect(), HitTarget::StartReplay, tr("Start Replay"));
     drawButton(stopButtonRect(), HitTarget::StopReplay, tr("Stop Replay"));
 
     painter.setFont(m_LabelFont);
     painter.setPen(Text);
-    painter.drawText(QRect(Margin, 266, width() - Margin * 2, 24),
-                     Qt::AlignLeft | Qt::AlignVCenter, tr("Playback Speed"));
+    painter.drawText(QRect(Margin, 266, width() - Margin * 2, 24), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("Playback Speed"));
     drawButton(speedButtonRect(0), HitTarget::Speed1, tr("1x"), m_Speed == 1);
     drawButton(speedButtonRect(1), HitTarget::Speed2, tr("2x"), m_Speed == 2);
     drawButton(speedButtonRect(2), HitTarget::Speed4, tr("4x"), m_Speed == 4);
 
     const QRect filterRect = mouseFilterRect();
     const bool filterEnabled = isTargetEnabled(HitTarget::MouseFilter);
-    painter.fillRect(filterRect,
-                     filterEnabled && m_HoveredTarget == HitTarget::MouseFilter ?
-                         HoverSurface : RaisedSurface);
+    painter.fillRect(filterRect, filterEnabled && m_HoveredTarget == HitTarget::MouseFilter
+                                     ? HoverSurface
+                                     : RaisedSurface);
     painter.setPen(QPen(Line, 1));
     painter.drawRect(filterRect.adjusted(0, 0, -1, -1));
     painter.setFont(m_LabelFont);
     painter.setPen(filterEnabled ? Text : DisabledText);
-    painter.drawText(filterRect.adjusted(14, 0, -70, 0),
-                     Qt::AlignLeft | Qt::AlignVCenter,
+    painter.drawText(filterRect.adjusted(14, 0, -70, 0), Qt::AlignLeft | Qt::AlignVCenter,
                      tr("Filter Local Mouse Input During Replay"));
     const QRect toggleTrack(filterRect.right() - 52, filterRect.center().y() - 9, 38, 18);
     painter.fillRect(toggleTrack, m_MouseFilterEnabled ? Accent : Line);
@@ -364,8 +358,7 @@ void StylusReplayPanel::mouseMoveEvent(QMouseEvent* event)
     if (m_Dragging) {
         if (!(event->buttons() & Qt::LeftButton)) {
             m_Dragging = false;
-        }
-        else {
+        } else {
             setPosition(m_DragStartWindowPosition + globalPosition - m_DragStartGlobal);
             return;
         }

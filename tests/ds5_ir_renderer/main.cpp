@@ -6,7 +6,11 @@
 #include <algorithm>
 #include <cstdint>
 
-#define CHECK(condition) do { if (!(condition)) return __LINE__; } while (false)
+#define CHECK(condition)                                                                           \
+    do {                                                                                           \
+        if (!(condition))                                                                          \
+            return __LINE__;                                                                       \
+    } while (false)
 
 int main()
 {
@@ -44,16 +48,16 @@ int main()
     CHECK(nativeSilent.right.intensity == 0.0f);
 
     using Candidate = dualsense_haptics::LocalControllerCandidate;
-    const Candidate singleDualSense[] = {{0, true}};
+    const Candidate singleDualSense[] = { { 0, true } };
     CHECK(dualsense_haptics::selectUniqueLocalDualSense(singleDualSense, 1, true) == 0);
     CHECK(dualsense_haptics::selectUniqueLocalDualSense(singleDualSense, 1, false) == 0);
 
-    const Candidate mixedControllers[] = {{0, false}, {1, true}};
+    const Candidate mixedControllers[] = { { 0, false }, { 1, true } };
     CHECK(dualsense_haptics::selectUniqueLocalDualSense(mixedControllers, 2, true) == 1);
-    const Candidate mergedControllers[] = {{0, false}, {0, true}};
+    const Candidate mergedControllers[] = { { 0, false }, { 0, true } };
     CHECK(dualsense_haptics::selectUniqueLocalDualSense(mergedControllers, 2, false) == -1);
 
-    const Candidate twoDualSense[] = {{0, true}, {1, true}};
+    const Candidate twoDualSense[] = { { 0, true }, { 1, true } };
     CHECK(dualsense_haptics::selectUniqueLocalDualSense(twoDualSense, 2, true) == -1);
     CHECK(dualsense_haptics::selectUniqueLocalDualSense(nullptr, 0, true) == -1);
 
@@ -90,8 +94,7 @@ int main()
 
     using Action = dualsense_haptics::PcmStreamTracker::Action;
     dualsense_haptics::PcmStreamTracker tracker;
-    CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_START, 0, 10) ==
-          Action::ResetAndAccept);
+    CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_START, 0, 10) == Action::ResetAndAccept);
     CHECK(tracker.observe(0, 0, 11) == Action::Accept);
 
     // A second controller must not continually reset the endpoint owned by the
@@ -101,15 +104,13 @@ int main()
     CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_END, 1, 21) == Action::Ignore);
     CHECK(tracker.observe(0, 0, 12) == Action::Accept);
     CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_END, 0, 13) == Action::End);
-    CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_START, 1, 20) ==
-          Action::ResetAndAccept);
+    CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_START, 1, 20) == Action::ResetAndAccept);
     CHECK(tracker.observe(0, 0, 13) == Action::Ignore);
     CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_END, 1, 21) == Action::End);
 
     // A long quiet period does not alter state: the next contiguous packet is
     // accepted without forcing another endpoint reset and prebuffer delay.
-    CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_START, 0, 100) ==
-          Action::ResetAndAccept);
+    CHECK(tracker.observe(LI_DS5_HAPTICS_PCM_FLAG_STREAM_START, 0, 100) == Action::ResetAndAccept);
     CHECK(tracker.observe(0, 0, 101) == Action::Accept);
 
     // Gaps retain buffered PCM; duplicates and reordered packets cannot replay it.

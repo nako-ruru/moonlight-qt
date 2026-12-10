@@ -35,21 +35,10 @@ class MicStreamWorker : public QObject
 {
 public:
     MicStreamWorker()
-        : m_audioInput(nullptr),
-          m_audioDevice(nullptr),
-          m_encoder(nullptr),
-          m_sendTimer(nullptr),
-          m_logTimer(nullptr),
-          m_streamInitialized(false),
-          m_audioContinuationPending(false),
-          m_pcmBytes(0),
-          m_opusBytes(0),
-          m_sentBytes(0),
-          m_sentPackets(0),
-          m_idleLoops(0),
-          m_droppedPcmFrames(0),
-          m_droppedOpusFrames(0),
-          m_maxAudioCallbackMs(0)
+        : m_audioInput(nullptr), m_audioDevice(nullptr), m_encoder(nullptr), m_sendTimer(nullptr),
+          m_logTimer(nullptr), m_streamInitialized(false), m_audioContinuationPending(false),
+          m_pcmBytes(0), m_opusBytes(0), m_sentBytes(0), m_sentPackets(0), m_idleLoops(0),
+          m_droppedPcmFrames(0), m_droppedOpusFrames(0), m_maxAudioCallbackMs(0)
     {
     }
 
@@ -81,7 +70,8 @@ public:
 
         if (!device.isFormatSupported(fmt)) {
             const QAudioFormat preferredFormat = device.preferredFormat();
-            qWarning() << "[MicStream] Default audio input does not support required format: 48000 Hz mono Int16"
+            qWarning() << "[MicStream] Default audio input does not support required format: 48000 "
+                          "Hz mono Int16"
                        << "device=" << device.description()
                        << "preferred=" << preferredFormat.sampleRate() << "Hz"
                        << preferredFormat.channelCount() << "channels"
@@ -102,7 +92,8 @@ public:
 
         m_audioDevice = m_audioInput->start();
         if (!m_audioDevice || m_audioInput->error() != QAudio::NoError) {
-            qWarning() << "[MicStream] Failed to start audio device error=" << m_audioInput->error();
+            qWarning() << "[MicStream] Failed to start audio device error="
+                       << m_audioInput->error();
             cleanupAudioResources();
             return false;
         }
@@ -201,7 +192,8 @@ private:
 
         const int excessBytes = m_partialBuffer.size() - maxBytes;
         const int framesToDrop = (excessBytes + PCM_FRAME_SIZE - 1) / PCM_FRAME_SIZE;
-        const int completeBytes = m_partialBuffer.size() - (m_partialBuffer.size() % PCM_FRAME_SIZE);
+        const int completeBytes =
+            m_partialBuffer.size() - (m_partialBuffer.size() % PCM_FRAME_SIZE);
         const int bytesToDrop = qMin(framesToDrop * PCM_FRAME_SIZE, completeBytes);
         m_partialBuffer.remove(0, bytesToDrop);
         m_droppedPcmFrames += bytesToDrop / PCM_FRAME_SIZE;
@@ -220,17 +212,14 @@ private:
             m_pcmBytes += pcm.size();
 
             unsigned char encoded[MAX_OPUS_SIZE];
-            int len = opus_encode(m_encoder,
-                                  reinterpret_cast<const opus_int16*>(pcm.constData()),
-                                  PCM_FRAME_SAMPLES,
-                                  encoded,
-                                  MAX_OPUS_SIZE);
+            int len = opus_encode(m_encoder, reinterpret_cast<const opus_int16 *>(pcm.constData()),
+                                  PCM_FRAME_SAMPLES, encoded, MAX_OPUS_SIZE);
             if (len > 0) {
                 while (m_queue.size() >= MAX_PENDING_OPUS_FRAMES) {
                     m_queue.dequeue();
                     m_droppedOpusFrames++;
                 }
-                m_queue.enqueue(QByteArray(reinterpret_cast<char*>(encoded), len));
+                m_queue.enqueue(QByteArray(reinterpret_cast<char *>(encoded), len));
                 m_opusBytes += len;
             } else {
                 qWarning() << "[MicStream] opus_encode failed len=" << len;
@@ -260,7 +249,8 @@ private:
             int opusLen = opus.size();
 
             opus.resize(((opusLen + 15) / 16) * 16);
-            int rc = sendMicrophoneOpusData(reinterpret_cast<const unsigned char*>(opus.data()), opusLen);
+            int rc = sendMicrophoneOpusData(reinterpret_cast<const unsigned char *>(opus.data()),
+                                            opusLen);
             if (rc < 0) {
                 qWarning() << "[MicStream] sendMicrophoneOpusData failed rc=" << rc;
             } else {
@@ -275,16 +265,11 @@ private:
     {
         const int state = m_audioInput ? static_cast<int>(m_audioInput->state()) : -1;
         const int error = m_audioInput ? static_cast<int>(m_audioInput->error()) : -1;
-        qInfo() << "[MicStream] 5s summary pcm=" << m_pcmBytes
-                << "B opus=" << m_opusBytes
-                << "B sent=" << m_sentPackets << "/" << m_sentBytes
-                << "B idle=" << m_idleLoops
-                << "queue=" << m_queue.size()
-                << "pcmDrop=" << m_droppedPcmFrames
-                << "opusDrop=" << m_droppedOpusFrames
-                << "maxAudioMs=" << m_maxAudioCallbackMs
-                << "state=" << state
-                << "error=" << error;
+        qInfo() << "[MicStream] 5s summary pcm=" << m_pcmBytes << "B opus=" << m_opusBytes
+                << "B sent=" << m_sentPackets << "/" << m_sentBytes << "B idle=" << m_idleLoops
+                << "queue=" << m_queue.size() << "pcmDrop=" << m_droppedPcmFrames
+                << "opusDrop=" << m_droppedOpusFrames << "maxAudioMs=" << m_maxAudioCallbackMs
+                << "state=" << state << "error=" << error;
         resetStatistics();
     }
 
@@ -319,12 +304,7 @@ private:
     QByteArray m_partialBuffer;
 };
 
-MicStream::MicStream(QObject *parent)
-    : QObject(parent),
-      m_thread(nullptr),
-      m_worker(nullptr)
-{
-}
+MicStream::MicStream(QObject *parent) : QObject(parent), m_thread(nullptr), m_worker(nullptr) {}
 
 MicStream::~MicStream()
 {
@@ -351,9 +331,8 @@ bool MicStream::start()
     thread->start();
 
     bool started = false;
-    const bool invoked = QMetaObject::invokeMethod(worker, [worker, &started]() {
-        started = worker->start();
-    }, Qt::BlockingQueuedConnection);
+    const bool invoked = QMetaObject::invokeMethod(
+        worker, [worker, &started]() { started = worker->start(); }, Qt::BlockingQueuedConnection);
 
     if (!invoked || !started) {
         qWarning() << "[MicStream] Failed to start microphone worker";
@@ -375,9 +354,8 @@ void MicStream::stop()
 
     Q_ASSERT(QThread::currentThread() != m_thread);
     if (m_worker && m_thread->isRunning()) {
-        QMetaObject::invokeMethod(m_worker, [worker = m_worker]() {
-            worker->stop();
-        }, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(
+            m_worker, [worker = m_worker]() { worker->stop(); }, Qt::BlockingQueuedConnection);
     }
 
     m_thread->quit();

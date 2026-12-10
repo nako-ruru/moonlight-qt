@@ -149,7 +149,8 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     // https://github.com/libsdl-org/SDL/commit/e54001b02809dcebbb822bd0297919c8c76976a1
     SDL_version ver;
     SDL_GetVersion(&ver);
-    m_NeedsManualCaptureOnLeave = !(ver.major == 2 && ver.minor >= 30 && ver.patch >= 50) && !SDL_GetHint("SDL3_VERSION");
+    m_NeedsManualCaptureOnLeave =
+        !(ver.major == 2 && ver.minor >= 30 && ver.patch >= 50) && !SDL_GetHint("SDL3_VERSION");
     if (m_NeedsManualCaptureOnLeave) {
         // Disable the buggy auto-capture on earlier SDL2 builds
         SDL_SetHint(SDL_HINT_MOUSE_AUTO_CAPTURE, "0");
@@ -463,8 +464,7 @@ int SdlInputHandler::getCapturedCursorVisibilityState() const
 
 void SdlInputHandler::applyCapturedCursorState()
 {
-    if (getLocalCursorMode() == LI_CURSOR_MODE_LOCAL &&
-        m_RemoteCursor != nullptr) {
+    if (getLocalCursorMode() == LI_CURSOR_MODE_LOCAL && m_RemoteCursor != nullptr) {
         SDL_SetCursor(m_RemoteCursor);
     }
     SDL_ShowCursor(getCapturedCursorVisibilityState());
@@ -505,9 +505,8 @@ void SdlInputHandler::updateRemoteCursorVisibility(bool visible)
         return;
     }
 
-    m_RemoteCursorHideTimer = SDL_AddTimer(REMOTE_CURSOR_HIDE_DEBOUNCE_MS,
-                                           remoteCursorHideTimerCallback,
-                                           this);
+    m_RemoteCursorHideTimer =
+        SDL_AddTimer(REMOTE_CURSOR_HIDE_DEBOUNCE_MS, remoteCursorHideTimerCallback, this);
     if (m_RemoteCursorHideTimer == 0) {
         // 定时器起不来就立即生效。宁可闪，也不能把主机要求藏起来的光标留在屏上。
         m_RemoteCursorVisible = false;
@@ -562,8 +561,8 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
 {
     const CursorShapeMetrics metrics =
         nativeCursorSubstitutionEnabled()
-            ? measureCursorShape(update.width, update.height,
-                                 update.hotspotX, update.hotspotY, update.bgra)
+            ? measureCursorShape(update.width, update.height, update.hotspotX, update.hotspotY,
+                                 update.bgra)
             : CursorShapeMetrics();
     const NativeCursorShape shape = classifyCursorShape(metrics);
 
@@ -578,19 +577,15 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
                            "symV=%.3f symH=%.3f symRot180=%.3f corr=%.3f "
                            "centerFill=%.3f firstRow=%.3f widestRow=%.3f "
                            "topWidth=%.3f violations=%d",
-                           update.width, update.height,
-                           metrics.boxWidth, metrics.boxHeight, metrics.fill,
-                           metrics.hotspotX, metrics.hotspotY,
-                           metrics.symV, metrics.symH, metrics.symRot180,
-                           metrics.diagonalCorrelation,
-                           metrics.centerFill,
-                           metrics.firstRowRatio, metrics.widestRowPosition,
+                           update.width, update.height, metrics.boxWidth, metrics.boxHeight,
+                           metrics.fill, metrics.hotspotX, metrics.hotspotY, metrics.symV,
+                           metrics.symH, metrics.symRot180, metrics.diagonalCorrelation,
+                           metrics.centerFill, metrics.firstRowRatio, metrics.widestRowPosition,
                            metrics.topWidthRatio, metrics.topMonotoneViolations);
         }
 
         m_LastCursorClass = shape;
-    }
-    else if (shape != NativeCursorShape::Unknown && m_RemoteCursor != nullptr) {
+    } else if (shape != NativeCursorShape::Unknown && m_RemoteCursor != nullptr) {
         // 同一种系统光标已经装着了。主机会反复推同一个形状，这里挡掉重建。
         return true;
     }
@@ -602,8 +597,7 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
 
     SDL_Cursor* cursor = SDL_CreateSystemCursor(systemCursor);
     if (cursor == nullptr) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Failed to create system cursor %d: %s",
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to create system cursor %d: %s",
                     (int)systemCursor, SDL_GetError());
         // 别让上面那条"同一形状就短路"的分支把这次失败当成已经装好了
         m_LastCursorClass = NativeCursorShape::Unknown;
@@ -622,23 +616,20 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
 
 void SdlInputHandler::synchronizeLocalCursorMode()
 {
-    const int cursorMode = m_AbsoluteMouseMode &&
-                           m_MouseCursorCapturedVisibilityState == SDL_ENABLE ?
-                               LI_CURSOR_MODE_LOCAL : LI_CURSOR_MODE_VIDEO;
+    const int cursorMode = m_AbsoluteMouseMode && m_MouseCursorCapturedVisibilityState == SDL_ENABLE
+                               ? LI_CURSOR_MODE_LOCAL
+                               : LI_CURSOR_MODE_VIDEO;
     m_LocalCursorMode.store(cursorMode, std::memory_order_relaxed);
     const int result = LiSetCursorMode(cursorMode);
-    if (result != LI_CURSOR_MODE_OK &&
-        result != LI_CURSOR_MODE_ERR_UNSUPPORTED &&
+    if (result != LI_CURSOR_MODE_OK && result != LI_CURSOR_MODE_ERR_UNSUPPORTED &&
         result != LI_CURSOR_MODE_ERR_NOT_CONNECTED) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Failed to synchronize local cursor mode: %d",
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to synchronize local cursor mode: %d",
                     result);
     }
 
     if (cursorMode == LI_CURSOR_MODE_VIDEO) {
         resetRemoteCursor();
-    }
-    else {
+    } else {
         // The host will immediately send the authoritative state. Keep the
         // default cursor visible until that update arrives.
         cancelPendingRemoteCursorHide();
@@ -663,8 +654,8 @@ qreal SdlInputHandler::getRemoteCursorScale() const
     SDL_GetWindowSize(m_Window, &windowWidth, &windowHeight);
     SDL_GetWindowSizeInPixels(m_Window, &pixelWidth, &pixelHeight);
 
-    if (windowWidth <= 0 || windowHeight <= 0 ||
-        pixelWidth < windowWidth || pixelHeight < windowHeight) {
+    if (windowWidth <= 0 || windowHeight <= 0 || pixelWidth < windowWidth ||
+        pixelHeight < windowHeight) {
         return 1.0;
     }
 
@@ -689,8 +680,7 @@ void SdlInputHandler::refreshRemoteCursorScale()
         return;
     }
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Rebuilding remote cursor for backing scale %f -> %f",
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Rebuilding remote cursor for backing scale %f -> %f",
                 m_RemoteCursorScale, scale);
     updateRemoteCursor(m_LastCursorShape);
 #endif
@@ -701,17 +691,13 @@ void SdlInputHandler::updateRemoteCursor(const RemoteCursorUpdate& update)
     updateRemoteCursorVisibility(update.visible);
 
     if (update.hasShape) {
-        const qint64 expectedSize =
-            static_cast<qint64>(update.width) * update.height * 4;
-        if (update.width == 0 || update.height == 0 ||
-            update.hotspotX < 0 || update.hotspotX >= update.width ||
-            update.hotspotY < 0 || update.hotspotY >= update.height ||
-            update.bgra.size() != expectedSize) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Ignoring invalid remote cursor shape %u",
+        const qint64 expectedSize = static_cast<qint64>(update.width) * update.height * 4;
+        if (update.width == 0 || update.height == 0 || update.hotspotX < 0 ||
+            update.hotspotX >= update.width || update.hotspotY < 0 ||
+            update.hotspotY >= update.height || update.bgra.size() != expectedSize) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Ignoring invalid remote cursor shape %u",
                         update.shapeId);
-        }
-        else if (!tryUseNativeRemoteCursor(update)) {
+        } else if (!tryUseNativeRemoteCursor(update)) {
             int cursorWidth = update.width;
             int cursorHeight = update.height;
             int hotspotX = update.hotspotX;
@@ -729,19 +715,13 @@ void SdlInputHandler::updateRemoteCursor(const RemoteCursorUpdate& update)
                 hotspotY = qBound(0, qRound(update.hotspotY / scale), cursorHeight - 1);
 
                 if (cursorWidth != update.width || cursorHeight != update.height) {
-                    const QImage source(
-                        reinterpret_cast<const uchar*>(update.bgra.constData()),
-                        update.width,
-                        update.height,
-                        update.width * 4,
-                        QImage::Format_ARGB32);
+                    const QImage source(reinterpret_cast<const uchar*>(update.bgra.constData()),
+                                        update.width, update.height, update.width * 4,
+                                        QImage::Format_ARGB32);
                     // 先转预乘再缩。直接对直通 alpha 做 SmoothTransformation 的话，
                     // Qt 会把全透明像素里的黑色一起插值进来，缩完边缘一圈发暗。
-                    scaledCursor = source
-                                       .convertToFormat(QImage::Format_ARGB32_Premultiplied)
-                                       .scaled(cursorWidth,
-                                               cursorHeight,
-                                               Qt::IgnoreAspectRatio,
+                    scaledCursor = source.convertToFormat(QImage::Format_ARGB32_Premultiplied)
+                                       .scaled(cursorWidth, cursorHeight, Qt::IgnoreAspectRatio,
                                                Qt::SmoothTransformation)
                                        .convertToFormat(QImage::Format_ARGB32);
                     cursorPixels = reinterpret_cast<const char*>(scaledCursor.constBits());
@@ -751,27 +731,18 @@ void SdlInputHandler::updateRemoteCursor(const RemoteCursorUpdate& update)
 #endif
 
             SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(
-                const_cast<char*>(cursorPixels),
-                cursorWidth,
-                cursorHeight,
-                32,
-                cursorPitch,
+                const_cast<char*>(cursorPixels), cursorWidth, cursorHeight, 32, cursorPitch,
                 SDL_PIXELFORMAT_BGRA32);
             if (surface == nullptr) {
                 SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                            "Failed to create remote cursor surface: %s",
-                            SDL_GetError());
-            }
-            else {
-                SDL_Cursor* cursor =
-                    SDL_CreateColorCursor(surface, hotspotX, hotspotY);
+                            "Failed to create remote cursor surface: %s", SDL_GetError());
+            } else {
+                SDL_Cursor* cursor = SDL_CreateColorCursor(surface, hotspotX, hotspotY);
                 SDL_FreeSurface(surface);
                 if (cursor == nullptr) {
-                    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                                "Failed to create remote cursor: %s",
+                    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to create remote cursor: %s",
                                 SDL_GetError());
-                }
-                else {
+                } else {
                     installRemoteCursor(cursor);
 
                     // 记下这一份形状和它用的缩放比例。换显示器时靠它重建 ——
@@ -795,9 +766,7 @@ void SdlInputHandler::notifyFocusLost()
 
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                 "Input focus lost: windowFlags=0x%08x keysDown=%d capture=%d",
-                (unsigned int)windowFlags,
-                (int)m_KeysDown.count(),
-                isCaptureActive() ? 1 : 0);
+                (unsigned int)windowFlags, (int)m_KeysDown.count(), isCaptureActive() ? 1 : 0);
 
     cancelNativeTouchpadContacts();
 
@@ -941,8 +910,7 @@ void SdlInputHandler::setCaptureActive(bool active)
             // Display the cursor again
             SDL_ShowCursor(SDL_ENABLE);
             m_FakeMouseCaptureActive = false;
-        }
-        else {
+        } else {
             SDL_SetRelativeMouseMode(SDL_FALSE);
         }
     }
@@ -976,14 +944,12 @@ void SdlInputHandler::handleTouchFingerEvent(SDL_TouchFingerEvent* event)
     if (deviceType == SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE && m_NativeTouchpadEnabled) {
         handleNativeTouchpadEvent(event);
         return;
-    }
-    else if (deviceType == SDL_TOUCH_DEVICE_INDIRECT_RELATIVE && m_NativeTouchpadEnabled) {
+    } else if (deviceType == SDL_TOUCH_DEVICE_INDIRECT_RELATIVE && m_NativeTouchpadEnabled) {
         // Relative indirect devices don't provide physical surface coordinates,
         // so they cannot be represented by the native touchpad protocol.
         handleRelativeFingerEvent(event);
         return;
-    }
-    else if (deviceType != SDL_TOUCH_DEVICE_DIRECT) {
+    } else if (deviceType != SDL_TOUCH_DEVICE_DIRECT) {
         // With native touchpad input disabled, SDL leaves trackpads on the
         // traditional mouse path. Ignore any other indirect touch callbacks.
         return;
@@ -999,15 +965,13 @@ void SdlInputHandler::handleTouchFingerEvent(SDL_TouchFingerEvent* event)
 
     if (m_AbsoluteTouchMode) {
         handleAbsoluteFingerEvent(event);
-    }
-    else if (m_NativeTouchpadEnabled) {
+    } else if (m_NativeTouchpadEnabled) {
         // A touchscreen in virtual trackpad mode provides the same normalized
         // contact data as an indirect absolute touchpad. Reuse the native
         // touchpad transport so the host can handle multi-touch gestures, with
         // the existing software pointer path as the compatibility fallback.
         handleNativeTouchpadEvent(event);
-    }
-    else {
+    } else {
         handleRelativeFingerEvent(event);
     }
 }

@@ -42,7 +42,8 @@ class OverlayMenuPanel : public OverlayRasterWindow
 {
     Q_OBJECT
 public:
-    enum class MenuAction {
+    enum class MenuAction
+    {
         // Quick actions (keyboard shortcuts)
         Quit,
         QuitAndExit,
@@ -78,7 +79,8 @@ public:
         MenuActionMax
     };
 
-    enum class FileMappingState {
+    enum class FileMappingState
+    {
         Unknown,
         Checking,
         Unavailable,
@@ -88,7 +90,8 @@ public:
         Error
     };
 
-    enum class RemoteUsbState {
+    enum class RemoteUsbState
+    {
         Unavailable,
         Discovering,
         Available,
@@ -98,19 +101,21 @@ public:
         Error
     };
 
-    struct RemoteUsbDevice {
+    struct RemoteUsbDevice
+    {
         QString id;
         QString label;
         QString detail;
         bool supported = true;
     };
 
-    enum class MenuItemType {
-        Action,     // dispatch action + close menu
-        SubMenu,    // navigate to sub-level
-        Toggle,     // dispatch action, toggle visual state, keep menu open
-        Back,       // navigate back to top level
-        Slider,     // in-row value scrubber (drag/wheel/gamepad); keeps menu open
+    enum class MenuItemType
+    {
+        Action,  // dispatch action + close menu
+        SubMenu, // navigate to sub-level
+        Toggle,  // dispatch action, toggle visual state, keep menu open
+        Back,    // navigate back to top level
+        Slider,  // in-row value scrubber (drag/wheel/gamepad); keeps menu open
     };
 
     using ActionCallback = std::function<void(MenuAction)>;
@@ -127,13 +132,16 @@ public:
 
     void setActionCallback(ActionCallback cb) { m_ActionCallback = cb; }
     void setCloseCallback(CloseCallback cb)   { m_CloseCallback = cb; }
-    void setRemoteUsbDeviceCallback(RemoteUsbDeviceCallback cb) {
+    void setRemoteUsbDeviceCallback(RemoteUsbDeviceCallback cb)
+    {
         m_RemoteUsbDeviceCallback = std::move(cb);
     }
-    void setRemoteUsbReleaseCallback(RemoteUsbReleaseCallback cb) {
+    void setRemoteUsbReleaseCallback(RemoteUsbReleaseCallback cb)
+    {
         m_RemoteUsbReleaseCallback = std::move(cb);
     }
-    void setBitrateChangeCallback(BitrateChangeCallback cb) {
+    void setBitrateChangeCallback(BitrateChangeCallback cb)
+    {
         m_BitrateChangeCallback = std::move(cb);
     }
 
@@ -172,10 +180,8 @@ public:
     void updateMenuPositionState(MenuAction activePlacementAction);
     void updateGamepadMouseState(bool enabled);
     void updateFileMappingState(FileMappingState state, const QString& detail);
-    void updateRemoteUsbState(bool available,
-                              RemoteUsbState state,
-                              std::vector<RemoteUsbDevice> devices,
-                              const QString& activeDeviceId,
+    void updateRemoteUsbState(bool available, RemoteUsbState state,
+                              std::vector<RemoteUsbDevice> devices, const QString& activeDeviceId,
                               const QString& detail);
     // 手柄在位状态、UI 风格、swapFaceButtons 与退出组合键 glyph 文案：菜单
     // 打开前由 Session 推送，任一变化即重建菜单级（手柄专属条目与按键提示
@@ -220,26 +226,14 @@ private:
         bool         enabled;
         bool         toggleState;  // for Toggle: current on/off state
         bool         separatorAfter; // draw group separator after this item
-        QString      payload;      // opaque action payload; never rendered
+        QString payload;             // opaque action payload; never rendered
 
-        MenuItem(QString label,
-                 QString detail,
-                 MenuItemType type,
-                 MenuAction action,
-                 int targetLevel,
-                 bool enabled,
-                 bool toggleState,
-                 bool separatorAfter,
+        MenuItem(QString label, QString detail, MenuItemType type, MenuAction action,
+                 int targetLevel, bool enabled, bool toggleState, bool separatorAfter,
                  QString payload = {})
-            : label(std::move(label)),
-              detail(std::move(detail)),
-              type(type),
-              action(action),
-              targetLevel(targetLevel),
-              enabled(enabled),
-              toggleState(toggleState),
-              separatorAfter(separatorAfter),
-              payload(std::move(payload))
+            : label(std::move(label)), detail(std::move(detail)), type(type), action(action),
+              targetLevel(targetLevel), enabled(enabled), toggleState(toggleState),
+              separatorAfter(separatorAfter), payload(std::move(payload))
         {
         }
     };
@@ -249,12 +243,25 @@ private:
         std::vector<MenuItem> items;
     };
 
-    enum class AnchorMode { RightEdge, LeftEdge, TopEdge, AtCursor };
+    enum class AnchorMode
+    {
+        RightEdge,
+        LeftEdge,
+        TopEdge,
+        AtCursor
+    };
 
     // Hit zones inside the slider row (local coordinates).
-    enum class SliderZone { None, Minus, Track, Plus };
+    enum class SliderZone
+    {
+        None,
+        Minus,
+        Track,
+        Plus
+    };
 
-    struct SliderRowRects {
+    struct SliderRowRects
+    {
         QRect value;
         QRect track;
         QRect minus;
@@ -267,16 +274,16 @@ private:
     void showInternal();     // shared show logic after geometry is set
     void schedulePointerOutsideCheck();
     void beginInteraction();
-    void forceRepaint();     // synchronous repaint (requestUpdate is async on Windows)
+    void forceRepaint(); // synchronous repaint (requestUpdate is async on Windows)
     int  itemAtPos(const QPoint& pos) const;
     void dispatchActionItem(const MenuItem& item);
 
     // --- Bitrate slider row ---
     SliderRowRects sliderRowRects(int contentWidth, int itemY) const;
     SliderZone sliderZoneAt(const QPoint& localPos, int rowIdx) const;
-    double bitrateFraction() const;                 // m_BitrateKbps on the segmented scale, 0..1
-    void setBitrateFromFraction(double fraction);   // inverse of bitrateFraction()
-    void setBitrateKbps(int bitrateKbps);           // clamp + refresh + schedule commit
+    double bitrateFraction() const;               // m_BitrateKbps on the segmented scale, 0..1
+    void setBitrateFromFraction(double fraction); // inverse of bitrateFraction()
+    void setBitrateKbps(int bitrateKbps);         // clamp + refresh + schedule commit
     void adjustBitrateStep(int direction, int multiplier);
     void selectBitratePreset(const MenuItem& item); // snap to preset + commit now
     void commitBitrateNow();                        // flush pending change to callback
@@ -309,11 +316,11 @@ private:
     // m_CommittedBitrateKbps is the last value sent to the callback.
     int m_BitrateKbps = 10000;
     int m_CommittedBitrateKbps = 10000;
-    QTimer m_BitrateCommitTimer;      // debounces callback while scrubbing
-    bool m_SliderDragging = false;    // pointer is scrubbing the track
+    QTimer m_BitrateCommitTimer;   // debounces callback while scrubbing
+    bool m_SliderDragging = false; // pointer is scrubbing the track
     SliderZone m_SliderPressedZone = SliderZone::None;
     SliderZone m_SliderHotZone = SliderZone::None;
-    qreal m_WheelAccum = 0.0;         // high-resolution wheel accumulation
+    qreal m_WheelAccum = 0.0;          // high-resolution wheel accumulation
     QElapsedTimer m_SliderAdjustClock; // gamepad repeat acceleration window
     int m_SliderAdjustStreak = 0;
 
@@ -343,7 +350,7 @@ private:
 
     // Animations
     QPropertyAnimation* m_OpacityAnim;
-    QPropertyAnimation* m_SlideAnim;    // animates x or y based on the anchor
+    QPropertyAnimation* m_SlideAnim;        // animates x or y based on the anchor
     QVariantAnimation*  m_ContentSlideAnim; // animates content offset for level nav
     qreal  m_ContentOffset;   // horizontal paint offset during level transition
     bool   m_Closing;         // true while close animation is running

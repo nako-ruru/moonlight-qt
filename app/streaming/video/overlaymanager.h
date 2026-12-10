@@ -15,10 +15,11 @@ enum OverlayType {
     OverlayMax
 };
 
-enum TextAlignment {
-    AlignTop,        // 顶部对齐
-    AlignCenter,     // 居中对齐
-    AlignBottom      // 底部对齐（默认）
+enum TextAlignment
+{
+    AlignTop,    // 顶部对齐
+    AlignCenter, // 居中对齐
+    AlignBottom  // 底部对齐（默认）
 };
 
 class IOverlayRenderer
@@ -69,7 +70,7 @@ private:
     int calculateActualFontSize(OverlayType type, int requestedSize, bool isRelative);
     int calculateTextBaseline(TTF_Font* font);
     void calculateSegmentMetrics(const std::vector<TextSegment>& segments, OverlayType type,
-                                int& totalWidth, int& maxHeight, int& maxAscent, int& maxDescent);
+                                 int& totalWidth, int& maxHeight, int& maxAscent, int& maxDescent);
 
     struct {
         bool enabled;

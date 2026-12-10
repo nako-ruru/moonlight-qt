@@ -4,10 +4,10 @@
 
 // OBU types we care about (AV1 spec 6.2.2)
 #define OBU_TEMPORAL_DELIMITER 2
-#define OBU_FRAME_HEADER       3
-#define OBU_TILE_GROUP         4
-#define OBU_METADATA           5
-#define OBU_FRAME              6
+#define OBU_FRAME_HEADER 3
+#define OBU_TILE_GROUP 4
+#define OBU_METADATA 5
+#define OBU_FRAME 6
 
 // A temporal unit from a streaming host is a handful of OBUs. Anything longer is
 // not the layout we rewrite, so we can bail out rather than grow this.
@@ -19,11 +19,12 @@
 // payload moves forwards past them.
 #define MAX_HOISTED_METADATA 512
 
-struct Obu {
+struct Obu
+{
     int type;
-    int headerOffset;   // start of the OBU header
-    int headerLength;   // header + leb128 size field
-    int sizeBytes;      // length of the leb128 size field as actually encoded
+    int headerOffset; // start of the OBU header
+    int headerLength; // header + leb128 size field
+    int sizeBytes;    // length of the leb128 size field as actually encoded
     int payloadOffset;
     int payloadLength;
 };
@@ -225,8 +226,8 @@ int repackAv1TemporalUnit(uint8_t* data, int length)
     // Recover the OBU header bytes without its size field. Use the size field's actual
     // encoded width, not leb128Size(): AV1 permits non-minimal leb128, so an encoder may
     // have written e.g. 81 00 for a payload of 1.
-    int mergedHeaderLength = (frameHeader.headerLength - frameHeader.sizeBytes) +
-                             leb128Size(mergedPayloadLength);
+    int mergedHeaderLength =
+        (frameHeader.headerLength - frameHeader.sizeBytes) + leb128Size(mergedPayloadLength);
 
     int preambleLength = frameHeader.headerOffset;
 

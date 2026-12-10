@@ -19,19 +19,19 @@
 #include <vector>
 
 #ifndef HID_USAGE_DIGITIZER_CONTACT_IDENTIFIER
-#define HID_USAGE_DIGITIZER_CONTACT_IDENTIFIER ((USAGE) 0x51)
+#define HID_USAGE_DIGITIZER_CONTACT_IDENTIFIER ((USAGE)0x51)
 #endif
 #ifndef HID_USAGE_DIGITIZER_CONTACT_COUNT
-#define HID_USAGE_DIGITIZER_CONTACT_COUNT ((USAGE) 0x54)
+#define HID_USAGE_DIGITIZER_CONTACT_COUNT ((USAGE)0x54)
 #endif
 #ifndef HID_USAGE_DIGITIZER_SCAN_TIME
-#define HID_USAGE_DIGITIZER_SCAN_TIME ((USAGE) 0x56)
+#define HID_USAGE_DIGITIZER_SCAN_TIME ((USAGE)0x56)
 #endif
 #ifndef HID_USAGE_DIGITIZER_CONFIDENCE
-#define HID_USAGE_DIGITIZER_CONFIDENCE ((USAGE) 0x47)
+#define HID_USAGE_DIGITIZER_CONFIDENCE ((USAGE)0x47)
 #endif
 #ifndef HID_USAGE_BUTTON_1
-#define HID_USAGE_BUTTON_1 ((USAGE) 0x01)
+#define HID_USAGE_BUTTON_1 ((USAGE)0x01)
 #endif
 
 namespace {
@@ -78,8 +78,7 @@ struct ParsedReport
     std::vector<RawContact> contacts;
 };
 
-template <typename T>
-static bool capContainsUsage(const T& cap, USAGE usage)
+template <typename T> static bool capContainsUsage(const T& cap, USAGE usage)
 {
     if (cap.IsRange) {
         return usage >= cap.Range.UsageMin && usage <= cap.Range.UsageMax;
@@ -94,15 +93,15 @@ static float normalizeAxis(ULONG value, LONG minimum, LONG maximum)
         return 0.0f;
     }
 
-    double normalized = (static_cast<double>(value) - minimum) /
-                        (static_cast<double>(maximum) - minimum);
+    double normalized =
+        (static_cast<double>(value) - minimum) / (static_cast<double>(maximum) - minimum);
     return static_cast<float>(std::clamp(normalized, 0.0, 1.0));
 }
 
 static uint16_t physicalDimensionMm(const HIDP_VALUE_CAPS& cap)
 {
-    const int64_t physicalExtent = static_cast<int64_t>(cap.PhysicalMax) -
-            static_cast<int64_t>(cap.PhysicalMin);
+    const int64_t physicalExtent =
+        static_cast<int64_t>(cap.PhysicalMax) - static_cast<int64_t>(cap.PhysicalMin);
     if (physicalExtent <= 0) {
         return 0;
     }
@@ -115,7 +114,7 @@ static uint16_t physicalDimensionMm(const HIDP_VALUE_CAPS& cap)
     const ULONG unitSystem = units & 0xF;
     const int lengthExponent = static_cast<int>((units >> 4) & 0xF);
     if ((unitSystem != 1 && unitSystem != 3) || lengthExponent != 1 ||
-            (units & ~static_cast<ULONG>(0xFF)) != 0) {
+        (units & ~static_cast<ULONG>(0xFF)) != 0) {
         return 0;
     }
 
@@ -125,14 +124,14 @@ static uint16_t physicalDimensionMm(const HIDP_VALUE_CAPS& cap)
     }
 
     const double millimetresPerUnit = unitSystem == 1 ? 10.0 : 25.4;
-    const double millimetres = static_cast<double>(physicalExtent) *
-            std::pow(10.0, unitExponent) * millimetresPerUnit;
+    const double millimetres =
+        static_cast<double>(physicalExtent) * std::pow(10.0, unitExponent) * millimetresPerUnit;
     if (!std::isfinite(millimetres) || millimetres <= 0.0) {
         return 0;
     }
 
-    return static_cast<uint16_t>(std::lround(
-            std::clamp(millimetres, 1.0, static_cast<double>(UINT16_MAX))));
+    return static_cast<uint16_t>(
+        std::lround(std::clamp(millimetres, 1.0, static_cast<double>(UINT16_MAX))));
 }
 
 }
@@ -159,16 +158,11 @@ public:
 
         PHIDP_PREPARSED_DATA preparsed() const
         {
-            return reinterpret_cast<PHIDP_PREPARSED_DATA>(
-                    const_cast<BYTE*>(preparsedData.data()));
+            return reinterpret_cast<PHIDP_PREPARSED_DATA>(const_cast<BYTE*>(preparsedData.data()));
         }
     };
 
-    explicit Impl(SdlInputHandler* owner)
-        : inputHandler(owner),
-          hwnd(nullptr)
-    {
-    }
+    explicit Impl(SdlInputHandler* owner) : inputHandler(owner), hwnd(nullptr) {}
 
     bool initialize(SDL_Window* window)
     {
@@ -179,7 +173,7 @@ public:
 #if SDL_VERSION_ATLEAST(2, 0, 10)
         for (int i = 0; i < SDL_GetNumTouchDevices(); i++) {
             if (SDL_GetTouchDeviceType(SDL_GetTouchDevice(i)) ==
-                    SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE) {
+                SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE) {
                 return false;
             }
         }
@@ -188,7 +182,7 @@ public:
         SDL_SysWMinfo windowInfo;
         SDL_VERSION(&windowInfo.version);
         if (!SDL_GetWindowWMInfo(window, &windowInfo) ||
-                windowInfo.subsystem != SDL_SYSWM_WINDOWS) {
+            windowInfo.subsystem != SDL_SYSWM_WINDOWS) {
             SDL_LogWarn(SDL_LOG_CATEGORY_INPUT,
                         "Windows touchpad Raw Input unavailable: SDL window has no HWND");
             return false;
@@ -227,16 +221,14 @@ public:
         device.hwndTarget = nullptr;
         if (!RegisterRawInputDevices(&device, 1, sizeof(device))) {
             SDL_LogWarn(SDL_LOG_CATEGORY_INPUT,
-                        "Windows touchpad Raw Input removal failed: error=%lu",
-                        GetLastError());
+                        "Windows touchpad Raw Input removal failed: error=%lu", GetLastError());
         }
 
         devices.clear();
         hwnd = nullptr;
     }
 
-    void handleMessage(void* messageHwnd, unsigned int message,
-                       Uint64 wParam, Sint64 lParam)
+    void handleMessage(void* messageHwnd, unsigned int message, Uint64 wParam, Sint64 lParam)
     {
         if (hwnd == nullptr || messageHwnd != hwnd) {
             return;
@@ -244,16 +236,13 @@ public:
 
         if (message == WM_INPUT) {
             handleRawInput(reinterpret_cast<HRAWINPUT>(lParam));
-        }
-        else if (message == WM_INPUT_DEVICE_CHANGE) {
+        } else if (message == WM_INPUT_DEVICE_CHANGE) {
             HANDLE device = reinterpret_cast<HANDLE>(lParam);
             uintptr_t key = reinterpret_cast<uintptr_t>(device);
             if (wParam == GIDC_REMOVAL) {
                 devices.erase(key);
-                inputHandler->cancelWindowsTouchpadContacts(
-                        reinterpret_cast<uint64_t>(device));
-            }
-            else if (wParam == GIDC_ARRIVAL) {
+                inputHandler->cancelWindowsTouchpadContacts(reinterpret_cast<uint64_t>(device));
+            } else if (wParam == GIDC_ARRIVAL) {
                 // A handle may be reused after removal. Discard any cached
                 // failure so the new device is parsed on its first report.
                 devices.erase(key);
@@ -265,8 +254,7 @@ private:
     std::unique_ptr<DeviceState> createDeviceState(HANDLE device)
     {
         UINT preparsedSize = 0;
-        UINT queried = GetRawInputDeviceInfoW(device, RIDI_PREPARSEDDATA,
-                                              nullptr, &preparsedSize);
+        UINT queried = GetRawInputDeviceInfoW(device, RIDI_PREPARSEDDATA, nullptr, &preparsedSize);
         if (queried == static_cast<UINT>(-1) || preparsedSize == 0) {
             return nullptr;
         }
@@ -277,24 +265,24 @@ private:
         UINT copiedSize = preparsedSize;
         UINT copied = GetRawInputDeviceInfoW(device, RIDI_PREPARSEDDATA,
                                              state->preparsedData.data(), &copiedSize);
-        if (copied == static_cast<UINT>(-1) || copied == 0 ||
-                copied != copiedSize || copied > state->preparsedData.size()) {
+        if (copied == static_cast<UINT>(-1) || copied == 0 || copied != copiedSize ||
+            copied > state->preparsedData.size()) {
             return nullptr;
         }
         state->preparsedData.resize(copied);
 
         HIDP_CAPS caps = {};
         if (HidP_GetCaps(state->preparsed(), &caps) != HIDP_STATUS_SUCCESS ||
-                caps.UsagePage != HID_USAGE_PAGE_DIGITIZER ||
-                caps.Usage != HID_USAGE_DIGITIZER_TOUCH_PAD) {
+            caps.UsagePage != HID_USAGE_PAGE_DIGITIZER ||
+            caps.Usage != HID_USAGE_DIGITIZER_TOUCH_PAD) {
             return nullptr;
         }
 
         if (caps.NumberInputButtonCaps > 0) {
             USHORT buttonCapsLength = caps.NumberInputButtonCaps;
             state->buttonCaps.resize(buttonCapsLength);
-            if (HidP_GetButtonCaps(HidP_Input, state->buttonCaps.data(),
-                                   &buttonCapsLength, state->preparsed()) != HIDP_STATUS_SUCCESS) {
+            if (HidP_GetButtonCaps(HidP_Input, state->buttonCaps.data(), &buttonCapsLength,
+                                   state->preparsed()) != HIDP_STATUS_SUCCESS) {
                 return nullptr;
             }
             state->buttonCaps.resize(buttonCapsLength);
@@ -305,8 +293,8 @@ private:
             return nullptr;
         }
         state->valueCaps.resize(valueCapsLength);
-        if (HidP_GetValueCaps(HidP_Input, state->valueCaps.data(),
-                              &valueCapsLength, state->preparsed()) != HIDP_STATUS_SUCCESS) {
+        if (HidP_GetValueCaps(HidP_Input, state->valueCaps.data(), &valueCapsLength,
+                              state->preparsed()) != HIDP_STATUS_SUCCESS) {
             return nullptr;
         }
         state->valueCaps.resize(valueCapsLength);
@@ -343,43 +331,41 @@ private:
         return result;
     }
 
-    bool parseReport(DeviceState& device, const BYTE* report,
-                     ULONG reportLength, ParsedReport& parsed)
+    bool parseReport(DeviceState& device, const BYTE* report, ULONG reportLength,
+                     ParsedReport& parsed)
     {
         std::map<USHORT, PartialContact> partialContacts;
         bool anyValue = false;
 
         for (const HIDP_BUTTON_CAPS& cap : device.buttonCaps) {
-            if (cap.ReportID != 0 &&
-                    (reportLength == 0 || report[0] != cap.ReportID)) {
+            if (cap.ReportID != 0 && (reportLength == 0 || report[0] != cap.ReportID)) {
                 continue;
             }
 
-            const bool isTouchpadButton = cap.UsagePage == HID_USAGE_PAGE_BUTTON &&
-                    capContainsUsage(cap, HID_USAGE_BUTTON_1);
+            const bool isTouchpadButton =
+                cap.UsagePage == HID_USAGE_PAGE_BUTTON && capContainsUsage(cap, HID_USAGE_BUTTON_1);
             const bool isTipSwitch = cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
-                    cap.LinkCollection != 0 &&
-                    capContainsUsage(cap, HID_USAGE_DIGITIZER_TIP_SWITCH);
+                                     cap.LinkCollection != 0 &&
+                                     capContainsUsage(cap, HID_USAGE_DIGITIZER_TIP_SWITCH);
             const bool isConfidence = cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
-                    cap.LinkCollection != 0 &&
-                    capContainsUsage(cap, HID_USAGE_DIGITIZER_CONFIDENCE);
+                                      cap.LinkCollection != 0 &&
+                                      capContainsUsage(cap, HID_USAGE_DIGITIZER_CONFIDENCE);
             if (!isTouchpadButton && !isTipSwitch && !isConfidence) {
                 continue;
             }
 
             USAGE usages[16];
             ULONG usageCount = static_cast<ULONG>(std::size(usages));
-            NTSTATUS status = HidP_GetUsages(
-                    HidP_Input, cap.UsagePage, cap.LinkCollection,
-                    usages, &usageCount, device.preparsed(),
-                    reinterpret_cast<PCHAR>(const_cast<BYTE*>(report)), reportLength);
+            NTSTATUS status =
+                HidP_GetUsages(HidP_Input, cap.UsagePage, cap.LinkCollection, usages, &usageCount,
+                               device.preparsed(),
+                               reinterpret_cast<PCHAR>(const_cast<BYTE*>(report)), reportLength);
             if (status != HIDP_STATUS_SUCCESS) {
                 continue;
             }
 
             auto isPressed = [&](USAGE usage) {
-                return std::find(usages, usages + usageCount, usage) !=
-                        usages + usageCount;
+                return std::find(usages, usages + usageCount, usage) != usages + usageCount;
             };
             anyValue = true;
             if (isTouchpadButton) {
@@ -399,8 +385,7 @@ private:
         }
 
         for (const HIDP_VALUE_CAPS& cap : device.valueCaps) {
-            if (cap.ReportID != 0 &&
-                    (reportLength == 0 || report[0] != cap.ReportID)) {
+            if (cap.ReportID != 0 && (reportLength == 0 || report[0] != cap.ReportID)) {
                 continue;
             }
 
@@ -410,8 +395,7 @@ private:
                 }
 
                 ULONG value = 0;
-                if (HidP_GetUsageValue(HidP_Input, cap.UsagePage,
-                                       cap.LinkCollection, usage, &value,
+                if (HidP_GetUsageValue(HidP_Input, cap.UsagePage, cap.LinkCollection, usage, &value,
                                        device.preparsed(),
                                        reinterpret_cast<PCHAR>(const_cast<BYTE*>(report)),
                                        reportLength) != HIDP_STATUS_SUCCESS) {
@@ -420,38 +404,33 @@ private:
 
                 anyValue = true;
                 if (cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
-                        usage == HID_USAGE_DIGITIZER_CONTACT_COUNT) {
+                    usage == HID_USAGE_DIGITIZER_CONTACT_COUNT) {
                     parsed.hasContactCount = true;
                     parsed.contactCount = value;
-                }
-                else if (cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
-                         usage == HID_USAGE_DIGITIZER_SCAN_TIME) {
+                } else if (cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
+                           usage == HID_USAGE_DIGITIZER_SCAN_TIME) {
                     parsed.hasScanTime = true;
                     parsed.scanTime = value;
-                }
-                else if (cap.LinkCollection != 0) {
+                } else if (cap.LinkCollection != 0) {
                     PartialContact& partial = partialContacts[cap.LinkCollection];
                     if (cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
-                            usage == HID_USAGE_DIGITIZER_CONTACT_IDENTIFIER) {
+                        usage == HID_USAGE_DIGITIZER_CONTACT_IDENTIFIER) {
                         partial.hasPointerId = true;
                         partial.pointerId = value;
-                    }
-                    else if (cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
-                             usage == HID_USAGE_DIGITIZER_TIP_PRESSURE) {
+                    } else if (cap.UsagePage == HID_USAGE_PAGE_DIGITIZER &&
+                               usage == HID_USAGE_DIGITIZER_TIP_PRESSURE) {
                         partial.hasPressure = true;
                         partial.pressure = value;
                         partial.pressureMin = cap.LogicalMin;
                         partial.pressureMax = cap.LogicalMax;
-                    }
-                    else if (cap.UsagePage == HID_USAGE_PAGE_GENERIC &&
-                             usage == HID_USAGE_GENERIC_X) {
+                    } else if (cap.UsagePage == HID_USAGE_PAGE_GENERIC &&
+                               usage == HID_USAGE_GENERIC_X) {
                         partial.hasX = true;
                         partial.x = value;
                         partial.xMin = cap.LogicalMin;
                         partial.xMax = cap.LogicalMax;
-                    }
-                    else if (cap.UsagePage == HID_USAGE_PAGE_GENERIC &&
-                             usage == HID_USAGE_GENERIC_Y) {
+                    } else if (cap.UsagePage == HID_USAGE_PAGE_GENERIC &&
+                               usage == HID_USAGE_GENERIC_Y) {
                         partial.hasY = true;
                         partial.y = value;
                         partial.yMin = cap.LogicalMin;
@@ -464,14 +443,11 @@ private:
                 if (cap.LinkCollection == 0) {
                     parseUsage(HID_USAGE_DIGITIZER_CONTACT_COUNT);
                     parseUsage(HID_USAGE_DIGITIZER_SCAN_TIME);
-                }
-                else {
+                } else {
                     parseUsage(HID_USAGE_DIGITIZER_CONTACT_IDENTIFIER);
                     parseUsage(HID_USAGE_DIGITIZER_TIP_PRESSURE);
                 }
-            }
-            else if (cap.UsagePage == HID_USAGE_PAGE_GENERIC &&
-                     cap.LinkCollection != 0) {
+            } else if (cap.UsagePage == HID_USAGE_PAGE_GENERIC && cap.LinkCollection != 0) {
                 parseUsage(HID_USAGE_GENERIC_X);
                 parseUsage(HID_USAGE_GENERIC_Y);
             }
@@ -489,9 +465,9 @@ private:
                 partial.pointerId,
                 normalizeAxis(partial.x, partial.xMin, partial.xMax),
                 normalizeAxis(partial.y, partial.yMin, partial.yMax),
-                partial.hasPressure ?
-                    normalizeAxis(partial.pressure, partial.pressureMin, partial.pressureMax) :
-                    0.0f,
+                partial.hasPressure
+                    ? normalizeAxis(partial.pressure, partial.pressureMin, partial.pressureMax)
+                    : 0.0f,
                 (!partial.hasTipSwitch || partial.tipSwitch) &&
                     (!partial.hasConfidence || partial.confidence),
             });
@@ -513,9 +489,8 @@ private:
 
         auto forwardButtonState = [&]() {
             inputHandler->handleWindowsTouchpadFrame(
-                    reinterpret_cast<uint64_t>(device.handle),
-                    nullptr, nullptr, nullptr, nullptr, nullptr, 0,
-                    false, device.buttonDown, device.widthMm, device.heightMm);
+                reinterpret_cast<uint64_t>(device.handle), nullptr, nullptr, nullptr, nullptr,
+                nullptr, 0, false, device.buttonDown, device.widthMm, device.heightMm);
         };
 
         if (!parsed.hasContactCount && !device.pendingFrame) {
@@ -525,14 +500,14 @@ private:
             return;
         }
 
-        const bool samePendingScan = device.pendingFrame &&
-                (!parsed.hasScanTime || !device.pendingHasScanTime ||
-                 parsed.scanTime == device.pendingScanTime);
-        const bool sameCompletedScan = !device.pendingFrame &&
-                parsed.hasScanTime && device.completedHasScanTime &&
-                parsed.scanTime == device.completedScanTime;
-        const bool zeroCountContinuation = parsed.hasContactCount &&
-                parsed.contactCount == 0 && samePendingScan;
+        const bool samePendingScan =
+            device.pendingFrame && (!parsed.hasScanTime || !device.pendingHasScanTime ||
+                                    parsed.scanTime == device.pendingScanTime);
+        const bool sameCompletedScan = !device.pendingFrame && parsed.hasScanTime &&
+                                       device.completedHasScanTime &&
+                                       parsed.scanTime == device.completedScanTime;
+        const bool zeroCountContinuation =
+            parsed.hasContactCount && parsed.contactCount == 0 && samePendingScan;
 
         // Ignore continuation reports that arrive after the local five-contact
         // limit completed this scan. A real all-up frame has a new scan time.
@@ -545,7 +520,7 @@ private:
 
         bool startsNewFrame = !device.pendingFrame && parsed.hasContactCount;
         if (parsed.hasContactCount && parsed.hasScanTime && device.pendingHasScanTime &&
-                parsed.scanTime != device.pendingScanTime) {
+            parsed.scanTime != device.pendingScanTime) {
             startsNewFrame = true;
         }
         if (startsNewFrame) {
@@ -554,13 +529,12 @@ private:
             device.pendingFrame = true;
             device.pendingHasScanTime = parsed.hasScanTime;
             device.pendingScanTime = parsed.scanTime;
-        }
-        else if (parsed.hasContactCount && !zeroCountContinuation) {
+        } else if (parsed.hasContactCount && !zeroCountContinuation) {
             device.pendingContactCount = parsed.contactCount;
         }
 
-        const size_t expectedContacts = std::min<size_t>(
-                device.pendingContactCount, MAX_TOUCHPAD_FRAME_CONTACTS);
+        const size_t expectedContacts =
+            std::min<size_t>(device.pendingContactCount, MAX_TOUCHPAD_FRAME_CONTACTS);
         for (const RawContact& contact : parsed.contacts) {
             // Parallel reports leave the logical collections after Contact
             // Count invalid. Hybrid reports use all collections until the
@@ -576,8 +550,7 @@ private:
             device.pendingContacts.emplace(contact.pointerId, contact);
         }
 
-        if (expectedContacts == 0 ||
-                device.pendingContacts.size() >= expectedContacts) {
+        if (expectedContacts == 0 || device.pendingContacts.size() >= expectedContacts) {
             std::vector<uint32_t> pointerIds;
             std::vector<float> x;
             std::vector<float> y;
@@ -602,11 +575,9 @@ private:
             }
 
             inputHandler->handleWindowsTouchpadFrame(
-                    reinterpret_cast<uint64_t>(device.handle),
-                    pointerIds.data(), x.data(), y.data(), pressure.data(),
-                    touching.data(),
-                    static_cast<int>(pointerIds.size()), true,
-                    device.buttonDown, device.widthMm, device.heightMm);
+                reinterpret_cast<uint64_t>(device.handle), pointerIds.data(), x.data(), y.data(),
+                pressure.data(), touching.data(), static_cast<int>(pointerIds.size()), true,
+                device.buttonDown, device.widthMm, device.heightMm);
             device.completedHasScanTime = device.pendingHasScanTime;
             device.completedScanTime = device.pendingScanTime;
             device.pendingContacts.clear();
@@ -620,8 +591,8 @@ private:
     {
         RAWINPUTHEADER header = {};
         UINT headerSize = sizeof(header);
-        UINT headerBytes = GetRawInputData(rawInputHandle, RID_HEADER, &header,
-                                           &headerSize, sizeof(header));
+        UINT headerBytes =
+            GetRawInputData(rawInputHandle, RID_HEADER, &header, &headerSize, sizeof(header));
         if (headerBytes != sizeof(header) || header.dwType != RIM_TYPEHID) {
             return;
         }
@@ -633,34 +604,32 @@ private:
 
         UINT rawInputSize = 0;
         if (GetRawInputData(rawInputHandle, RID_INPUT, nullptr, &rawInputSize,
-                            sizeof(RAWINPUTHEADER)) != 0 || rawInputSize == 0) {
+                            sizeof(RAWINPUTHEADER)) != 0 ||
+            rawInputSize == 0) {
             return;
         }
 
         std::vector<BYTE> rawInputData(rawInputSize);
         UINT copiedSize = rawInputSize;
-        UINT copied = GetRawInputData(rawInputHandle, RID_INPUT, rawInputData.data(),
-                                      &copiedSize, sizeof(RAWINPUTHEADER));
+        UINT copied = GetRawInputData(rawInputHandle, RID_INPUT, rawInputData.data(), &copiedSize,
+                                      sizeof(RAWINPUTHEADER));
         if (copied == static_cast<UINT>(-1) || copied != copiedSize) {
             return;
         }
 
-        constexpr size_t rawHidDataOffset =
-                offsetof(RAWINPUT, data) + offsetof(RAWHID, bRawData);
+        constexpr size_t rawHidDataOffset = offsetof(RAWINPUT, data) + offsetof(RAWHID, bRawData);
         if (copiedSize < rawHidDataOffset) {
             return;
         }
 
         RAWINPUT* rawInput = reinterpret_cast<RAWINPUT*>(rawInputData.data());
-        if (rawInput->header.dwType != RIM_TYPEHID ||
-                rawInput->data.hid.dwSizeHid == 0 ||
-                rawInput->data.hid.dwCount == 0) {
+        if (rawInput->header.dwType != RIM_TYPEHID || rawInput->data.hid.dwSizeHid == 0 ||
+            rawInput->data.hid.dwCount == 0) {
             return;
         }
 
         const size_t availableReportBytes = copiedSize - rawHidDataOffset;
-        if (rawInput->data.hid.dwCount >
-                availableReportBytes / rawInput->data.hid.dwSizeHid) {
+        if (rawInput->data.hid.dwCount > availableReportBytes / rawInput->data.hid.dwSizeHid) {
             return;
         }
 
@@ -691,8 +660,7 @@ bool WindowsTouchpadInput::initialize(SDL_Window* window)
     return m_Impl->initialize(window);
 }
 
-void SDLCALL WindowsTouchpadInput::messageHook(void* userdata, void* hwnd,
-                                               unsigned int message,
+void SDLCALL WindowsTouchpadInput::messageHook(void* userdata, void* hwnd, unsigned int message,
                                                Uint64 wParam, Sint64 lParam)
 {
     static_cast<Impl*>(userdata)->handleMessage(hwnd, message, wParam, lParam);

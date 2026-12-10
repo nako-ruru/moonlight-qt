@@ -32,7 +32,8 @@ public:
 private:
     bool tryPollComputer(QNetworkAccessManager* nam, NvAddress address, bool& changed)
     {
-        NvHTTP http(address, 0, m_Computer->serverCert, !m_Computer->isNvidiaServerSoftware, nam, m_Computer->uuid);
+        NvHTTP http(address, 0, m_Computer->serverCert, !m_Computer->isNvidiaServerSoftware, nam,
+                    m_Computer->uuid);
 
         QString serverInfo;
         try {
@@ -830,7 +831,8 @@ private:
 
     void run()
     {
-        // Use the placeholder UID for the initial poll, then we'll switch to the real one if it's not GFE
+        // Use the placeholder UID for the initial poll, then we'll switch to the real one if it's
+        // not GFE
         NvHTTP http(m_Address, 0, QSslCertificate(), false);
 
         if (m_Mdns) {

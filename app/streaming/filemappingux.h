@@ -10,7 +10,8 @@
 
 namespace FileMappingUx {
 
-struct ProbeState {
+struct ProbeState
+{
     QMutex lock;
     bool pending = false;
     bool available = false;
@@ -20,7 +21,8 @@ struct ProbeState {
     QString diagnosticsPath;
 };
 
-struct MountState {
+struct MountState
+{
     QMutex lock;
     bool pending = false;
     bool ok = false;
@@ -33,17 +35,11 @@ struct MountState {
 QString stateName(OverlayMenuPanel::FileMappingState state);
 QString diagnosticsDirectory();
 QString diagnosticsPath();
-QString appendDiagnostic(const QString& event,
-                         const QString& detail = QString(),
-                         const QString& hostUuid = QString(),
-                         const QString& sessionId = QString());
+QString appendDiagnostic(const QString& event, const QString& detail = QString(),
+                         const QString& hostUuid = QString(), const QString& sessionId = QString());
 
-void startCapabilityProbe(NvComputer computer,
-                          std::shared_ptr<ProbeState> state,
-                          int timeoutMs);
-void startMount(NvComputer computer,
-                QString sessionId,
-                std::shared_ptr<MountState> state,
+void startCapabilityProbe(NvComputer computer, std::shared_ptr<ProbeState> state, int timeoutMs);
+void startMount(NvComputer computer, QString sessionId, std::shared_ptr<MountState> state,
                 int timeoutMs);
 
 } // namespace FileMappingUx

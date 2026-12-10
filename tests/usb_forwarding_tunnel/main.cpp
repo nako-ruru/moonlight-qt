@@ -12,12 +12,14 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
     if (args.size() != 10) {
-        QTextStream(stderr) << "usage: probe host port peer-cert client-cert key token-file busid local-port stop-file\n";
+        QTextStream(stderr) << "usage: probe host port peer-cert client-cert key token-file busid "
+                               "local-port stop-file\n";
         return 2;
     }
     const auto read = [](const QString &path) {
         QFile file(path);
-        if (!file.open(QIODevice::ReadOnly)) return QByteArray();
+        if (!file.open(QIODevice::ReadOnly))
+            return QByteArray();
         return file.readAll();
     };
     UsbForwarding::TunnelConfig config;
@@ -30,9 +32,8 @@ int main(int argc, char **argv)
     config.busId = args[7].toUtf8();
     config.localPort = args[8].toUShort();
     UsbForwarding::Tunnel tunnel(std::move(config));
-    QObject::connect(&tunnel, &UsbForwarding::Tunnel::forwarding, [] {
-        QTextStream(stdout) << "FORWARDING" << Qt::endl;
-    });
+    QObject::connect(&tunnel, &UsbForwarding::Tunnel::forwarding,
+                     [] { QTextStream(stdout) << "FORWARDING" << Qt::endl; });
     QObject::connect(&tunnel, &UsbForwarding::Tunnel::finished, [&](const QString &error) {
         QTextStream(stdout) << "FINISHED " << error << Qt::endl;
         app.exit(error.isEmpty() ? 0 : 1);
@@ -46,7 +47,10 @@ int main(int argc, char **argv)
         }
     });
     poll.start(20);
-    QTimer::singleShot(120000, &app, [&] { tunnel.stop(); app.exit(3); });
+    QTimer::singleShot(120000, &app, [&] {
+        tunnel.stop();
+        app.exit(3);
+    });
     QString error;
     if (!tunnel.start(&error)) {
         QTextStream(stderr) << error << Qt::endl;

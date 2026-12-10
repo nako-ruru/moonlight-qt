@@ -47,36 +47,35 @@ int find_nal_unit(uint8_t* buf, int size, int* nal_start, int* nal_end)
     *nal_end = 0;
 
     i = 0;
-    while (
-        (i + 2 < size) &&
-        (buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0x01) &&
-        (i + 3 >= size || buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0 || buf[i+3] != 0x01)
-        )
-    {
+    while ((i + 2 < size) && (buf[i] != 0 || buf[i + 1] != 0 || buf[i + 2] != 0x01) &&
+           (i + 3 >= size || buf[i] != 0 || buf[i + 1] != 0 || buf[i + 2] != 0 ||
+            buf[i + 3] != 0x01)) {
         i++;
     }
 
-    if (i + 2 >= size) { return 0; }
+    if (i + 2 >= size) {
+        return 0;
+    }
 
-    if (buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0x01)
-    {
+    if (buf[i] != 0 || buf[i + 1] != 0 || buf[i + 2] != 0x01) {
         i++;
     }
 
-    if (i + 2 >= size || buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0x01) { return 0; }
+    if (i + 2 >= size || buf[i] != 0 || buf[i + 1] != 0 || buf[i + 2] != 0x01) {
+        return 0;
+    }
     i += 3;
     *nal_start = i;
 
-    while (
-        (i + 2 < size) &&
-        (buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0) &&
-        (buf[i] != 0 || buf[i+1] != 0 || buf[i+2] != 0x01)
-        )
-    {
+    while ((i + 2 < size) && (buf[i] != 0 || buf[i + 1] != 0 || buf[i + 2] != 0) &&
+           (buf[i] != 0 || buf[i + 1] != 0 || buf[i + 2] != 0x01)) {
         i++;
     }
 
-    if (i + 2 >= size) { *nal_end = size; return (*nal_end - *nal_start); }
+    if (i + 2 >= size) {
+        *nal_end = size;
+        return (*nal_end - *nal_start);
+    }
 
     *nal_end = i;
     return (*nal_end - *nal_start);
@@ -85,32 +84,28 @@ int find_nal_unit(uint8_t* buf, int size, int* nal_start, int* nal_end)
 int rbsp_to_nal(const uint8_t* rbsp_buf, const int* rbsp_size, uint8_t* nal_buf, int* nal_size)
 {
     int i;
-    int j     = 1;
+    int j = 1;
     int count = 0;
 
-    if (*nal_size > 0) { nal_buf[0] = 0x00; }
+    if (*nal_size > 0) {
+        nal_buf[0] = 0x00;
+    }
 
-    for ( i = 0; i < *rbsp_size ; )
-    {
-        if ( j >= *nal_size )
-        {
+    for (i = 0; i < *rbsp_size;) {
+        if (j >= *nal_size) {
             return -1;
         }
 
-        if ( ( count == 2 ) && !(rbsp_buf[i] & 0xFC) )
-        {
+        if ((count == 2) && !(rbsp_buf[i] & 0xFC)) {
             nal_buf[j] = 0x03;
             j++;
             count = 0;
             continue;
         }
         nal_buf[j] = rbsp_buf[i];
-        if ( rbsp_buf[i] == 0x00 )
-        {
+        if (rbsp_buf[i] == 0x00) {
             count++;
-        }
-        else
-        {
+        } else {
             count = 0;
         }
         i++;
@@ -124,25 +119,20 @@ int rbsp_to_nal(const uint8_t* rbsp_buf, const int* rbsp_size, uint8_t* nal_buf,
 int nal_to_rbsp(const uint8_t* nal_buf, int* nal_size, uint8_t* rbsp_buf, int* rbsp_size)
 {
     int i;
-    int j     = 0;
+    int j = 0;
     int count = 0;
 
-    for( i = 0; i < *nal_size; i++ )
-    {
-        if( ( count == 2 ) && ( nal_buf[i] < 0x03) )
-        {
+    for (i = 0; i < *nal_size; i++) {
+        if ((count == 2) && (nal_buf[i] < 0x03)) {
             return -1;
         }
 
-        if( ( count == 2 ) && ( nal_buf[i] == 0x03) )
-        {
-            if((i < *nal_size - 1) && (nal_buf[i+1] > 0x03))
-            {
+        if ((count == 2) && (nal_buf[i] == 0x03)) {
+            if ((i < *nal_size - 1) && (nal_buf[i + 1] > 0x03)) {
                 return -1;
             }
 
-            if(i == *nal_size - 1)
-            {
+            if (i == *nal_size - 1) {
                 break;
             }
 
@@ -150,18 +140,14 @@ int nal_to_rbsp(const uint8_t* nal_buf, int* nal_size, uint8_t* rbsp_buf, int* r
             count = 0;
         }
 
-        if ( j >= *rbsp_size )
-        {
+        if (j >= *rbsp_size) {
             return -1;
         }
 
         rbsp_buf[j] = nal_buf[i];
-        if(nal_buf[i] == 0x00)
-        {
+        if (nal_buf[i] == 0x00) {
             count++;
-        }
-        else
-        {
+        } else {
             count = 0;
         }
         j++;

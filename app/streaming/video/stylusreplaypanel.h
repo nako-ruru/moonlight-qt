@@ -24,7 +24,8 @@ class StylusReplayPanel final : public QRasterWindow
     Q_OBJECT
 
 public:
-    enum class Action {
+    enum class Action
+    {
         ChooseRecording,
         StartReplay,
         StopReplay,
@@ -45,13 +46,8 @@ public:
     void showPanel(const QRect& parentGeometry);
     void closePanel();
 
-    void updateState(const QString& recordingSummary,
-                     const QString& replayStatus,
-                     int speed,
-                     int progress,
-                     bool recordingLoaded,
-                     bool replayPlaying,
-                     bool hostSupported,
+    void updateState(const QString& recordingSummary, const QString& replayStatus, int speed,
+                     int progress, bool recordingLoaded, bool replayPlaying, bool hostSupported,
                      bool mouseFilterEnabled);
 
 protected:
@@ -63,7 +59,8 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    enum class HitTarget {
+    enum class HitTarget
+    {
         None,
         Close,
         ChooseRecording,

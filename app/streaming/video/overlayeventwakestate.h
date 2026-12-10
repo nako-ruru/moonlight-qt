@@ -11,25 +11,15 @@ public:
     bool request()
     {
         bool expected = false;
-        return m_Pending.compare_exchange_strong(
-                expected, true, std::memory_order_acq_rel);
+        return m_Pending.compare_exchange_strong(expected, true, std::memory_order_acq_rel);
     }
 
-    bool isPending() const
-    {
-        return m_Pending.load(std::memory_order_acquire);
-    }
+    bool isPending() const { return m_Pending.load(std::memory_order_acquire); }
 
-    bool take()
-    {
-        return m_Pending.exchange(false, std::memory_order_acq_rel);
-    }
+    bool take() { return m_Pending.exchange(false, std::memory_order_acq_rel); }
 
-    void clear()
-    {
-        m_Pending.store(false, std::memory_order_release);
-    }
+    void clear() { m_Pending.store(false, std::memory_order_release); }
 
 private:
-    std::atomic_bool m_Pending{false};
+    std::atomic_bool m_Pending{ false };
 };

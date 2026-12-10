@@ -23,8 +23,7 @@ void settleQtEvents(OverlayMenuButton& button)
         button.beginEventProcessing();
         QCoreApplication::processEvents(QEventLoop::AllEvents);
     }
-    require(!button.needsEventProcessing(),
-            "overlay button event processing must settle");
+    require(!button.needsEventProcessing(), "overlay button event processing must settle");
 }
 }
 
@@ -37,8 +36,7 @@ int main(int argc, char* argv[])
 #else
     QTemporaryDir settingsDirectory;
     require(settingsDirectory.isValid(), "temporary settings directory must be available");
-    qputenv("MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR",
-            settingsDirectory.path().toLocal8Bit());
+    qputenv("MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR", settingsDirectory.path().toLocal8Bit());
 
     QGuiApplication app(argc, argv);
     OverlayMenuButton button;
@@ -78,8 +76,7 @@ int main(int argc, char* argv[])
         DispatchMessageW(&finalMessage);
     }
 
-    require(button.needsEventProcessing(),
-            "native button input must request Qt event processing");
+    require(button.needsEventProcessing(), "native button input must request Qt event processing");
     require(wakeCount - settledWakeCount >= nativeMessageCount / 1000,
             "each consumed native input burst must wake the owner loop");
 
@@ -90,8 +87,7 @@ int main(int argc, char* argv[])
 
     settleQtEvents(button);
     button.hideButton();
-    require(!button.needsEventProcessing(),
-            "hidden button must not keep the Qt event pump active");
+    require(!button.needsEventProcessing(), "hidden button must not keep the Qt event pump active");
 
     button.showButton(100, 100, 800, 600);
     settleQtEvents(button);

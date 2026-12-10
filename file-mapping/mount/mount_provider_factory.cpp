@@ -85,14 +85,11 @@ QList<MountProviderPtr> createDefaultMountProviders()
 #else
     const MountProviderKind nativeKind = platformNativeMountProviderKind();
     providers.append(std::make_shared<UnavailableMountProvider>(
-                         nativeKind,
-                         nativeProviderName(nativeKind),
-                         nativeUnavailableMessage(nativeKind)));
+        nativeKind, nativeProviderName(nativeKind), nativeUnavailableMessage(nativeKind)));
 #endif
     providers.append(std::make_shared<UnavailableMountProvider>(
-                         MountProviderKind::Fallback,
-                         nativeProviderName(MountProviderKind::Fallback),
-                         QStringLiteral("Moonlight's built-in host files browser is not available yet.")));
+        MountProviderKind::Fallback, nativeProviderName(MountProviderKind::Fallback),
+        QStringLiteral("Moonlight's built-in host files browser is not available yet.")));
     return providers;
 }
 

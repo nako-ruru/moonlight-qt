@@ -45,7 +45,7 @@ OverlayManager::OverlayManager() :
     // 这里恢复为固定字号，保持覆盖层外观稳定。
     m_Overlays[OverlayType::OverlayDebug].color = {0xBD, 0xF9, 0xE7, 0xFF};
     m_Overlays[OverlayType::OverlayDebug].fontSize = 20;
-    m_Overlays[OverlayType::OverlayDebug].bgcolor = {0x00, 0x00, 0x00, 0x66};
+    m_Overlays[OverlayType::OverlayDebug].bgcolor = { 0x00, 0x00, 0x00, 0x66 };
     m_Overlays[OverlayType::OverlayDebug].textAlignment = TextAlignment::AlignBottom;
 
     m_Overlays[OverlayType::OverlayStatusUpdate].color = {0xCC, 0x00, 0x00, 0xFF};
@@ -214,8 +214,7 @@ void OverlayManager::notifyOverlayUpdated(OverlayType type)
         if (formattedSurface != nullptr) {
             SDL_AtomicSetPtr((void **)&m_Overlays[type].surface, formattedSurface);
         } else {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                       "格式化文本渲染失败");
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "格式化文本渲染失败");
         }
     }
 
@@ -401,9 +400,8 @@ SDL_Surface* OverlayManager::renderFormattedText(OverlayType type, const std::ve
         }
 
         // 使用优化的平滑文本渲染方法
-        SDL_Surface* surface = renderSmoothTextSegment(font, segment.text,
-                                                     m_Overlays[type].color,
-                                                     m_Overlays[type].bgcolor);
+        SDL_Surface* surface = renderSmoothTextSegment(font, segment.text, m_Overlays[type].color,
+                                                       m_Overlays[type].bgcolor);
 
         if (surface != nullptr) {
             segmentSurfaces.push_back(surface);
@@ -447,11 +445,9 @@ SDL_Surface* OverlayManager::renderFormattedText(OverlayType type, const std::ve
 
     // 用背景色填充组合表面
     SDL_FillRect(combinedSurface, nullptr,
-                SDL_MapRGBA(combinedSurface->format,
-                           m_Overlays[type].bgcolor.r,
-                           m_Overlays[type].bgcolor.g,
-                           m_Overlays[type].bgcolor.b,
-                           m_Overlays[type].bgcolor.a));
+                 SDL_MapRGBA(combinedSurface->format, m_Overlays[type].bgcolor.r,
+                             m_Overlays[type].bgcolor.g, m_Overlays[type].bgcolor.b,
+                             m_Overlays[type].bgcolor.a));
 
     // 将所有片段复制到组合表面，使用精确的基线对齐
     int currentX = padding;
@@ -637,8 +633,9 @@ int OverlayManager::calculateTextBaseline(TTF_Font* font)
     return TTF_FontAscent(font);
 }
 
-void OverlayManager::calculateSegmentMetrics(const std::vector<TextSegment>& segments, OverlayType type,
-                                           int& totalWidth, int& maxHeight, int& maxAscent, int& maxDescent)
+void OverlayManager::calculateSegmentMetrics(const std::vector<TextSegment>& segments,
+                                             OverlayType type, int& totalWidth, int& maxHeight,
+                                             int& maxAscent, int& maxDescent)
 {
     totalWidth = 0;
     maxHeight = 0;

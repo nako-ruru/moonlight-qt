@@ -35,17 +35,13 @@ private slots:
     handleBoxArtLoadComplete(NvComputer* computer, NvApp app, QUrl image);
 
 private:
-    QUrl
-    loadBoxArtFromNetwork(NvComputer* computer, const NvApp& app);
+    QUrl loadBoxArtFromNetwork(NvComputer* computer, const NvApp& app);
 
-    static bool
-    isPlaceholderBoxArt(const QSize& size);
+    static bool isPlaceholderBoxArt(const QSize& size);
 
-    bool
-    isCachedPlaceholderBoxArt(const QString& cachePath);
+    bool isCachedPlaceholderBoxArt(const QString& cachePath);
 
-    void
-    rememberPlaceholderBoxArt(const QString& cachePath, bool isPlaceholder);
+    void rememberPlaceholderBoxArt(const QString& cachePath, bool isPlaceholder);
 
     QString
     getFilePathForBoxArt(NvComputer* computer, int appId);

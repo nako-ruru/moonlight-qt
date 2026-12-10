@@ -46,13 +46,27 @@ std::string jsonEscape(const std::string& value)
     escaped.reserve(value.size());
     for (const char c : value) {
         switch (c) {
-        case '"': escaped += "\\\""; break;
-        case '\\': escaped += "\\\\"; break;
-        case '\b': escaped += "\\b"; break;
-        case '\f': escaped += "\\f"; break;
-        case '\n': escaped += "\\n"; break;
-        case '\r': escaped += "\\r"; break;
-        case '\t': escaped += "\\t"; break;
+        case '"':
+            escaped += "\\\"";
+            break;
+        case '\\':
+            escaped += "\\\\";
+            break;
+        case '\b':
+            escaped += "\\b";
+            break;
+        case '\f':
+            escaped += "\\f";
+            break;
+        case '\n':
+            escaped += "\\n";
+            break;
+        case '\r':
+            escaped += "\\r";
+            break;
+        case '\t':
+            escaped += "\\t";
+            break;
         default:
             if (static_cast<unsigned char>(c) < 0x20) {
                 char buffer[8];
@@ -67,8 +81,8 @@ std::string jsonEscape(const std::string& value)
 }
 
 // stdout 单行 ERROR（协议约定的失败路径）。
-void printErrorLine(std::string_view error, std::string_view busId = {},
-                    int code = 0, const std::string& detail = {})
+void printErrorLine(std::string_view error, std::string_view busId = {}, int code = 0,
+                    const std::string& detail = {})
 {
     std::cout << "ERROR {\"error\":\"" << error << '"';
     if (!busId.empty()) {
@@ -97,8 +111,8 @@ std::string deviceBusId(libusb_device* device)
             busid += std::to_string(ports[i]);
         }
     } else {
-        busid += "-" + std::to_string(libusb_get_device_address(device))
-              + ":" + std::to_string(libusb_get_port_number(device));
+        busid += "-" + std::to_string(libusb_get_device_address(device)) + ":" +
+                 std::to_string(libusb_get_port_number(device));
     }
     return busid;
 }
@@ -110,8 +124,7 @@ std::string stringDescriptor(libusb_device_handle* handle, uint8_t index)
     }
     char buffer[256];
     const int length = libusb_get_string_descriptor_ascii(
-                handle, index, reinterpret_cast<unsigned char*>(buffer),
-                sizeof(buffer) - 1);
+        handle, index, reinterpret_cast<unsigned char*>(buffer), sizeof(buffer) - 1);
     if (length <= 0) {
         return {};
     }
@@ -162,8 +175,7 @@ int runList()
     libusb_device** devices = nullptr;
     const ssize_t count = libusb_get_device_list(nullptr, &devices);
     if (count < 0) {
-        printErrorLine("enumerate_failed", {}, 0,
-                       libusb_error_name(static_cast<int>(count)));
+        printErrorLine("enumerate_failed", {}, 0, libusb_error_name(static_cast<int>(count)));
         return 1;
     }
 
@@ -193,8 +205,8 @@ int runList()
         }
 
         char vidPid[12];
-        std::snprintf(vidPid, sizeof(vidPid), "%04x:%04x",
-                      descriptor.idVendor, descriptor.idProduct);
+        std::snprintf(vidPid, sizeof(vidPid), "%04x:%04x", descriptor.idVendor,
+                      descriptor.idProduct);
 
         if (!first) {
             json += ",";
@@ -219,8 +231,8 @@ int runList()
     return 0;
 }
 
-int runServe(const std::vector<std::string>& bindBusIds,
-             const std::string& listenHost, uint16_t listenPort)
+int runServe(const std::vector<std::string>& bindBusIds, const std::string& listenHost,
+             uint16_t listenPort)
 {
     // 默认配置即所需：skip_hub=true、auto_bind_hotplug=false（热插拔监控仍会
     // 清理已绑定的失效设备，只是不会自动把新设备加进来）。
@@ -249,8 +261,7 @@ int runServe(const std::vector<std::string>& bindBusIds,
         }
     }
 
-    const asio::ip::tcp::endpoint endpoint(asio::ip::make_address(listenHost),
-                                           listenPort);
+    const asio::ip::tcp::endpoint endpoint(asio::ip::make_address(listenHost), listenPort);
     const usbipdcpp::error_code error = server.start(endpoint);
     if (error) {
         printErrorLine("listen_failed", {}, 0, error.message());
@@ -281,11 +292,10 @@ int runServe(const std::vector<std::string>& bindBusIds,
 
 void usage()
 {
-    std::fprintf(stderr,
-                 "usage: moonlight-usbd --version\n"
-                 "       moonlight-usbd list --json\n"
-                 "       moonlight-usbd serve --bind <busid> [--bind <busid>...]"
-                 " --listen <host:port>\n");
+    std::fprintf(stderr, "usage: moonlight-usbd --version\n"
+                         "       moonlight-usbd list --json\n"
+                         "       moonlight-usbd serve --bind <busid> [--bind <busid>...]"
+                         " --listen <host:port>\n");
 }
 
 } // namespace
@@ -304,9 +314,8 @@ int main(int argc, char** argv)
     pthread_sigmask(SIG_BLOCK, &kTerminationSignals, nullptr);
 
     if (argc == 2 && std::string_view(argv[1]) == "--version") {
-        std::cout << "moonlight-usbd " << MOONLIGHT_USB_HELPER_VERSION
-                  << " (usbipdcpp v" << USBIPDCPP_PINNED_VERSION << ")"
-                  << std::endl;
+        std::cout << "moonlight-usbd " << MOONLIGHT_USB_HELPER_VERSION << " (usbipdcpp v"
+                  << USBIPDCPP_PINNED_VERSION << ")" << std::endl;
         return 0;
     }
 

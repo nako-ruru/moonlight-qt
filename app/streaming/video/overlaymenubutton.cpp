@@ -53,9 +53,9 @@ bool mouseEventComesFromTouch(QMouseEvent* event)
 #ifdef Q_OS_WIN32
 struct OverlayMenuButton::NativeEventMonitor
 {
-    using SetWindowSubclassFn = BOOL (WINAPI *)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR);
-    using RemoveWindowSubclassFn = BOOL (WINAPI *)(HWND, SUBCLASSPROC, UINT_PTR);
-    using DefSubclassProcFn = LRESULT (WINAPI *)(HWND, UINT, WPARAM, LPARAM);
+    using SetWindowSubclassFn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR);
+    using RemoveWindowSubclassFn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR);
+    using DefSubclassProcFn = LRESULT(WINAPI*)(HWND, UINT, WPARAM, LPARAM);
 
     struct SubclassApis
     {
@@ -65,12 +65,12 @@ struct OverlayMenuButton::NativeEventMonitor
             if (!module) {
                 return;
             }
-            setWindowSubclass = reinterpret_cast<SetWindowSubclassFn>(
-                    GetProcAddress(module, "SetWindowSubclass"));
+            setWindowSubclass =
+                reinterpret_cast<SetWindowSubclassFn>(GetProcAddress(module, "SetWindowSubclass"));
             removeWindowSubclass = reinterpret_cast<RemoveWindowSubclassFn>(
-                    GetProcAddress(module, "RemoveWindowSubclass"));
-            defSubclassProc = reinterpret_cast<DefSubclassProcFn>(
-                    GetProcAddress(module, "DefSubclassProc"));
+                GetProcAddress(module, "RemoveWindowSubclass"));
+            defSubclassProc =
+                reinterpret_cast<DefSubclassProcFn>(GetProcAddress(module, "DefSubclassProc"));
         }
 
         bool available() const
@@ -86,10 +86,7 @@ struct OverlayMenuButton::NativeEventMonitor
 
     explicit NativeEventMonitor(OverlayMenuButton* owner) : owner(owner) {}
 
-    ~NativeEventMonitor()
-    {
-        detach();
-    }
+    ~NativeEventMonitor() { detach(); }
 
     static SubclassApis& apis()
     {
@@ -100,7 +97,7 @@ struct OverlayMenuButton::NativeEventMonitor
     static bool shouldWakeForMessage(UINT message)
     {
         if ((message >= WM_MOUSEFIRST && message <= WM_MOUSELAST) ||
-                (message >= 0x0241 && message <= 0x0253)) {
+            (message >= 0x0241 && message <= 0x0253)) {
             return true;
         }
 
@@ -124,8 +121,7 @@ struct OverlayMenuButton::NativeEventMonitor
         }
     }
 
-    static LRESULT CALLBACK subclassProc(HWND hwnd, UINT message,
-                                         WPARAM wParam, LPARAM lParam,
+    static LRESULT CALLBACK subclassProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
                                          UINT_PTR, DWORD_PTR refData)
     {
         auto* monitor = reinterpret_cast<NativeEventMonitor*>(refData);
@@ -193,8 +189,7 @@ OverlayMenuButton::OverlayMenuButton(QWindow* parent, OverlayWindowMode windowMo
 
 OverlayMenuButton::~OverlayMenuButton()
 {
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
     m_NativeEventMonitor.reset();
 #endif
 }
@@ -211,8 +206,7 @@ bool OverlayMenuButton::needsEventProcessing() const
         return false;
     }
 
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
     // Keep pumping throughout a gesture even if the native monitor misses the
     // next motion/release. Only an idle button can rely on native wakeups.
     // If native monitoring is unavailable, retain continuous processing.
@@ -257,21 +251,18 @@ void OverlayMenuButton::requestButtonUpdate()
     requestUpdate();
 }
 
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
 void OverlayMenuButton::ensureNativeEventMonitor()
 {
     if (!m_NativeEventMonitor) {
 #if defined(Q_OS_WIN32)
         m_NativeEventMonitor = std::make_unique<NativeEventMonitor>(this);
 #elif defined(Q_OS_DARWIN)
-        m_NativeEventMonitor = std::make_unique<MacOverlayEventMonitor>([this]() {
-            requestEventProcessing();
-        });
+        m_NativeEventMonitor =
+            std::make_unique<MacOverlayEventMonitor>([this]() { requestEventProcessing(); });
 #elif defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
-        m_NativeEventMonitor = std::make_unique<LinuxDisplayEventMonitor>([this]() {
-            requestEventProcessing();
-        });
+        m_NativeEventMonitor =
+            std::make_unique<LinuxDisplayEventMonitor>([this]() { requestEventProcessing(); });
 #endif
     }
 
@@ -283,7 +274,8 @@ void OverlayMenuButton::ensureNativeEventMonitor()
     const auto nativeWindow = static_cast<std::uintptr_t>(winId());
 #endif
     if (!m_NativeEventMonitor->attach(nativeWindow)) {
-        qWarning("Failed to monitor native overlay button events; using continuous Qt event processing");
+        qWarning(
+            "Failed to monitor native overlay button events; using continuous Qt event processing");
     }
 }
 
@@ -304,28 +296,22 @@ void OverlayMenuButton::repositionTo(int parentX, int parentY, int parentW, int 
 
     QPoint newPosition;
     if (m_InputSource != InputSource::None) {
-        const QPoint parentTranslation = previousParentGeometry.isValid()
+        const QPoint parentTranslation =
+            previousParentGeometry.isValid()
                 ? m_ParentGeometry.topLeft() - previousParentGeometry.topLeft()
                 : QPoint();
-        newPosition = OverlayButtonPlacement::clamp(
-                previousPosition + parentTranslation,
-                m_ParentGeometry,
-                QSize(kButtonSize, kButtonSize),
-                kMargin);
+        newPosition =
+            OverlayButtonPlacement::clamp(previousPosition + parentTranslation, m_ParentGeometry,
+                                          QSize(kButtonSize, kButtonSize), kMargin);
         // Keep the active drag origin aligned with any parent movement or
         // resize so the next pointer event cannot jump back to stale bounds.
         m_WindowPositionAtPress += newPosition - previousPosition;
-    }
-    else if (m_NormalizedPosition) {
-        newPosition = OverlayButtonPlacement::resolve(
-                *m_NormalizedPosition,
-                m_ParentGeometry,
-                QSize(kButtonSize, kButtonSize),
-                kMargin);
-    }
-    else {
+    } else if (m_NormalizedPosition) {
+        newPosition = OverlayButtonPlacement::resolve(*m_NormalizedPosition, m_ParentGeometry,
+                                                      QSize(kButtonSize, kButtonSize), kMargin);
+    } else {
         newPosition = OverlayButtonPlacement::defaultPosition(
-                m_ParentGeometry, QSize(kButtonSize, kButtonSize), kMargin);
+            m_ParentGeometry, QSize(kButtonSize, kButtonSize), kMargin);
     }
 
     setGeometry(QRect(clampToParent(newPosition), QSize(kButtonSize, kButtonSize)));
@@ -339,8 +325,7 @@ void OverlayMenuButton::showButton(int parentX, int parentY, int parentW, int pa
     repositionTo(parentX, parentY, parentW, parentH);
     m_ButtonVisible.store(true, std::memory_order_release);
     show();
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
     ensureNativeEventMonitor();
 #endif
     raise();
@@ -351,8 +336,7 @@ void OverlayMenuButton::hideButton()
 {
     cancelInteraction();
     m_ButtonVisible.store(false, std::memory_order_release);
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
     detachNativeEventMonitor();
 #endif
     m_EventWakeState.clear();
@@ -430,8 +414,8 @@ bool OverlayMenuButton::handleExternalTouchRelease(qint64 touchId, const QPoint&
 
 QPoint OverlayMenuButton::clampToParent(const QPoint& position) const
 {
-    return OverlayButtonPlacement::clamp(
-            position, m_ParentGeometry, QSize(kButtonSize, kButtonSize), kMargin);
+    return OverlayButtonPlacement::clamp(position, m_ParentGeometry,
+                                         QSize(kButtonSize, kButtonSize), kMargin);
 }
 
 void OverlayMenuButton::beginInteraction(InputSource source, const QPoint& globalPosition)
@@ -454,7 +438,7 @@ void OverlayMenuButton::updateInteraction(const QPoint& globalPosition)
 
     const QPoint delta = globalPosition - m_PressGlobalPosition;
     if (!m_Dragging &&
-            delta.manhattanLength() >= QGuiApplication::styleHints()->startDragDistance()) {
+        delta.manhattanLength() >= QGuiApplication::styleHints()->startDragDistance()) {
         m_Dragging = true;
         setCursor(Qt::ClosedHandCursor);
     }
@@ -479,7 +463,7 @@ void OverlayMenuButton::finishInteraction(const QPoint& globalPosition)
 
     if (dragged && m_ParentGeometry.isValid()) {
         m_NormalizedPosition = OverlayButtonPlacement::normalize(
-                position(), m_ParentGeometry, QSize(kButtonSize, kButtonSize), kMargin);
+            position(), m_ParentGeometry, QSize(kButtonSize, kButtonSize), kMargin);
         if (!m_PositionStore.save(*m_NormalizedPosition)) {
             qWarning("Failed to save the device-local overlay button position");
         }
@@ -511,8 +495,7 @@ void OverlayMenuButton::cancelInteraction()
 
     if (m_Hovered) {
         setCursor(Qt::OpenHandCursor);
-    }
-    else {
+    } else {
         unsetCursor();
     }
 }
@@ -647,17 +630,15 @@ void OverlayMenuButton::touchEvent(QTouchEvent* event)
                                           : point.globalPosition().toPoint();
         if (point.state() == QEventPoint::Released) {
             finishInteraction(globalPosition);
-        }
-        else if (event->type() == QEvent::TouchUpdate) {
+        } else if (event->type() == QEvent::TouchUpdate) {
             updateInteraction(globalPosition);
-        }
-        else if (event->type() == QEvent::TouchEnd) {
+        } else if (event->type() == QEvent::TouchEnd) {
             finishInteraction(globalPosition);
         }
         break;
     }
-    if (event->type() == QEvent::TouchEnd &&
-            !foundTrackedPoint && m_InputSource == InputSource::Touch) {
+    if (event->type() == QEvent::TouchEnd && !foundTrackedPoint &&
+        m_InputSource == InputSource::Touch) {
         cancelInteraction();
     }
 #else
@@ -690,17 +671,15 @@ void OverlayMenuButton::touchEvent(QTouchEvent* event)
                                           : point.screenPos().toPoint();
         if (point.state() == Qt::TouchPointReleased) {
             finishInteraction(globalPosition);
-        }
-        else if (event->type() == QEvent::TouchUpdate) {
+        } else if (event->type() == QEvent::TouchUpdate) {
             updateInteraction(globalPosition);
-        }
-        else if (event->type() == QEvent::TouchEnd) {
+        } else if (event->type() == QEvent::TouchEnd) {
             finishInteraction(globalPosition);
         }
         break;
     }
-    if (event->type() == QEvent::TouchEnd &&
-            !foundTrackedPoint && m_InputSource == InputSource::Touch) {
+    if (event->type() == QEvent::TouchEnd && !foundTrackedPoint &&
+        m_InputSource == InputSource::Touch) {
         cancelInteraction();
     }
 #endif
@@ -716,8 +695,7 @@ bool OverlayMenuButton::event(QEvent* ev)
         m_Hovered = false;
         setOpacity(0.35);
         requestButtonUpdate();
-    }
-    else if (ev->type() == QEvent::UngrabMouse && m_InputSource == InputSource::Mouse) {
+    } else if (ev->type() == QEvent::UngrabMouse && m_InputSource == InputSource::Mouse) {
         cancelInteraction();
     }
     return QRasterWindow::event(ev);

@@ -70,7 +70,8 @@ bool UsbForwardingLocalServer::start(const QStringList& busIds, quint16* actualP
         return false;
     }
 
-    QStringList arguments = { QStringLiteral("serve"), QStringLiteral("--listen"), QStringLiteral("127.0.0.1:0") };
+    QStringList arguments = { QStringLiteral("serve"), QStringLiteral("--listen"),
+                              QStringLiteral("127.0.0.1:0") };
     for (const QString& busId : busIds) {
         arguments << QStringLiteral("--bind") << busId;
     }
@@ -128,8 +129,8 @@ bool UsbForwardingLocalServer::start(const QStringList& busIds, quint16* actualP
                             m_StderrTail.remove(0, m_StderrTail.size() - STDERR_TAIL_LIMIT);
                         }
                     };
-                    QObject::connect(m_Process, &QProcess::readyReadStandardError,
-                                     m_Process, drainStderr);
+                    QObject::connect(m_Process, &QProcess::readyReadStandardError, m_Process,
+                                     drainStderr);
                     drainStderr();
                     return true;
                 }
@@ -141,7 +142,8 @@ bool UsbForwardingLocalServer::start(const QStringList& busIds, quint16* actualP
                 const QByteArray stderrTail = m_Process->readAllStandardError();
                 *error = QString::fromLatin1(line);
                 if (!stderrTail.trimmed().isEmpty()) {
-                    *error += QStringLiteral(" | ") + QString::fromLocal8Bit(stderrTail.split('\n').first());
+                    *error += QStringLiteral(" | ") +
+                              QString::fromLocal8Bit(stderrTail.split('\n').first());
                 }
                 stop();
                 return false;
@@ -158,7 +160,8 @@ bool UsbForwardingLocalServer::start(const QStringList& busIds, quint16* actualP
             *error = QStringLiteral("helper_exited_early");
             const QByteArray stderrTail = m_Process->readAllStandardError();
             if (!stderrTail.trimmed().isEmpty()) {
-                *error += QStringLiteral(" | ") + QString::fromLocal8Bit(stderrTail.split('\n').first());
+                *error +=
+                    QStringLiteral(" | ") + QString::fromLocal8Bit(stderrTail.split('\n').first());
             }
             stop();
             return false;

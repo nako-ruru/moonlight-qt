@@ -9,7 +9,8 @@
 class OverlayToastEventState
 {
 public:
-    enum class Phase {
+    enum class Phase
+    {
         Hidden,
         Static,
         Fading,
@@ -31,9 +32,8 @@ public:
 
     bool needsEventProcessing(std::int64_t nowMs) const
     {
-        return m_Pending ||
-                m_Phase == Phase::Fading ||
-                (m_Phase == Phase::Static && nowMs >= m_DeadlineMs);
+        return m_Pending || m_Phase == Phase::Fading ||
+               (m_Phase == Phase::Static && nowMs >= m_DeadlineMs);
     }
 
     int nextEventDelayMs(std::int64_t nowMs) const
@@ -64,10 +64,7 @@ public:
         return false;
     }
 
-    void finishFade()
-    {
-        cancel();
-    }
+    void finishFade() { cancel(); }
 
     bool isVisible() const { return m_Phase != Phase::Hidden; }
     bool isFading() const { return m_Phase == Phase::Fading; }

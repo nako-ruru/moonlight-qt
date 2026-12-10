@@ -30,16 +30,12 @@ qreal medianOf(QVector<int> values)
 
 } // namespace
 
-CursorShapeMetrics measureCursorShape(int width,
-                                      int height,
-                                      int hotspotX,
-                                      int hotspotY,
+CursorShapeMetrics measureCursorShape(int width, int height, int hotspotX, int hotspotY,
                                       const QByteArray& bgra)
 {
     CursorShapeMetrics metrics;
 
-    if (width <= 0 || height <= 0 ||
-        width > MaxCursorDimension || height > MaxCursorDimension) {
+    if (width <= 0 || height <= 0 || width > MaxCursorDimension || height > MaxCursorDimension) {
         return metrics;
     }
 
@@ -89,15 +85,10 @@ CursorShapeMetrics measureCursorShape(int width,
     metrics.boxWidth = boxWidth;
     metrics.boxHeight = boxHeight;
     metrics.fill = static_cast<qreal>(opaqueCount) / (boxWidth * boxHeight);
-    metrics.hotspotX = boxWidth > 1
-                           ? qBound(0.0,
-                                    static_cast<qreal>(hotspotX - left) / (boxWidth - 1),
-                                    1.0)
-                           : 0.0;
+    metrics.hotspotX =
+        boxWidth > 1 ? qBound(0.0, static_cast<qreal>(hotspotX - left) / (boxWidth - 1), 1.0) : 0.0;
     metrics.hotspotY = boxHeight > 1
-                           ? qBound(0.0,
-                                    static_cast<qreal>(hotspotY - top) / (boxHeight - 1),
-                                    1.0)
+                           ? qBound(0.0, static_cast<qreal>(hotspotY - top) / (boxHeight - 1), 1.0)
                            : 0.0;
 
     int matchV = 0;
@@ -111,8 +102,7 @@ CursorShapeMetrics measureCursorShape(int width,
             if (box[y * boxWidth + x] == box[(boxHeight - 1 - y) * boxWidth + x]) {
                 matchH++;
             }
-            if (box[y * boxWidth + x] ==
-                box[(boxHeight - 1 - y) * boxWidth + (boxWidth - 1 - x)]) {
+            if (box[y * boxWidth + x] == box[(boxHeight - 1 - y) * boxWidth + (boxWidth - 1 - x)]) {
                 matchRot180++;
             }
         }
@@ -144,8 +134,7 @@ CursorShapeMetrics measureCursorShape(int width,
     const qreal varY = sumYY / opaqueCount - meanY * meanY;
     if (varX > 0.0 && varY > 0.0) {
         const qreal covXY = sumXY / opaqueCount - meanX * meanY;
-        metrics.diagonalCorrelation =
-            qBound(-1.0, covXY / std::sqrt(varX * varY), 1.0);
+        metrics.diagonalCorrelation = qBound(-1.0, covXY / std::sqrt(varX * varY), 1.0);
     }
 
     // 正中那块的不透明占比。圆环中间是空的，四向箭头和十字的臂在中心交汇是实的。
@@ -161,8 +150,7 @@ CursorShapeMetrics measureCursorShape(int width,
             }
         }
     }
-    metrics.centerFill =
-        static_cast<qreal>(centerOpaque) / (centerWidth * centerHeight);
+    metrics.centerFill = static_cast<qreal>(centerOpaque) / (centerWidth * centerHeight);
 
     QVector<int> rowWidths(boxHeight, 0);
     for (int y = 0; y < boxHeight; y++) {
@@ -176,8 +164,7 @@ CursorShapeMetrics measureCursorShape(int width,
     const qreal medianRow = medianOf(rowWidths);
     const auto widestRow = std::max_element(rowWidths.cbegin(), rowWidths.cend());
     const int maxRow = *widestRow;
-    const int widestRowIndex =
-        static_cast<int>(std::distance(rowWidths.cbegin(), widestRow));
+    const int widestRowIndex = static_cast<int>(std::distance(rowWidths.cbegin(), widestRow));
 
     const int topRows = qMax(1, boxHeight * 15 / 100);
     int topSum = 0;
@@ -191,8 +178,7 @@ CursorShapeMetrics measureCursorShape(int width,
         metrics.firstRowRatio = static_cast<qreal>(rowWidths[0]) / maxRow;
     }
     if (boxHeight > 1) {
-        metrics.widestRowPosition =
-            static_cast<qreal>(widestRowIndex) / (boxHeight - 1);
+        metrics.widestRowPosition = static_cast<qreal>(widestRowIndex) / (boxHeight - 1);
     }
 
     const int upperHalf = qMax(1, boxHeight / 2);
@@ -213,11 +199,9 @@ NativeCursorShape classifyCursorShape(const CursorShapeMetrics& metrics)
     }
 
     // >1 表示竖着长
-    const qreal tallness =
-        static_cast<qreal>(metrics.boxHeight) / metrics.boxWidth;
-    const bool centeredHotspot =
-        metrics.hotspotX >= 0.30 && metrics.hotspotX <= 0.70 &&
-        metrics.hotspotY >= 0.30 && metrics.hotspotY <= 0.70;
+    const qreal tallness = static_cast<qreal>(metrics.boxHeight) / metrics.boxWidth;
+    const bool centeredHotspot = metrics.hotspotX >= 0.30 && metrics.hotspotX <= 0.70 &&
+                                 metrics.hotspotY >= 0.30 && metrics.hotspotY <= 0.70;
     const bool nearSquare = tallness >= 0.80 && tallness <= 1.25;
 
     // I 型：细长、左右对称、热点居中，而且第一行就是最宽的那道衬线。
@@ -226,17 +210,14 @@ NativeCursorShape classifyCursorShape(const CursorShapeMetrics& metrics)
     //
     // tallness 这一档是照实测定的：Windows 64×64 的 I 型包围盒是 21×36，比值只有
     // 1.71 —— 衬线相对整体高度比想象的宽。原先按 1.8 卡，真货全被挡在外面。
-    if (tallness >= 1.5 && metrics.fill <= 0.60 && metrics.symV >= 0.85 &&
-        centeredHotspot &&
+    if (tallness >= 1.5 && metrics.fill <= 0.60 && metrics.symV >= 0.85 && centeredHotspot &&
         metrics.firstRowRatio >= 0.90 && metrics.topWidthRatio >= 1.5) {
         return NativeCursorShape::IBeam;
     }
 
     // 箭头：热点钉在左上角，顶端是尖的、三角头部自上而下变宽，左右明显不对称
-    if (metrics.hotspotX <= 0.20 && metrics.hotspotY <= 0.20 &&
-        tallness >= 1.15 && tallness <= 2.6 &&
-        metrics.symV <= 0.65 &&
-        metrics.firstRowRatio <= 0.35 &&
+    if (metrics.hotspotX <= 0.20 && metrics.hotspotY <= 0.20 && tallness >= 1.15 &&
+        tallness <= 2.6 && metrics.symV <= 0.65 && metrics.firstRowRatio <= 0.35 &&
         metrics.topMonotoneViolations <= 2) {
         return NativeCursorShape::Arrow;
     }
@@ -249,12 +230,9 @@ NativeCursorShape classifyCursorShape(const CursorShapeMetrics& metrics)
     // corr=-0.540。corr 是负的，因为质量分成两坨——箭头在左侧竖着铺，圆环在右上角。
     // 圈是转的，逐帧会抖，所以卡得紧的都是不随转动变化的量（包围盒、热点），corr 这
     // 类会抖的只当个方向性的粗筛。
-    if (metrics.hotspotX <= 0.15 &&
-        metrics.hotspotY > 0.20 && metrics.hotspotY <= 0.45 &&
-        tallness >= 0.90 && tallness <= 1.60 &&
-        metrics.fill >= 0.25 && metrics.fill <= 0.65 &&
-        metrics.symV <= 0.70 &&
-        metrics.diagonalCorrelation <= -0.25) {
+    if (metrics.hotspotX <= 0.15 && metrics.hotspotY > 0.20 && metrics.hotspotY <= 0.45 &&
+        tallness >= 0.90 && tallness <= 1.60 && metrics.fill >= 0.25 && metrics.fill <= 0.65 &&
+        metrics.symV <= 0.70 && metrics.diagonalCorrelation <= -0.25) {
         return NativeCursorShape::AppStarting;
     }
 
@@ -262,14 +240,10 @@ NativeCursorShape classifyCursorShape(const CursorShapeMetrics& metrics)
     // 基本单调变宽、最宽处落在下半部分。这是几条里最容易误判的一条，阈值卡得比别的
     // 紧——没有后三项，任何一块顶部带热点的不规则色块都会被认成手型。
     // symV 只用来挡掉左右完全对称的形状；真实的手型有拇指，本来就不对称。
-    if (tallness >= 0.85 && tallness <= 1.45 &&
-        metrics.hotspotY <= 0.20 &&
-        metrics.hotspotX >= 0.15 && metrics.hotspotX <= 0.60 &&
-        metrics.fill >= 0.35 && metrics.fill <= 0.80 &&
-        metrics.symV <= 0.90 &&
-        metrics.firstRowRatio <= 0.50 &&
-        metrics.widestRowPosition >= 0.40 &&
-        metrics.topMonotoneViolations <= 2) {
+    if (tallness >= 0.85 && tallness <= 1.45 && metrics.hotspotY <= 0.20 &&
+        metrics.hotspotX >= 0.15 && metrics.hotspotX <= 0.60 && metrics.fill >= 0.35 &&
+        metrics.fill <= 0.80 && metrics.symV <= 0.90 && metrics.firstRowRatio <= 0.50 &&
+        metrics.widestRowPosition >= 0.40 && metrics.topMonotoneViolations <= 2) {
         return NativeCursorShape::Hand;
     }
 
@@ -286,11 +260,8 @@ NativeCursorShape classifyCursorShape(const CursorShapeMetrics& metrics)
     //
     // 十字和四向箭头同样是"近方形 + 四重对称 + 热点居中"，跟这条挤在一起，靠两点
     // 分开：圈的填充率高得多，而且中心是空的（centerFill≈0，它们的臂在中心交汇）。
-    if (nearSquare &&
-        metrics.symV >= 0.90 && metrics.symH >= 0.90 &&
-        metrics.symRot180 >= 0.90 &&
-        metrics.fill >= 0.40 && metrics.fill <= 0.80 &&
-        metrics.centerFill <= 0.15) {
+    if (nearSquare && metrics.symV >= 0.90 && metrics.symH >= 0.90 && metrics.symRot180 >= 0.90 &&
+        metrics.fill >= 0.40 && metrics.fill <= 0.80 && metrics.centerFill <= 0.15) {
         return NativeCursorShape::Wait;
     }
 
@@ -320,29 +291,35 @@ NativeCursorShape classifyCursorShape(const CursorShapeMetrics& metrics)
     return NativeCursorShape::Unknown;
 }
 
-NativeCursorShape classifyCursorShape(int width,
-                                      int height,
-                                      int hotspotX,
-                                      int hotspotY,
+NativeCursorShape classifyCursorShape(int width, int height, int hotspotX, int hotspotY,
                                       const QByteArray& bgra)
 {
-    return classifyCursorShape(
-        measureCursorShape(width, height, hotspotX, hotspotY, bgra));
+    return classifyCursorShape(measureCursorShape(width, height, hotspotX, hotspotY, bgra));
 }
 
 const char* nativeCursorShapeName(NativeCursorShape shape)
 {
     switch (shape) {
-    case NativeCursorShape::Arrow:    return "arrow";
-    case NativeCursorShape::AppStarting: return "app-starting";
-    case NativeCursorShape::Wait:     return "wait";
-    case NativeCursorShape::IBeam:    return "ibeam";
-    case NativeCursorShape::Hand:     return "hand";
-    case NativeCursorShape::SizeWE:   return "size-we";
-    case NativeCursorShape::SizeNS:   return "size-ns";
-    case NativeCursorShape::SizeNWSE: return "size-nwse";
-    case NativeCursorShape::SizeNESW: return "size-nesw";
-    case NativeCursorShape::Unknown:  break;
+    case NativeCursorShape::Arrow:
+        return "arrow";
+    case NativeCursorShape::AppStarting:
+        return "app-starting";
+    case NativeCursorShape::Wait:
+        return "wait";
+    case NativeCursorShape::IBeam:
+        return "ibeam";
+    case NativeCursorShape::Hand:
+        return "hand";
+    case NativeCursorShape::SizeWE:
+        return "size-we";
+    case NativeCursorShape::SizeNS:
+        return "size-ns";
+    case NativeCursorShape::SizeNWSE:
+        return "size-nwse";
+    case NativeCursorShape::SizeNESW:
+        return "size-nesw";
+    case NativeCursorShape::Unknown:
+        break;
     }
     return "unknown";
 }

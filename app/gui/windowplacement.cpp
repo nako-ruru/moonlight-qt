@@ -21,11 +21,9 @@ constexpr int LocalStateVersion = 1;
 
 const QStringList& placementStateKeys()
 {
-    static const QStringList keys {
-        QLatin1String(GeometryKey),
-        QLatin1String(WindowsOuterGeometryKey),
-        QLatin1String(WindowsScreenNameKey),
-        QLatin1String(ScreenNameKey),
+    static const QStringList keys{
+        QLatin1String(GeometryKey),          QLatin1String(WindowsOuterGeometryKey),
+        QLatin1String(WindowsScreenNameKey), QLatin1String(ScreenNameKey),
         QLatin1String(MaximizedKey),
     };
     return keys;
@@ -33,8 +31,7 @@ const QStringList& placementStateKeys()
 
 void migrateLegacyPlacementSettings(QSettings& localSettings)
 {
-    if (localSettings.value(QLatin1String(LocalStateVersionKey), 0).toInt() >=
-            LocalStateVersion) {
+    if (localSettings.value(QLatin1String(LocalStateVersionKey), 0).toInt() >= LocalStateVersion) {
         return;
     }
 
@@ -79,12 +76,18 @@ void migrateLegacyPlacementSettings(QSettings& localSettings)
 const char* visibilityName(QWindow::Visibility visibility)
 {
     switch (visibility) {
-    case QWindow::Hidden: return "hidden";
-    case QWindow::AutomaticVisibility: return "automatic";
-    case QWindow::Windowed: return "windowed";
-    case QWindow::Minimized: return "minimized";
-    case QWindow::Maximized: return "maximized";
-    case QWindow::FullScreen: return "fullscreen";
+    case QWindow::Hidden:
+        return "hidden";
+    case QWindow::AutomaticVisibility:
+        return "automatic";
+    case QWindow::Windowed:
+        return "windowed";
+    case QWindow::Minimized:
+        return "minimized";
+    case QWindow::Maximized:
+        return "maximized";
+    case QWindow::FullScreen:
+        return "fullscreen";
     }
     return "unknown";
 }
@@ -102,8 +105,7 @@ int constrainedLength(int requested, int available)
     return qMax(1, requested);
 }
 
-QRect constrainedGeometry(const QRect& geometry,
-                          const QRect& availableGeometry)
+QRect constrainedGeometry(const QRect& geometry, const QRect& availableGeometry)
 {
     if (!availableGeometry.isValid()) {
         return geometry;
@@ -124,15 +126,14 @@ QRect constrainedGeometry(const QRect& geometry,
 QString rectText(const QRect& rect)
 {
     return QStringLiteral("[%1,%2 %3x%4]")
-            .arg(rect.x())
-            .arg(rect.y())
-            .arg(rect.width())
-            .arg(rect.height());
+        .arg(rect.x())
+        .arg(rect.y())
+        .arg(rect.width())
+        .arg(rect.height());
 }
 
 QRect relativeLogicalToNative(const QRect& logicalGeometry,
-                              const WindowsDisplayGeometry::Monitor& monitor,
-                              qreal scale)
+                              const WindowsDisplayGeometry::Monitor& monitor, qreal scale)
 {
     return QRect(monitor.bounds.left() + qRound(logicalGeometry.left() * scale),
                  monitor.bounds.top() + qRound(logicalGeometry.top() * scale),
@@ -141,8 +142,7 @@ QRect relativeLogicalToNative(const QRect& logicalGeometry,
 }
 
 QRect nativeToRelativeLogical(const QRect& nativeGeometry,
-                              const WindowsDisplayGeometry::Monitor& monitor,
-                              qreal scale)
+                              const WindowsDisplayGeometry::Monitor& monitor, qreal scale)
 {
     if (scale <= 0) {
         scale = 1.0;
@@ -158,9 +158,8 @@ QRect nativeToRelativeLogical(const QRect& nativeGeometry,
 
 WindowPlacement::WindowPlacement(QObject* parent)
     : QObject(parent),
-      m_PlacementSettings(DeviceLocalSettings::filePath(
-                                  QLatin1String(LocalStateFileName),
-                                  "MOONLIGHT_WINDOW_PLACEMENT_DIR"),
+      m_PlacementSettings(DeviceLocalSettings::filePath(QLatin1String(LocalStateFileName),
+                                                        "MOONLIGHT_WINDOW_PLACEMENT_DIR"),
                           QSettings::IniFormat)
 {
     migrateLegacyPlacementSettings(m_PlacementSettings);
@@ -168,9 +167,8 @@ WindowPlacement::WindowPlacement(QObject* parent)
     m_SaveTimer.setSingleShot(true);
     connect(&m_SaveTimer, &QTimer::timeout, this, &WindowPlacement::saveNow);
     if (qGuiApp) {
-        connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this](QScreen*) {
-            scheduleSave();
-        });
+        connect(qGuiApp, &QGuiApplication::screenRemoved, this,
+                [this](QScreen*) { scheduleSave(); });
     }
 }
 
@@ -197,15 +195,15 @@ void WindowPlacement::setWindow(QWindow* window)
         connect(m_Window, &QWindow::widthChanged, this, &WindowPlacement::scheduleSave);
         connect(m_Window, &QWindow::heightChanged, this, &WindowPlacement::scheduleSave);
         connect(m_Window, &QWindow::screenChanged, this, &WindowPlacement::scheduleSave);
-        connect(m_Window, &QWindow::visibilityChanged, this, [this](QWindow::Visibility visibility) {
-            if (visibility == QWindow::Windowed) {
-                scheduleSave();
-            }
-            else {
-                m_SaveTimer.stop();
-            }
-            saveWindowState(visibility);
-        });
+        connect(m_Window, &QWindow::visibilityChanged, this,
+                [this](QWindow::Visibility visibility) {
+                    if (visibility == QWindow::Windowed) {
+                        scheduleSave();
+                    } else {
+                        m_SaveTimer.stop();
+                    }
+                    saveWindowState(visibility);
+                });
     }
 
     emit windowChanged();
@@ -228,8 +226,7 @@ void WindowPlacement::setEnabled(bool enabled)
         if (m_Window) {
             saveWindowState(m_Window->visibility());
         }
-    }
-    else {
+    } else {
         m_SaveTimer.stop();
     }
 
@@ -238,33 +235,29 @@ void WindowPlacement::setEnabled(bool enabled)
 
 bool WindowPlacement::restore(bool defaultMaximized)
 {
-    const bool hasSavedMaximized = m_Enabled &&
-            m_PlacementSettings.contains(QLatin1String(MaximizedKey));
-    const bool savedMaximized = hasSavedMaximized &&
-            m_PlacementSettings.value(QLatin1String(MaximizedKey)).toBool();
-    const bool selectedMaximized = hasSavedMaximized
-            ? savedMaximized
-            : defaultMaximized;
+    const bool hasSavedMaximized =
+        m_Enabled && m_PlacementSettings.contains(QLatin1String(MaximizedKey));
+    const bool savedMaximized =
+        hasSavedMaximized && m_PlacementSettings.value(QLatin1String(MaximizedKey)).toBool();
+    const bool selectedMaximized = hasSavedMaximized ? savedMaximized : defaultMaximized;
 
-    qInfo().noquote()
-            << QStringLiteral("Window placement state restore saved=%1 fallbackMaximized=%2 "
-                              "selectedMaximized=%3")
-                       .arg(hasSavedMaximized
-                                    ? (savedMaximized ? QStringLiteral("maximized")
-                                                      : QStringLiteral("windowed"))
-                                    : QStringLiteral("none"))
-                       .arg(defaultMaximized ? 1 : 0)
-                       .arg(selectedMaximized ? 1 : 0);
+    qInfo().noquote() << QStringLiteral(
+                             "Window placement state restore saved=%1 fallbackMaximized=%2 "
+                             "selectedMaximized=%3")
+                             .arg(hasSavedMaximized ? (savedMaximized ? QStringLiteral("maximized")
+                                                                      : QStringLiteral("windowed"))
+                                                    : QStringLiteral("none"))
+                             .arg(defaultMaximized ? 1 : 0)
+                             .arg(selectedMaximized ? 1 : 0);
 
     if (!m_Window) {
         return selectedMaximized;
     }
 
-    const QRect savedGeometry = m_PlacementSettings.value(
-            QLatin1String(GeometryKey)).toRect();
+    const QRect savedGeometry = m_PlacementSettings.value(QLatin1String(GeometryKey)).toRect();
 #ifdef Q_OS_WIN32
-    const QRect savedWindowsGeometry = m_PlacementSettings.value(
-            QLatin1String(WindowsOuterGeometryKey)).toRect();
+    const QRect savedWindowsGeometry =
+        m_PlacementSettings.value(QLatin1String(WindowsOuterGeometryKey)).toRect();
     const bool hasSavedWindowsGeometry = m_Enabled && savedWindowsGeometry.isValid();
 #else
     const bool hasSavedGeometry = m_Enabled && savedGeometry.isValid();
@@ -275,19 +268,17 @@ bool WindowPlacement::restore(bool defaultMaximized)
     QScreen* screen = m_Window->screen();
     if (hasSavedWindowsGeometry) {
         if (QScreen* savedScreen = WindowsDisplayGeometry::screenForName(
-                    m_PlacementSettings.value(QLatin1String(ScreenNameKey)).toString())) {
+                m_PlacementSettings.value(QLatin1String(ScreenNameKey)).toString())) {
             screen = savedScreen;
         }
-    }
-    else if (hasLegacyGeometry) {
-        screen = findSavedScreen(m_PlacementSettings.value(
-                                     QLatin1String(ScreenNameKey)).toString(),
+    } else if (hasLegacyGeometry) {
+        screen = findSavedScreen(m_PlacementSettings.value(QLatin1String(ScreenNameKey)).toString(),
                                  savedGeometry);
     }
 #else
-    QScreen* screen = hasSavedGeometry
-            ? findSavedScreen(m_PlacementSettings.value(
-                                  QLatin1String(ScreenNameKey)).toString(),
+    QScreen* screen =
+        hasSavedGeometry
+            ? findSavedScreen(m_PlacementSettings.value(QLatin1String(ScreenNameKey)).toString(),
                               savedGeometry)
             : m_Window->screen();
 #endif
@@ -301,10 +292,10 @@ bool WindowPlacement::restore(bool defaultMaximized)
     m_Restoring = true;
 #ifdef Q_OS_WIN32
     WindowsDisplayGeometry::Monitor nativeMonitor;
-    const QString savedNativeScreenName = m_PlacementSettings.value(
-            QLatin1String(WindowsScreenNameKey)).toString();
+    const QString savedNativeScreenName =
+        m_PlacementSettings.value(QLatin1String(WindowsScreenNameKey)).toString();
     if (!WindowsDisplayGeometry::monitorForName(savedNativeScreenName, nativeMonitor) &&
-            !WindowsDisplayGeometry::monitorForScreen(screen, nativeMonitor)) {
+        !WindowsDisplayGeometry::monitorForScreen(screen, nativeMonitor)) {
         WindowsDisplayGeometry::monitorForWindow(m_Window, nativeMonitor);
     }
 
@@ -320,41 +311,40 @@ bool WindowPlacement::restore(bool defaultMaximized)
 
         if (hasSavedWindowsGeometry) {
             logicalGeometry = savedWindowsGeometry;
-            requestedNativeGeometry = relativeLogicalToNative(logicalGeometry, nativeMonitor, scale);
-        }
-        else if (hasLegacyGeometry) {
+            requestedNativeGeometry =
+                relativeLogicalToNative(logicalGeometry, nativeMonitor, scale);
+        } else if (hasLegacyGeometry) {
             logicalGeometry = savedGeometry.translated(-screen->geometry().topLeft());
-            requestedNativeGeometry = relativeLogicalToNative(logicalGeometry, nativeMonitor, scale);
+            requestedNativeGeometry =
+                relativeLogicalToNative(logicalGeometry, nativeMonitor, scale);
         }
 
-        const QRect constrainedNativeGeometry = constrainedGeometry(
-                requestedNativeGeometry, nativeMonitor.workArea);
+        const QRect constrainedNativeGeometry =
+            constrainedGeometry(requestedNativeGeometry, nativeMonitor.workArea);
 
         quint32 errorCode = 0;
-        if (!WindowsDisplayGeometry::setWindowRect(
-                    m_Window, constrainedNativeGeometry, &errorCode)) {
+        if (!WindowsDisplayGeometry::setWindowRect(m_Window, constrainedNativeGeometry,
+                                                   &errorCode)) {
             qWarning() << "Failed to restore native window geometry:" << errorCode;
         }
 
         const QRect restoredWindowGeometry = WindowsDisplayGeometry::windowRect(m_Window);
-        qInfo().noquote()
-                << QStringLiteral("Window placement restore screen=%1 saved=%2 requestedNative=%3 "
-                                  "constrainedNative=%4 actualNative=%5 scale=%6")
-                           .arg(nativeMonitor.name,
-                                logicalGeometry.isValid() ? rectText(logicalGeometry)
-                                                          : QStringLiteral("default"),
-                                rectText(requestedNativeGeometry),
-                                rectText(constrainedNativeGeometry),
-                                rectText(restoredWindowGeometry))
-                           .arg(scale);
-    }
-    else {
+        qInfo().noquote() << QStringLiteral(
+                                 "Window placement restore screen=%1 saved=%2 requestedNative=%3 "
+                                 "constrainedNative=%4 actualNative=%5 scale=%6")
+                                 .arg(nativeMonitor.name,
+                                      logicalGeometry.isValid() ? rectText(logicalGeometry)
+                                                                : QStringLiteral("default"),
+                                      rectText(requestedNativeGeometry),
+                                      rectText(constrainedNativeGeometry),
+                                      rectText(restoredWindowGeometry))
+                                 .arg(scale);
+    } else {
         const QRect availableGeometry = screen->availableGeometry();
         if (hasLegacyGeometry) {
             m_Window->setScreen(screen);
             m_Window->setGeometry(constrainGeometry(savedGeometry, availableGeometry));
-        }
-        else {
+        } else {
             const QSize requestedSize = m_Window->size();
             m_Window->resize(constrainedLength(requestedSize.width(), availableGeometry.width()),
                              constrainedLength(requestedSize.height(), availableGeometry.height()));
@@ -364,8 +354,7 @@ bool WindowPlacement::restore(bool defaultMaximized)
     if (hasSavedGeometry) {
         m_Window->setScreen(screen);
         m_Window->setGeometry(constrainGeometry(savedGeometry, screen->availableGeometry()));
-    }
-    else {
+    } else {
         const QRect availableGeometry = screen->availableGeometry();
         const QSize requestedSize = m_Window->size();
         m_Window->resize(constrainedLength(requestedSize.width(), availableGeometry.width()),
@@ -405,8 +394,7 @@ QRect WindowPlacement::constrainGeometry(const QRect& geometry, const QRect& ava
 
 void WindowPlacement::scheduleSave()
 {
-    if (m_Enabled && !m_Restoring && m_Window &&
-            m_Window->visibility() == QWindow::Windowed) {
+    if (m_Enabled && !m_Restoring && m_Window && m_Window->visibility() == QWindow::Windowed) {
         m_SaveTimer.start();
     }
 }
@@ -420,18 +408,16 @@ void WindowPlacement::saveWindowState(QWindow::Visibility visibility)
     bool maximized;
     if (visibility == QWindow::Windowed) {
         maximized = false;
-    }
-    else if (visibility == QWindow::Maximized) {
+    } else if (visibility == QWindow::Maximized) {
         maximized = true;
-    }
-    else {
+    } else {
         // Minimized, fullscreen, hidden, and startup transitions are not stable
         // restore targets. Keep the last normal/maximized state instead.
         return;
     }
 
     if (m_PlacementSettings.contains(QLatin1String(MaximizedKey)) &&
-            m_PlacementSettings.value(QLatin1String(MaximizedKey)).toBool() == maximized) {
+        m_PlacementSettings.value(QLatin1String(MaximizedKey)).toBool() == maximized) {
         return;
     }
     m_PlacementSettings.setValue(QLatin1String(MaximizedKey), maximized);
@@ -440,17 +426,15 @@ void WindowPlacement::saveWindowState(QWindow::Visibility visibility)
         qWarning() << "Failed to save device-local window state";
         return;
     }
-    qInfo().noquote()
-            << QStringLiteral("Window placement state save maximized=%1 visibility=%2")
-                       .arg(maximized ? 1 : 0)
-                       .arg(QString::fromLatin1(visibilityName(visibility)));
+    qInfo().noquote() << QStringLiteral("Window placement state save maximized=%1 visibility=%2")
+                             .arg(maximized ? 1 : 0)
+                             .arg(QString::fromLatin1(visibilityName(visibility)));
 }
 
 void WindowPlacement::saveNow()
 {
-    if (!m_Enabled || m_Restoring || !m_Window ||
-            m_Window->visibility() != QWindow::Windowed ||
-            !m_Window->geometry().isValid()) {
+    if (!m_Enabled || m_Restoring || !m_Window || m_Window->visibility() != QWindow::Windowed ||
+        !m_Window->geometry().isValid()) {
         return;
     }
 
@@ -462,7 +446,7 @@ void WindowPlacement::saveNow()
     const QRect nativeGeometry = WindowsDisplayGeometry::windowRect(m_Window);
     WindowsDisplayGeometry::Monitor nativeMonitor;
     if (!nativeGeometry.isValid() ||
-            !WindowsDisplayGeometry::monitorForWindow(m_Window, nativeMonitor)) {
+        !WindowsDisplayGeometry::monitorForWindow(m_Window, nativeMonitor)) {
         return;
     }
 
@@ -474,8 +458,7 @@ void WindowPlacement::saveNow()
         screen = QGuiApplication::screenAt(m_Window->geometry().center());
     }
     const qreal scale = WindowsDisplayGeometry::scaleFactor(nativeMonitor, screen);
-    const QRect logicalGeometry = nativeToRelativeLogical(
-            nativeGeometry, nativeMonitor, scale);
+    const QRect logicalGeometry = nativeToRelativeLogical(nativeGeometry, nativeMonitor, scale);
 
     m_PlacementSettings.setValue(QLatin1String(WindowsOuterGeometryKey), logicalGeometry);
     m_PlacementSettings.setValue(QLatin1String(WindowsScreenNameKey), nativeMonitor.name);
@@ -483,11 +466,9 @@ void WindowPlacement::saveNow()
                                  screen ? screen->name() : nativeMonitor.name);
     m_PlacementSettings.remove(QLatin1String(GeometryKey));
     qInfo().noquote()
-            << QStringLiteral("Window placement save screen=%1 native=%2 relativeLogical=%3 scale=%4")
-                       .arg(nativeMonitor.name,
-                            rectText(nativeGeometry),
-                            rectText(logicalGeometry))
-                       .arg(scale);
+        << QStringLiteral("Window placement save screen=%1 native=%2 relativeLogical=%3 scale=%4")
+               .arg(nativeMonitor.name, rectText(nativeGeometry), rectText(logicalGeometry))
+               .arg(scale);
 #else
     QScreen* screen = QGuiApplication::screenAt(m_Window->geometry().center());
     if (!screen) {

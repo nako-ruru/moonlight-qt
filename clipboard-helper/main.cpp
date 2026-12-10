@@ -145,8 +145,7 @@ class ClipboardHelperController : public QObject
     Q_OBJECT
 
 public:
-    explicit ClipboardHelperController(QObject* parent = nullptr)
-        : QObject(parent)
+    explicit ClipboardHelperController(QObject* parent = nullptr) : QObject(parent)
     {
         // The engine's dedicated thread. The GUI main thread keeps only the
         // event loop and never touches the clipboard again.
@@ -190,30 +189,28 @@ public slots:
 
         if (message.type == ClipboardIpc::MessageType::HostFrame) {
             if (m_ClipboardEngine == nullptr) {
-                writeProtocolLine(ClipboardIpc::encodeError(message.sequence,
-                                                            QStringLiteral("not-ready"),
-                                                            QStringLiteral("clipboard sync is not configured")));
+                writeProtocolLine(
+                    ClipboardIpc::encodeError(message.sequence, QStringLiteral("not-ready"),
+                                              QStringLiteral("clipboard sync is not configured")));
                 return;
             }
             m_ClipboardEngine->handleIncomingFrame(message.frame.constData(), message.frame.size());
             return;
         }
 
-        writeProtocolLine(ClipboardIpc::encodeError(message.sequence,
-                                                    QStringLiteral("unexpected-message"),
-                                                    QStringLiteral("message type is not valid for helper input")));
+        writeProtocolLine(ClipboardIpc::encodeError(
+            message.sequence, QStringLiteral("unexpected-message"),
+            QStringLiteral("message type is not valid for helper input")));
     }
 
 private:
     void handleConfig(quint32 sequence, const ClipboardIpc::HostConfig& config)
     {
-        if (config.address.isEmpty() || config.httpsPort == 0 ||
-                config.serverCertPem.isEmpty() ||
-                config.clientCertPem.isEmpty() ||
-                config.clientKeyPem.isEmpty()) {
-            writeProtocolLine(ClipboardIpc::encodeError(sequence,
-                                                        QStringLiteral("bad-config"),
-                                                        QStringLiteral("missing host address, port, or certificate data")));
+        if (config.address.isEmpty() || config.httpsPort == 0 || config.serverCertPem.isEmpty() ||
+            config.clientCertPem.isEmpty() || config.clientKeyPem.isEmpty()) {
+            writeProtocolLine(ClipboardIpc::encodeError(
+                sequence, QStringLiteral("bad-config"),
+                QStringLiteral("missing host address, port, or certificate data")));
             return;
         }
 
@@ -223,12 +220,11 @@ private:
         context.serverCertificate = QSslCertificate(config.serverCertPem);
         context.clientCertificate = QSslCertificate(config.clientCertPem);
         context.clientPrivateKey = QSslKey(config.clientKeyPem, QSsl::Rsa);
-        if (context.serverCertificate.isNull() ||
-                context.clientCertificate.isNull() ||
-                context.clientPrivateKey.isNull()) {
-            writeProtocolLine(ClipboardIpc::encodeError(sequence,
-                                                        QStringLiteral("bad-config"),
-                                                        QStringLiteral("certificate or private key data is unreadable")));
+        if (context.serverCertificate.isNull() || context.clientCertificate.isNull() ||
+            context.clientPrivateKey.isNull()) {
+            writeProtocolLine(ClipboardIpc::encodeError(
+                sequence, QStringLiteral("bad-config"),
+                QStringLiteral("certificate or private key data is unreadable")));
             return;
         }
 
@@ -244,8 +240,7 @@ private:
             connect(engine, &ClipboardSync::outboundFrame, this,
                     &ClipboardHelperController::sendLocalFrame, Qt::DirectConnection);
             postToEngine([engine] { engine->start(); });
-        }
-        else {
+        } else {
             postToEngine(
                 [engine = m_ClipboardEngine, context] { engine->setHostContext(context); });
         }

@@ -4,13 +4,15 @@
 
 namespace FileMapping {
 
-struct MountId {
+struct MountId
+{
     QString value;
 
     bool isEmpty() const { return value.isEmpty(); }
 };
 
-enum class MountState {
+enum class MountState
+{
     Unmounted,
     Mounting,
     Mounted,
@@ -18,7 +20,8 @@ enum class MountState {
     Error,
 };
 
-struct MountStatus {
+struct MountStatus
+{
     MountState state = MountState::Unmounted;
     QString displayPath;
     QString message;

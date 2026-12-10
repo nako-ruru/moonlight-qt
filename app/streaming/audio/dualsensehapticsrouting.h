@@ -43,8 +43,7 @@ inline int selectUniqueLocalDualSense(const LocalControllerCandidate* controller
     return selectUniqueDualSense(controllers, controllerCount);
 }
 
-inline bool canUseNativeController(std::uint16_t controllerNumber,
-                                   int selectedLocalController,
+inline bool canUseNativeController(std::uint16_t controllerNumber, int selectedLocalController,
                                    std::size_t nativeControllerCount)
 {
     return selectedLocalController >= 0 &&
@@ -69,10 +68,7 @@ public:
         m_FallbackControllers.insert(controllerNumber);
     }
 
-    void reset()
-    {
-        m_FallbackControllers.clear();
-    }
+    void reset() { m_FallbackControllers.clear(); }
 
 private:
     std::unordered_set<std::uint16_t> m_FallbackControllers;

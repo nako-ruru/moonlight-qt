@@ -23,8 +23,10 @@ public:
     static VfsItemId nodeId(const QString& mappingId, const QString& remotePath);
 
 private:
-    struct ParsedId {
-        enum class Type {
+    struct ParsedId
+    {
+        enum class Type
+        {
             Invalid,
             Root,
             Mapping,

@@ -146,8 +146,7 @@ static StreamingPreferences::OverlayMenuPosition loadOverlayMenuPlacement(QSetti
 {
     if (settings.contains(SER_OVERLAYMENUPLACEMENT)) {
         settings.remove(SER_LEGACY_OVERLAYMENUPOS);
-        return decodeOverlayMenuPlacement(
-                settings.value(SER_OVERLAYMENUPLACEMENT).toInt());
+        return decodeOverlayMenuPlacement(settings.value(SER_OVERLAYMENUPLACEMENT).toInt());
     }
 
     if (!settings.contains(SER_LEGACY_OVERLAYMENUPOS)) {
@@ -160,10 +159,9 @@ static StreamingPreferences::OverlayMenuPosition loadOverlayMenuPlacement(QSetti
     // Temporary compatibility bridge for versions that stored the old enum
     // under overlaymenuposition. Remove this migration and the legacy key
     // constant after support for upgrading from those versions is retired.
-    const auto migratedPosition = migrateLegacyOverlayMenuPosition(
-            settings.value(SER_LEGACY_OVERLAYMENUPOS).toInt());
-    settings.setValue(SER_OVERLAYMENUPLACEMENT,
-                      static_cast<int>(migratedPosition));
+    const auto migratedPosition =
+        migrateLegacyOverlayMenuPosition(settings.value(SER_LEGACY_OVERLAYMENUPOS).toInt());
+    settings.setValue(SER_OVERLAYMENUPLACEMENT, static_cast<int>(migratedPosition));
     settings.remove(SER_LEGACY_OVERLAYMENUPOS);
     return migratedPosition;
 }
@@ -281,7 +279,8 @@ void StreamingPreferences::reload()
     overlayMenuPosition = loadOverlayMenuPlacement(settings);
     autoUpdateCheck = settings.value(SER_AUTOUPDATECHECK, true).toBool();
     usbForwardingEnabled = settings.value(SER_USBFORWARDING, false).toBool();
-    m_UsbForwardingBoundDevices = settings.value(SER_USBFORWARDINGBOUND, QStringList()).toStringList();
+    m_UsbForwardingBoundDevices =
+        settings.value(SER_USBFORWARDINGBOUND, QStringList()).toStringList();
 
     streamResolutionScale = settings.value(SER_STREAMRESOLUTIONSCALE, false).toBool();
     streamResolutionScaleRatio = settings.value(SER_STREAMRESOLUTIONSCALERATIO, 100).toInt();
@@ -302,8 +301,9 @@ void StreamingPreferences::reload()
     swapWinAltKeys = settings.value(SER_SWAPWINALTKEYS, false).toBool();
     muteOnFocusLoss = settings.value(SER_MUTEONFOCUSLOSS, false).toBool();
     backgroundGamepad = settings.value(SER_BACKGROUNDGAMEPAD, false).toBool();
-    gamepadQuitCombo = static_cast<GamepadQuitCombo>(settings.value(SER_GAMEPADQUITCOMBO,
-                                                     static_cast<int>(GamepadQuitCombo::GQC_DEFAULT)).toInt());
+    gamepadQuitCombo = static_cast<GamepadQuitCombo>(
+        settings.value(SER_GAMEPADQUITCOMBO, static_cast<int>(GamepadQuitCombo::GQC_DEFAULT))
+            .toInt());
     // GQC_SELECT_L1_R1_X was the same button combo as the stats overlay
     // toggle and has been removed; keep the nearest alternative so these
     // users still avoid the default Start+Select conflict.
@@ -325,7 +325,7 @@ void StreamingPreferences::reload()
     hdrBrightnessMode = static_cast<HdrBrightnessMode>(
         settings.value(SER_HDRBRIGHTNESSMODE, static_cast<int>(defaultHdrBrightnessMode)).toInt());
     if (hdrBrightnessMode < HdrBrightnessMode::HBM_HOST_DEFAULT ||
-            hdrBrightnessMode > HdrBrightnessMode::HBM_MANUAL) {
+        hdrBrightnessMode > HdrBrightnessMode::HBM_MANUAL) {
         hdrBrightnessMode = defaultHdrBrightnessMode;
     }
     hdrMaxBrightness = settings.value(SER_HDRMAXBRIGHTNESS, 1000.0).toDouble();
@@ -339,8 +339,8 @@ void StreamingPreferences::reload()
                                                   static_cast<int>(VideoCodecConfig::VCC_AUTO)).toInt());
     videoDecoderSelection = static_cast<VideoDecoderSelection>(settings.value(SER_VIDEODEC,
                                                   static_cast<int>(VideoDecoderSelection::VDS_AUTO)).toInt());
-    rendererSelection = static_cast<RendererSelection>(settings.value(SER_RENDERER,
-                                                  static_cast<int>(RendererSelection::RS_AUTO)).toInt());
+    rendererSelection = static_cast<RendererSelection>(
+        settings.value(SER_RENDERER, static_cast<int>(RendererSelection::RS_AUTO)).toInt());
     windowMode = static_cast<WindowMode>(settings.value(SER_WINDOWMODE,
                                                         // Try to load from the old preference value too
                                                         static_cast<int>(settings.value(SER_FULLSCREEN, true).toBool() ?
@@ -352,31 +352,28 @@ void StreamingPreferences::reload()
     language = static_cast<Language>(settings.value(SER_LANGUAGE,
                                                     static_cast<int>(Language::LANG_AUTO)).toInt());
     const auto defaultBackgroundSource = defaultVer > 0 ? BGS_ANIME : BGS_PHOTOGRAPHY;
-    m_BackgroundSource = decodeBackgroundSource(settings.value(
-                                                    SER_BACKGROUNDSOURCE,
-                                                    static_cast<int>(defaultBackgroundSource)).toInt());
+    m_BackgroundSource = decodeBackgroundSource(
+        settings.value(SER_BACKGROUNDSOURCE, static_cast<int>(defaultBackgroundSource)).toInt());
     m_BackgroundImageApi = settings.value(SER_BACKGROUNDIMAGEAPI).toString().trimmed();
     m_BackgroundImageLocalPath = settings.value(SER_BACKGROUNDIMAGELOCALPATH).toString();
-    m_BackgroundOverlayOpacity = qBound(0,
-                                        settings.value(SER_BACKGROUNDOVERLAYOPACITY,
-                                                       DEFAULT_BACKGROUND_OVERLAY_OPACITY).toInt(),
-                                        100);
+    m_BackgroundOverlayOpacity = qBound(
+        0, settings.value(SER_BACKGROUNDOVERLAYOPACITY, DEFAULT_BACKGROUND_OVERLAY_OPACITY).toInt(),
+        100);
     // This marker records an explicit background choice. The general settings
     // version cannot be used here because upgrades may never have configured a
     // background and must receive the same one-time choice as new installs.
     m_BackgroundSetupCompleted = settings.value(SER_BACKGROUNDSETUPCOMPLETED, false).toBool();
     int storedScreenCombinationMode;
     if (settings.contains(SER_SCREENCOMBINATIONMODE)) {
-        storedScreenCombinationMode = settings.value(SER_SCREENCOMBINATIONMODE, SCM_FOLLOW_HOST).toInt();
-    }
-    else {
+        storedScreenCombinationMode =
+            settings.value(SER_SCREENCOMBINATIONMODE, SCM_FOLLOW_HOST).toInt();
+    } else {
         const int legacyScreenMode = settings.value(SER_LEGACY_CUSTOMSCREENMODE, -1).toInt();
         const int legacyVddMode = settings.value(SER_LEGACY_CUSTOMVDDSCREENMODE, -1).toInt();
 
         if (legacyScreenMode != -1) {
             storedScreenCombinationMode = legacyScreenMode;
-        }
-        else {
+        } else {
             // The old VDD modes used 1 and 2 for primary and secondary layouts.
             // The unified Sunshine modes use 2 and 4 for those states.
             switch (legacyVddMode) {
@@ -394,7 +391,7 @@ void StreamingPreferences::reload()
     }
 
     if (storedScreenCombinationMode < SCM_FOLLOW_HOST ||
-            storedScreenCombinationMode > SCM_ENSURE_SECONDARY) {
+        storedScreenCombinationMode > SCM_ENSURE_SECONDARY) {
         storedScreenCombinationMode = SCM_FOLLOW_HOST;
     }
     screenCombinationMode = static_cast<ScreenCombinationMode>(storedScreenCombinationMode);
@@ -455,13 +452,12 @@ QString StreamingPreferences::backgroundImageApi() const
     return m_BackgroundImageApi;
 }
 
-void StreamingPreferences::setBackgroundImageApi(const QString &apiUrl)
+void StreamingPreferences::setBackgroundImageApi(const QString& apiUrl)
 {
     const QString normalizedUrl = apiUrl.trimmed();
     const BackgroundSource source = normalizedUrl.isEmpty() ? BGS_PHOTOGRAPHY : BGS_API;
     const bool setupWasCompleted = m_BackgroundSetupCompleted;
-    const bool changed = m_BackgroundImageApi != normalizedUrl ||
-                         m_BackgroundSource != source;
+    const bool changed = m_BackgroundImageApi != normalizedUrl || m_BackgroundSource != source;
 
     m_BackgroundImageApi = normalizedUrl;
     m_BackgroundSource = source;
@@ -477,13 +473,13 @@ QString StreamingPreferences::backgroundImageLocalPath() const
     return m_BackgroundImageLocalPath;
 }
 
-void StreamingPreferences::setBackgroundImageLocalPath(const QString &path)
+void StreamingPreferences::setBackgroundImageLocalPath(const QString& path)
 {
     const QString normalizedPath = path.trimmed();
     const BackgroundSource source = normalizedPath.isEmpty() ? BGS_PHOTOGRAPHY : BGS_LOCAL;
     const bool setupWasCompleted = m_BackgroundSetupCompleted;
-    const bool changed = m_BackgroundImageLocalPath != normalizedPath ||
-                         m_BackgroundSource != source;
+    const bool changed =
+        m_BackgroundImageLocalPath != normalizedPath || m_BackgroundSource != source;
 
     m_BackgroundImageLocalPath = normalizedPath;
     m_BackgroundSource = source;
@@ -539,9 +535,8 @@ void StreamingPreferences::resetBackgroundConfiguration()
 {
     const bool setupWasCompleted = m_BackgroundSetupCompleted;
     const bool overlayOpacityChanged =
-            m_BackgroundOverlayOpacity != DEFAULT_BACKGROUND_OVERLAY_OPACITY;
-    const bool changed = m_BackgroundSource != BGS_PHOTOGRAPHY ||
-                         !m_BackgroundImageApi.isEmpty() ||
+        m_BackgroundOverlayOpacity != DEFAULT_BACKGROUND_OVERLAY_OPACITY;
+    const bool changed = m_BackgroundSource != BGS_PHOTOGRAPHY || !m_BackgroundImageApi.isEmpty() ||
                          !m_BackgroundImageLocalPath.isEmpty();
 
     m_BackgroundSource = BGS_PHOTOGRAPHY;

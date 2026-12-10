@@ -20,11 +20,16 @@ class FakeRemoteVfs : public RemoteVfs
 public:
     FakeRemoteVfs()
     {
-        addDirectory(VfsItemId::root(), QStringLiteral("mapping-docs"), QStringLiteral("Documents"));
-        addDirectory(id(QStringLiteral("mapping-docs")), QStringLiteral("nested"), QStringLiteral("nested"));
-        addFile(id(QStringLiteral("mapping-docs")), QStringLiteral("hello"), QStringLiteral("hello.txt"), "hello from host\n");
-        addFile(id(QStringLiteral("nested")), QStringLiteral("deep"), QStringLiteral("deep.txt"), "deep contents\n");
-        addFile(id(QStringLiteral("mapping-docs")), QStringLiteral("bad-name"), QStringLiteral("bad:name?.txt"), "safe name\n");
+        addDirectory(VfsItemId::root(), QStringLiteral("mapping-docs"),
+                     QStringLiteral("Documents"));
+        addDirectory(id(QStringLiteral("mapping-docs")), QStringLiteral("nested"),
+                     QStringLiteral("nested"));
+        addFile(id(QStringLiteral("mapping-docs")), QStringLiteral("hello"),
+                QStringLiteral("hello.txt"), "hello from host\n");
+        addFile(id(QStringLiteral("nested")), QStringLiteral("deep"), QStringLiteral("deep.txt"),
+                "deep contents\n");
+        addFile(id(QStringLiteral("mapping-docs")), QStringLiteral("bad-name"),
+                QStringLiteral("bad:name?.txt"), "safe name\n");
 
         VfsItem large;
         large.id = id(QStringLiteral("large"));
@@ -76,15 +81,10 @@ public:
         return result;
     }
 
-    void close(const ReadHandle&) override
-    {
-    }
+    void close(const ReadHandle&) override {}
 
 private:
-    static VfsItemId id(const QString& value)
-    {
-        return { value };
-    }
+    static VfsItemId id(const QString& value) { return { value }; }
 
     void addDirectory(const VfsItemId& parentId, const QString& itemId, const QString& name)
     {
@@ -97,7 +97,8 @@ private:
         m_Children[parentId.value].append(item);
     }
 
-    void addFile(const VfsItemId& parentId, const QString& itemId, const QString& name, const QByteArray& data)
+    void addFile(const VfsItemId& parentId, const QString& itemId, const QString& name,
+                 const QByteArray& data)
     {
         VfsItem item;
         item.id = id(itemId);
@@ -119,26 +120,20 @@ class CountingMountProvider : public MountProvider
 {
 public:
     CountingMountProvider(QString name, bool succeeds)
-        : m_Name(std::move(name)),
-          m_Succeeds(succeeds)
+        : m_Name(std::move(name)), m_Succeeds(succeeds)
     {
     }
 
-    MountProviderKind kind() const override
-    {
-        return MountProviderKind::Fallback;
-    }
+    MountProviderKind kind() const override { return MountProviderKind::Fallback; }
 
-    QString displayName() const override
-    {
-        return m_Name;
-    }
+    QString displayName() const override { return m_Name; }
 
     MountStatus status(const MountId& id) override
     {
         MountStatus status;
         status.state = id.value == m_Id.value ? MountState::Mounted : MountState::Unmounted;
-        status.displayPath = status.state == MountState::Mounted ? QStringLiteral("/native") : QString();
+        status.displayPath =
+            status.state == MountState::Mounted ? QStringLiteral("/native") : QString();
         return status;
     }
 
@@ -148,7 +143,8 @@ public:
 
         MountResult result;
         if (!m_Succeeds) {
-            result.error = MountError::make(ErrorKind::Unsupported, QStringLiteral("fake provider unavailable"));
+            result.error = MountError::make(ErrorKind::Unsupported,
+                                            QStringLiteral("fake provider unavailable"));
             result.status.state = MountState::Unavailable;
             result.status.message = result.error.message;
             return result;
@@ -162,19 +158,11 @@ public:
         return result;
     }
 
-    MountError reveal(const MountId&) override
-    {
-        return MountError::none();
-    }
+    MountError reveal(const MountId&) override { return MountError::none(); }
 
-    void unmount(const MountId&) override
-    {
-    }
+    void unmount(const MountId&) override {}
 
-    int mountCalls() const
-    {
-        return m_MountCalls;
-    }
+    int mountCalls() const { return m_MountCalls; }
 
 private:
     QString m_Name;
@@ -203,17 +191,24 @@ bool require(bool condition, const QString& message, QTextStream& err)
 
 bool verifyCoordinatorStopsAfterNativeMount(const MountRequest& request, QTextStream& err)
 {
-    auto nativeProvider = std::make_shared<CountingMountProvider>(QStringLiteral("native Finder provider"), true);
-    auto fallbackProvider = std::make_shared<CountingMountProvider>(QStringLiteral("macFUSE fallback provider"), true);
+    auto nativeProvider =
+        std::make_shared<CountingMountProvider>(QStringLiteral("native Finder provider"), true);
+    auto fallbackProvider =
+        std::make_shared<CountingMountProvider>(QStringLiteral("macFUSE fallback provider"), true);
 
     MountCoordinator coordinator({ nativeProvider, fallbackProvider });
     const MountResult result = coordinator.ensureMounted(request);
 
     bool ok = true;
-    ok &= require(result.ok(), QStringLiteral("native provider did not mount: %1").arg(result.error.message), err);
-    ok &= require(result.providerName == nativeProvider->displayName(), QStringLiteral("native provider was not selected"), err);
-    ok &= require(nativeProvider->mountCalls() == 1, QStringLiteral("native provider was not called exactly once"), err);
-    ok &= require(fallbackProvider->mountCalls() == 0, QStringLiteral("fallback provider was called after native mount succeeded"), err);
+    ok &=
+        require(result.ok(),
+                QStringLiteral("native provider did not mount: %1").arg(result.error.message), err);
+    ok &= require(result.providerName == nativeProvider->displayName(),
+                  QStringLiteral("native provider was not selected"), err);
+    ok &= require(nativeProvider->mountCalls() == 1,
+                  QStringLiteral("native provider was not called exactly once"), err);
+    ok &= require(fallbackProvider->mountCalls() == 0,
+                  QStringLiteral("fallback provider was called after native mount succeeded"), err);
     return ok;
 }
 } // namespace
@@ -252,7 +247,8 @@ int main(int argc, char* argv[])
     if (!require(result.ok(), QStringLiteral("mount failed: %1").arg(result.error.message), err)) {
         return 1;
     }
-    if (!require(result.status.state == MountState::Mounted, QStringLiteral("mount did not report Mounted"), err)) {
+    if (!require(result.status.state == MountState::Mounted,
+                 QStringLiteral("mount did not report Mounted"), err)) {
         return 1;
     }
 
@@ -260,23 +256,36 @@ int main(int argc, char* argv[])
     QByteArray data;
     const QString docs = QDir(rootPath).filePath(QStringLiteral("Documents"));
     bool ok = true;
-    ok &= require(QFileInfo::exists(QDir(rootPath).filePath(QStringLiteral("README.txt"))), QStringLiteral("README missing"), err);
+    ok &= require(QFileInfo::exists(QDir(rootPath).filePath(QStringLiteral("README.txt"))),
+                  QStringLiteral("README missing"), err);
     ok &= require(QFileInfo(docs).isDir(), QStringLiteral("Documents folder missing"), err);
-    ok &= require(readAll(QDir(docs).filePath(QStringLiteral("hello.txt")), data) && data == QByteArray("hello from host\n"), QStringLiteral("hello.txt contents mismatch"), err);
-    ok &= require(readAll(QDir(docs).filePath(QStringLiteral("nested/deep.txt")), data) && data == QByteArray("deep contents\n"), QStringLiteral("nested/deep.txt contents mismatch"), err);
-    ok &= require(readAll(QDir(docs).filePath(QStringLiteral("bad_name_.txt")), data) && data == QByteArray("safe name\n"), QStringLiteral("sanitized filename missing"), err);
-    ok &= require(QFileInfo::exists(QDir(docs).filePath(QStringLiteral("large.bin.moonlight-skipped.txt"))), QStringLiteral("large file skip marker missing"), err);
-    ok &= require(QFileInfo::exists(QDir(rootPath).filePath(QStringLiteral("Moonlight skipped files.txt"))), QStringLiteral("warnings file missing"), err);
+    ok &= require(readAll(QDir(docs).filePath(QStringLiteral("hello.txt")), data) &&
+                      data == QByteArray("hello from host\n"),
+                  QStringLiteral("hello.txt contents mismatch"), err);
+    ok &= require(readAll(QDir(docs).filePath(QStringLiteral("nested/deep.txt")), data) &&
+                      data == QByteArray("deep contents\n"),
+                  QStringLiteral("nested/deep.txt contents mismatch"), err);
+    ok &= require(readAll(QDir(docs).filePath(QStringLiteral("bad_name_.txt")), data) &&
+                      data == QByteArray("safe name\n"),
+                  QStringLiteral("sanitized filename missing"), err);
+    ok &= require(
+        QFileInfo::exists(QDir(docs).filePath(QStringLiteral("large.bin.moonlight-skipped.txt"))),
+        QStringLiteral("large file skip marker missing"), err);
+    ok &= require(
+        QFileInfo::exists(QDir(rootPath).filePath(QStringLiteral("Moonlight skipped files.txt"))),
+        QStringLiteral("warnings file missing"), err);
 
     if (revealSnapshot) {
         MountError reveal = provider->reveal(result.id);
         ok &= require(reveal.ok(), QStringLiteral("reveal failed: %1").arg(reveal.message), err);
-        out << "reveal=" << (reveal.ok() ? QStringLiteral("passed") : QStringLiteral("failed")) << '\n';
+        out << "reveal=" << (reveal.ok() ? QStringLiteral("passed") : QStringLiteral("failed"))
+            << '\n';
     }
 
     if (!keepSnapshot) {
         coordinator.unmount(request.hostUuid, request.sessionId);
-        ok &= require(!QFileInfo::exists(rootPath), QStringLiteral("snapshot folder was not removed on unmount"), err);
+        ok &= require(!QFileInfo::exists(rootPath),
+                      QStringLiteral("snapshot folder was not removed on unmount"), err);
     }
 
     if (!ok) {

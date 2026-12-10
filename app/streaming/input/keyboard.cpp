@@ -158,14 +158,12 @@ void SdlInputHandler::performSpecialKeyCombo(KeyCombo combo)
         break;
 
     case KeyComboToggleKeyboardGrab:
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Detected keyboard grab toggle combo");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Detected keyboard grab toggle combo");
 
         // Toggle the system key capture mode
         if (isSystemKeyCaptureActive()) {
             m_CaptureSystemKeysMode = StreamingPreferences::CSK_OFF;
-        }
-        else {
+        } else {
             m_CaptureSystemKeysMode = StreamingPreferences::CSK_ALWAYS;
         }
 
@@ -517,28 +515,20 @@ void SdlInputHandler::handleKeyEvent(SDL_KeyboardEvent* event)
 
     const char keyAction = event->state == SDL_PRESSED ? KEY_ACTION_DOWN : KEY_ACTION_UP;
 
-    SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION,
-                 "Keyboard %s: scancode=%d sym=%d vk=0x%04x modifiers=0x%02x flags=0x%02x keysDown=%d",
-                 event->state == SDL_PRESSED ? "down" : "up",
-                 (int)event->keysym.scancode,
-                 (int)event->keysym.sym,
-                 (int)(0x8000 | keyCode),
-                 (int)(unsigned char)modifiers,
-                 (int)(unsigned char)flags,
-                 (int)m_KeysDown.count());
+    SDL_LogDebug(
+        SDL_LOG_CATEGORY_APPLICATION,
+        "Keyboard %s: scancode=%d sym=%d vk=0x%04x modifiers=0x%02x flags=0x%02x keysDown=%d",
+        event->state == SDL_PRESSED ? "down" : "up", (int)event->keysym.scancode,
+        (int)event->keysym.sym, (int)(0x8000 | keyCode), (int)(unsigned char)modifiers,
+        (int)(unsigned char)flags, (int)m_KeysDown.count());
 
-    int rc = LiSendKeyboardEvent2(0x8000 | keyCode,
-                                  keyAction,
-                                  modifiers,
-                                  flags);
+    int rc = LiSendKeyboardEvent2(0x8000 | keyCode, keyAction, modifiers, flags);
     if (rc != 0) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "LiSendKeyboardEvent2 failed: rc=%d action=%s scancode=%d vk=0x%04x keysDown=%d",
-                    rc,
-                    keyAction == KEY_ACTION_DOWN ? "down" : "up",
-                    (int)event->keysym.scancode,
-                    (int)(0x8000 | keyCode),
-                    (int)m_KeysDown.count());
+        SDL_LogWarn(
+            SDL_LOG_CATEGORY_APPLICATION,
+            "LiSendKeyboardEvent2 failed: rc=%d action=%s scancode=%d vk=0x%04x keysDown=%d", rc,
+            keyAction == KEY_ACTION_DOWN ? "down" : "up", (int)event->keysym.scancode,
+            (int)(0x8000 | keyCode), (int)m_KeysDown.count());
     } else if (event->state == SDL_PRESSED) {
         // LiSendKeyboardEvent2() only confirms that the event was accepted by
         // the client. Keep the key in the connection ledger until cleanup so a

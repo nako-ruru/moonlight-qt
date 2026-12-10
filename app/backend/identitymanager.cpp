@@ -138,8 +138,7 @@ IdentityManager::IdentityManager()
     m_CachedUniqueId = settings.value(SER_UNIQUEID).toString();
     if (!m_CachedUniqueId.isEmpty()) {
         qInfo() << "Loaded unique ID from settings:" << m_CachedUniqueId;
-    }
-    else {
+    } else {
         // Generate a new unique ID in base 16
         uint64_t uid;
         RAND_bytes(reinterpret_cast<unsigned char*>(&uid), sizeof(uid));

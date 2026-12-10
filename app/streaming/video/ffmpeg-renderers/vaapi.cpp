@@ -19,14 +19,12 @@
 #include <fcntl.h>
 
 VAAPIRenderer::VAAPIRenderer(int decoderSelectionPass)
-    : IFFmpegRenderer(RendererType::VAAPI),
-      m_DecoderSelectionPass(decoderSelectionPass),
-      m_HwContext(nullptr),
-      m_BlacklistedForDirectRendering(false),
-      m_RequiresExplicitPixelFormat(false),
-      m_OverlayMutex(nullptr)
+    : IFFmpegRenderer(RendererType::VAAPI), m_DecoderSelectionPass(decoderSelectionPass),
+      m_HwContext(nullptr), m_BlacklistedForDirectRendering(false),
+      m_RequiresExplicitPixelFormat(false), m_OverlayMutex(nullptr)
 #ifdef HAVE_EGL
-    , m_EglExportType(EglExportType::Unknown)
+      ,
+      m_EglExportType(EglExportType::Unknown)
 #endif
 {
 #ifdef HAVE_LIBVA_X11
@@ -347,7 +345,8 @@ VAAPIRenderer::initialize(PDECODER_PARAMETERS params)
         // need this fallback because either:
         // a) They are using both distro libva.so and distro libva drivers (native packages)
         // b) They are using both runtime libva.so and runtime libva drivers (Flatpak/Snap)
-        if (qEnvironmentVariableIsEmpty("LIBVA_DRIVERS_PATH") && qgetenv("VAAPI_USE_FALLBACK_PATHS") == "1") {
+        if (qEnvironmentVariableIsEmpty("LIBVA_DRIVERS_PATH") &&
+            qgetenv("VAAPI_USE_FALLBACK_PATHS") == "1") {
             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                         "Trying fallback VAAPI driver paths");
 
@@ -367,9 +366,7 @@ VAAPIRenderer::initialize(PDECODER_PARAMETERS params)
         #endif
                     );
            setPathVar = true;
-        }
-        else
-        {
+        } else {
             if (setPathVar) {
                 // Unset LIBVA_DRIVERS_PATH if we set it ourselves
                 // and we didn't find any working VAAPI drivers.
@@ -1078,10 +1075,9 @@ AVPixelFormat VAAPIRenderer::getEGLImagePixelFormat() {
     return AV_PIX_FMT_NONE;
 }
 
-bool
-VAAPIRenderer::initializeEGL(IFFmpegRenderer* eglRenderer,
-                             EGLDisplay dpy,
-                             const EGLExtensions &ext) {
+bool VAAPIRenderer::initializeEGL(IFFmpegRenderer* eglRenderer, EGLDisplay dpy,
+                                  const EGLExtensions& ext)
+{
     VADRMPRIMESurfaceDescriptor descriptor;
 
     if (!m_EglImageFactory.initializeEGL(eglRenderer, dpy, ext)) {

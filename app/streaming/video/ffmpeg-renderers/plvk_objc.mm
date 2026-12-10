@@ -21,7 +21,8 @@ static id<MTLDevice> getVulkanMetalDevice(pl_vulkan vulkan)
     exportInfo.sType = VK_STRUCTURE_TYPE_EXPORT_METAL_OBJECTS_INFO_EXT;
     exportInfo.pNext = &metalDeviceInfo;
 
-    auto vkExportMetalObjectsEXT = (PFN_vkExportMetalObjectsEXT)(vulkan->get_proc_addr(vulkan->instance, "vkExportMetalObjectsEXT"));
+    auto vkExportMetalObjectsEXT = (PFN_vkExportMetalObjectsEXT)(vulkan->get_proc_addr(
+        vulkan->instance, "vkExportMetalObjectsEXT"));
     if (vkExportMetalObjectsEXT) {
         vkExportMetalObjectsEXT(vulkan->device, &exportInfo);
         return metalDeviceInfo.mtlDevice;
@@ -30,8 +31,7 @@ static id<MTLDevice> getVulkanMetalDevice(pl_vulkan vulkan)
     return nullptr;
 }
 
-MetalVulkanTextureFactory::MetalVulkanTextureFactory(pl_vulkan vulkan) :
-    m_Vulkan(vulkan)
+MetalVulkanTextureFactory::MetalVulkanTextureFactory(pl_vulkan vulkan) : m_Vulkan(vulkan)
 {
     id<MTLDevice> device = getVulkanMetalDevice(vulkan);
     if (!device) {
@@ -40,14 +40,14 @@ MetalVulkanTextureFactory::MetalVulkanTextureFactory(pl_vulkan vulkan) :
 
     CFStringRef keys[1] = { kCVMetalTextureUsage };
     NSUInteger values[1] = { MTLTextureUsageShaderRead };
-    auto cacheAttributes = CFDictionaryCreate(kCFAllocatorDefault, (const void**)keys, (const void**)values, 1, nullptr, nullptr);
-    int err = CVMetalTextureCacheCreate(kCFAllocatorDefault, cacheAttributes, device, nullptr, (CVMetalTextureCacheRef*)&m_TextureCache);
+    auto cacheAttributes = CFDictionaryCreate(kCFAllocatorDefault, (const void**)keys,
+                                              (const void**)values, 1, nullptr, nullptr);
+    int err = CVMetalTextureCacheCreate(kCFAllocatorDefault, cacheAttributes, device, nullptr,
+                                        (CVMetalTextureCacheRef*)&m_TextureCache);
     CFRelease(cacheAttributes);
 
     if (err != kCVReturnSuccess) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "CVMetalTextureCacheCreate() failed: %d",
-                     err);
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "CVMetalTextureCacheCreate() failed: %d", err);
     }
 }
 
@@ -58,7 +58,8 @@ MetalVulkanTextureFactory::~MetalVulkanTextureFactory()
     }
 }
 
-bool MetalVulkanTextureFactory::mapVideoToolboxToPlacebo(const AVFrame *frame, pl_frame* mappedFrame)
+bool MetalVulkanTextureFactory::mapVideoToolboxToPlacebo(const AVFrame* frame,
+                                                         pl_frame* mappedFrame)
 {
     SDL_assert(frame->format == AV_PIX_FMT_VIDEOTOOLBOX);
 
@@ -103,43 +104,39 @@ bool MetalVulkanTextureFactory::mapVideoToolboxToPlacebo(const AVFrame *frame, p
 
         default:
             unmapVideoToolboxFromPlacebo(mappedFrame);
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "Unknown pixel format: %x",
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown pixel format: %x",
                          CVPixelBufferGetPixelFormatType(pixBuf));
             return false;
         }
 
         CVMetalTextureRef cvTexture;
-        CVReturn err = CVMetalTextureCacheCreateTextureFromImage(kCFAllocatorDefault, (CVMetalTextureCacheRef)m_TextureCache,
-                                                                 pixBuf, nullptr, fmt, texParams.w, texParams.h, i,
-                                                                 &cvTexture);
+        CVReturn err = CVMetalTextureCacheCreateTextureFromImage(
+            kCFAllocatorDefault, (CVMetalTextureCacheRef)m_TextureCache, pixBuf, nullptr, fmt,
+            texParams.w, texParams.h, i, &cvTexture);
         if (err != kCVReturnSuccess) {
             unmapVideoToolboxFromPlacebo(mappedFrame);
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "CVMetalTextureCacheCreateTextureFromImage() failed: %d",
-                         err);
+                         "CVMetalTextureCacheCreateTextureFromImage() failed: %d", err);
             return false;
         }
 
         if (i == 0) {
             mappedFrame->planes[i].components = 1;
             mappedFrame->planes[i].component_mapping[0] = PL_CHANNEL_Y;
-        }
-        else {
+        } else {
             mappedFrame->planes[i].components = 2;
             mappedFrame->planes[i].component_mapping[0] = PL_CHANNEL_CB;
             mappedFrame->planes[i].component_mapping[1] = PL_CHANNEL_CR;
         }
 
         texParams.import_handle = PL_HANDLE_MTL_TEX;
-        texParams.shared_mem.handle.handle = (__bridge void *)CVMetalTextureGetTexture(cvTexture);
+        texParams.shared_mem.handle.handle = (__bridge void*)CVMetalTextureGetTexture(cvTexture);
         texParams.user_data = cvTexture;
         mappedFrame->planes[i].texture = pl_tex_create(m_Vulkan->gpu, &texParams);
         if (!mappedFrame->planes[i].texture) {
             CFRelease(cvTexture);
             unmapVideoToolboxFromPlacebo(mappedFrame);
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "pl_tex_create() failed");
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "pl_tex_create() failed");
             return false;
         }
 

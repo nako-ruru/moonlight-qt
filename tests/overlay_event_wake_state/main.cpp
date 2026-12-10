@@ -38,9 +38,9 @@ int main(int argc, char* argv[])
 
     constexpr int producerCount = 4;
     constexpr int requestsPerProducer = 250000;
-    std::atomic_int activeProducers{producerCount};
-    std::atomic_int scheduledWakeups{0};
-    std::atomic_int consumedWakeups{0};
+    std::atomic_int activeProducers{ producerCount };
+    std::atomic_int scheduledWakeups{ 0 };
+    std::atomic_int consumedWakeups{ 0 };
     std::vector<std::thread> producers;
     producers.reserve(producerCount);
 
@@ -55,8 +55,7 @@ int main(int argc, char* argv[])
         });
     }
 
-    while (activeProducers.load(std::memory_order_acquire) != 0 ||
-           state.isPending()) {
+    while (activeProducers.load(std::memory_order_acquire) != 0 || state.isPending()) {
         if (state.take()) {
             consumedWakeups.fetch_add(1, std::memory_order_relaxed);
         }

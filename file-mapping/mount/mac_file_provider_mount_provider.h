@@ -19,7 +19,8 @@ public:
     void unmount(const MountId& id) override;
 
 private:
-    struct DomainState {
+    struct DomainState
+    {
         MountStatus status;
     };
 

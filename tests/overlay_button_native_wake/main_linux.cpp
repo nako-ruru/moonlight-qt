@@ -29,15 +29,13 @@ void settleQtEvents(OverlayMenuButton& button)
             button.beginEventProcessing();
             QCoreApplication::processEvents(QEventLoop::AllEvents);
             button.finishEventProcessing();
-        }
-        else {
+        } else {
             QCoreApplication::processEvents(QEventLoop::AllEvents);
             quietPasses++;
         }
         QThread::msleep(2);
     }
-    require(!button.needsEventProcessing(),
-            "Linux overlay event processing must settle");
+    require(!button.needsEventProcessing(), "Linux overlay event processing must settle");
 }
 
 void drainSemaphore(QSemaphore& semaphore)
@@ -67,11 +65,8 @@ bool pokeUntilWake(OverlayMenuButton& button, Fire fire, QSemaphore& wakeSemapho
 
 void sendPointerMotion(Display* display, const QPoint& globalPosition)
 {
-    require(XTestFakeMotionEvent(display,
-                                 DefaultScreen(display),
-                                 globalPosition.x(),
-                                 globalPosition.y(),
-                                 CurrentTime),
+    require(XTestFakeMotionEvent(display, DefaultScreen(display), globalPosition.x(),
+                                 globalPosition.y(), CurrentTime),
             "XTest pointer motion must be accepted");
     XSync(display, False);
 
@@ -82,15 +77,8 @@ void sendPointerMotion(Display* display, const QPoint& globalPosition)
     int windowX = 0;
     int windowY = 0;
     unsigned int state = 0;
-    require(XQueryPointer(display,
-                          DefaultRootWindow(display),
-                          &root,
-                          &child,
-                          &rootX,
-                          &rootY,
-                          &windowX,
-                          &windowY,
-                          &state),
+    require(XQueryPointer(display, DefaultRootWindow(display), &root, &child, &rootX, &rootY,
+                          &windowX, &windowY, &state),
             "X11 pointer position must be queryable");
     require(rootX == globalPosition.x() && rootY == globalPosition.y(),
             "XTest pointer motion must reach the requested root coordinates");
@@ -113,20 +101,13 @@ QPoint nativeWindowCenter(Display* display, WId windowId)
     XWindowAttributes attributes = {};
     require(XGetWindowAttributes(display, window, &attributes),
             "overlay button X11 attributes must be available");
-    require(attributes.map_state == IsViewable,
-            "overlay button X11 window must be viewable");
+    require(attributes.map_state == IsViewable, "overlay button X11 window must be viewable");
 
     int rootX = 0;
     int rootY = 0;
     Window child = None;
-    require(XTranslateCoordinates(display,
-                                  window,
-                                  DefaultRootWindow(display),
-                                  attributes.width / 2,
-                                  attributes.height / 2,
-                                  &rootX,
-                                  &rootY,
-                                  &child),
+    require(XTranslateCoordinates(display, window, DefaultRootWindow(display), attributes.width / 2,
+                                  attributes.height / 2, &rootX, &rootY, &child),
             "overlay button center must translate to root coordinates");
     return QPoint(rootX, rootY);
 }
@@ -135,10 +116,8 @@ QPoint nativeWindowCenter(Display* display, WId windowId)
 int main(int argc, char* argv[])
 {
     QTemporaryDir settingsDirectory;
-    require(settingsDirectory.isValid(),
-            "temporary settings directory must be available");
-    qputenv("MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR",
-            settingsDirectory.path().toLocal8Bit());
+    require(settingsDirectory.isValid(), "temporary settings directory must be available");
+    qputenv("MOONLIGHT_DEVICE_LOCAL_SETTINGS_DIR", settingsDirectory.path().toLocal8Bit());
 
     QGuiApplication app(argc, argv);
     require(QGuiApplication::platformName() == QStringLiteral("xcb"),
@@ -149,16 +128,15 @@ int main(int argc, char* argv[])
     sendPointerMotion(display, QPoint(0, 0));
 
     OverlayMenuButton button;
-    std::atomic_int wakeCount{0};
-    std::atomic_int clickCount{0};
+    std::atomic_int wakeCount{ 0 };
+    std::atomic_int clickCount{ 0 };
     QSemaphore wakeSemaphore;
     button.setEventWakeCallback([&wakeCount, &wakeSemaphore]() {
         wakeCount.fetch_add(1, std::memory_order_acq_rel);
         wakeSemaphore.release();
     });
-    button.setClickCallback([&clickCount](const QPoint&, bool) {
-        clickCount.fetch_add(1, std::memory_order_acq_rel);
-    });
+    button.setClickCallback(
+        [&clickCount](const QPoint&, bool) { clickCount.fetch_add(1, std::memory_order_acq_rel); });
     button.showButton(100, 100, 800, 600);
     settleQtEvents(button);
     drainSemaphore(wakeSemaphore);
@@ -179,8 +157,7 @@ int main(int argc, char* argv[])
     const int settledClickCount = clickCount.load(std::memory_order_acquire);
     sendClick(display);
     require(wakeSemaphore.tryAcquire(1, 5000), "real X11 click must wake the SDL owner loop");
-    require(button.needsEventProcessing(),
-            "X11 button input must request Qt event processing");
+    require(button.needsEventProcessing(), "X11 button input must request Qt event processing");
     require(wakeCount.load(std::memory_order_acquire) == settledWakeCount + 1,
             "one X11 input batch must produce one wake edge");
     settleQtEvents(button);

@@ -13,7 +13,8 @@ constexpr std::size_t MAX_HISTORY_SAMPLES = 128;
 constexpr std::size_t MAX_REPLAY_SAMPLES = 16;
 constexpr std::uint32_t MAX_REPLAY_AGE_MS = 16;
 
-struct ReplaySelection {
+struct ReplaySelection
+{
     std::array<std::size_t, MAX_HISTORY_SAMPLES> oldestFirstIndices{};
     std::size_t count = 0;
 };
@@ -23,8 +24,7 @@ struct ReplaySelection {
 // reverse order to preserve stroke order. A zero newest timestamp means the
 // device did not provide usable timing, so retain the already bounded buffer.
 inline std::size_t selectRecentSampleCount(const std::uint32_t* newestFirstTimestamps,
-                                           std::size_t count,
-                                           std::uint32_t nowTimestamp,
+                                           std::size_t count, std::uint32_t nowTimestamp,
                                            std::uint32_t maxAgeMs = MAX_REPLAY_AGE_MS)
 {
     if (newestFirstTimestamps == nullptr || count == 0) {
@@ -39,9 +39,8 @@ inline std::size_t selectRecentSampleCount(const std::uint32_t* newestFirstTimes
     std::size_t selected = 1;
     while (selected < count) {
         const std::uint32_t timestamp = newestFirstTimestamps[selected];
-        if (timestamp == 0 ||
-                newestTimestamp - timestamp > maxAgeMs ||
-                nowTimestamp - timestamp > maxAgeMs) {
+        if (timestamp == 0 || newestTimestamp - timestamp > maxAgeMs ||
+            nowTimestamp - timestamp > maxAgeMs) {
             break;
         }
         selected++;
@@ -55,10 +54,8 @@ inline std::size_t selectRecentSampleCount(const std::uint32_t* newestFirstTimes
 // buttons, tool type, contact, and cancellation state.
 inline ReplaySelection selectReplaySamples(const std::uint32_t* newestFirstTimestamps,
                                            const std::uint32_t* newestFirstStateKeys,
-                                           std::size_t count,
-                                           std::uint32_t nowTimestamp,
-                                           bool previousStateValid,
-                                           std::uint32_t previousStateKey)
+                                           std::size_t count, std::uint32_t nowTimestamp,
+                                           bool previousStateValid, std::uint32_t previousStateKey)
 {
     ReplaySelection selection;
     if (newestFirstTimestamps == nullptr || newestFirstStateKeys == nullptr || count == 0) {
@@ -69,8 +66,8 @@ inline ReplaySelection selectReplaySamples(const std::uint32_t* newestFirstTimes
     std::array<bool, MAX_HISTORY_SAMPLES> keep{};
 
     const std::size_t recentCapacity = std::min(count, MAX_REPLAY_SAMPLES);
-    const std::size_t recentCount = selectRecentSampleCount(
-            newestFirstTimestamps, recentCapacity, nowTimestamp);
+    const std::size_t recentCount =
+        selectRecentSampleCount(newestFirstTimestamps, recentCapacity, nowTimestamp);
     for (std::size_t i = 0; i < recentCount; i++) {
         keep[i] = true;
     }
@@ -83,8 +80,7 @@ inline ReplaySelection selectReplaySamples(const std::uint32_t* newestFirstTimes
         if (!stateValid) {
             stateKey = sampleStateKey;
             stateValid = true;
-        }
-        else if (sampleStateKey != stateKey) {
+        } else if (sampleStateKey != stateKey) {
             keep[index] = true;
             stateKey = sampleStateKey;
         }

@@ -12,9 +12,7 @@ class Canvas
 {
 public:
     Canvas(int width, int height)
-        : m_width(width),
-          m_height(height),
-          m_data(width * height * 4, '\0')
+        : m_width(width), m_height(height), m_data(width * height * 4, '\0')
     {
     }
 
@@ -60,8 +58,7 @@ Canvas makeArrow(int s)
         if (y < headRows) {
             const int width = 1 + (maxWidth - 1) * y / (headRows - 1);
             canvas.plotRow(y, 0, width);
-        }
-        else {
+        } else {
             const int tailRows = totalRows - headRows;
             const int width = qMax(1, 6 * s - (y - headRows) * (4 * s) / tailRows);
             canvas.plotRow(y, 3 * s, width);
@@ -89,8 +86,7 @@ Canvas makeIBeam(int s)
     for (int y = 0; y < totalRows; y++) {
         if (y < serifRows || y >= totalRows - serifRows) {
             canvas.plotRow(y, 0, serifWidth);
-        }
-        else {
+        } else {
             canvas.plotRow(y, barLeft, barWidth);
         }
     }
@@ -112,8 +108,7 @@ Canvas makeSizeNS(int s)
         const int d = qMin(y, totalRows - 1 - y);
         int width = stemWidth;
         if (d < arrowRows) {
-            width = stemWidth +
-                    (boxWidth - stemWidth) * d / (arrowRows - 1);
+            width = stemWidth + (boxWidth - stemWidth) * d / (arrowRows - 1);
             // 保持奇数宽度，才能在 boxWidth 里精确居中
             if ((width % 2) != (boxWidth % 2)) {
                 width++;
@@ -192,15 +187,12 @@ Canvas makeHand(int s)
     for (int y = 0; y < totalRows; y++) {
         if (y < fingerRows) {
             canvas.plotRow(y, fingerLeft, fingerWidth);
-        }
-        else if (y < fingerRows + flareRows) {
+        } else if (y < fingerRows + flareRows) {
             // 手掌张开的过渡段
             const int step = y - fingerRows + 1;
-            const int width = fingerWidth +
-                              (boxWidth - fingerWidth) * step / (flareRows + 1);
+            const int width = fingerWidth + (boxWidth - fingerWidth) * step / (flareRows + 1);
             canvas.plotRow(y, (boxWidth - width) / 2, width);
-        }
-        else {
+        } else {
             canvas.plotRow(y, 0, boxWidth);
         }
     }
@@ -243,8 +235,7 @@ Canvas makeAppStarting(int s, int& hotspotX, int& hotspotY)
         if (y < headRows) {
             const int width = 1 + (maxWidth - 1) * y / (headRows - 1);
             canvas.plotRow(arrowTop + y, 0, width);
-        }
-        else {
+        } else {
             const int tailRows = totalRows - headRows;
             const int width = qMax(1, 12 * s - (y - headRows) * (8 * s) / tailRows);
             canvas.plotRow(arrowTop + y, 7 * s, width);
@@ -361,9 +352,8 @@ Canvas makeSolidBlock()
 void printMetrics(QTextStream& out, const QString& label, const CursorShapeMetrics& m)
 {
     out << "  " << label << ": box=" << m.boxWidth << 'x' << m.boxHeight
-        << " fill=" << QString::number(m.fill, 'f', 3)
-        << " hotspot=(" << QString::number(m.hotspotX, 'f', 2) << ','
-        << QString::number(m.hotspotY, 'f', 2) << ')'
+        << " fill=" << QString::number(m.fill, 'f', 3) << " hotspot=("
+        << QString::number(m.hotspotX, 'f', 2) << ',' << QString::number(m.hotspotY, 'f', 2) << ')'
         << " symV=" << QString::number(m.symV, 'f', 3)
         << " symH=" << QString::number(m.symH, 'f', 3)
         << " symRot180=" << QString::number(m.symRot180, 'f', 3)
@@ -375,22 +365,17 @@ void printMetrics(QTextStream& out, const QString& label, const CursorShapeMetri
         << " violations=" << m.topMonotoneViolations << '\n';
 }
 
-bool expectShape(QTextStream& out,
-                 const QString& label,
-                 const Canvas& canvas,
-                 int hotspotX,
-                 int hotspotY,
-                 NativeCursorShape expected)
+bool expectShape(QTextStream& out, const QString& label, const Canvas& canvas, int hotspotX,
+                 int hotspotY, NativeCursorShape expected)
 {
-    const CursorShapeMetrics metrics = measureCursorShape(
-        canvas.width(), canvas.height(), hotspotX, hotspotY, canvas.data());
+    const CursorShapeMetrics metrics =
+        measureCursorShape(canvas.width(), canvas.height(), hotspotX, hotspotY, canvas.data());
     const NativeCursorShape actual = classifyCursorShape(metrics);
 
     printMetrics(out, label, metrics);
 
     if (actual != expected) {
-        out << "FAIL: " << label << " expected "
-            << nativeCursorShapeName(expected) << ", got "
+        out << "FAIL: " << label << " expected " << nativeCursorShapeName(expected) << ", got "
             << nativeCursorShapeName(actual) << '\n';
         return false;
     }
@@ -410,63 +395,58 @@ int main(int argc, char* argv[])
     for (int s = 1; s <= 2; s++) {
         const QString suffix = QStringLiteral(" @%1x").arg(s);
 
-        ok &= expectShape(out, QStringLiteral("arrow") + suffix,
-                          makeArrow(s), 0, 0, NativeCursorShape::Arrow);
+        ok &= expectShape(out, QStringLiteral("arrow") + suffix, makeArrow(s), 0, 0,
+                          NativeCursorShape::Arrow);
 
         int appStartingHx = 0;
         int appStartingHy = 0;
         const Canvas appStarting = makeAppStarting(s, appStartingHx, appStartingHy);
-        ok &= expectShape(out, QStringLiteral("app-starting") + suffix,
-                          appStarting, appStartingHx, appStartingHy,
-                          NativeCursorShape::AppStarting);
-        ok &= expectShape(out, QStringLiteral("wait") + suffix,
-                          makeWait(s), 20 * s, 20 * s, NativeCursorShape::Wait);
+        ok &= expectShape(out, QStringLiteral("app-starting") + suffix, appStarting, appStartingHx,
+                          appStartingHy, NativeCursorShape::AppStarting);
+        ok &= expectShape(out, QStringLiteral("wait") + suffix, makeWait(s), 20 * s, 20 * s,
+                          NativeCursorShape::Wait);
 
-        ok &= expectShape(out, QStringLiteral("ibeam") + suffix,
-                          makeIBeam(s), 10 * s, 18 * s, NativeCursorShape::IBeam);
+        ok &= expectShape(out, QStringLiteral("ibeam") + suffix, makeIBeam(s), 10 * s, 18 * s,
+                          NativeCursorShape::IBeam);
 
-        ok &= expectShape(out, QStringLiteral("hand") + suffix,
-                          makeHand(s), 7 * s, 0, NativeCursorShape::Hand);
+        ok &= expectShape(out, QStringLiteral("hand") + suffix, makeHand(s), 7 * s, 0,
+                          NativeCursorShape::Hand);
 
-        ok &= expectShape(out, QStringLiteral("size-ns") + suffix,
-                          makeSizeNS(s), 4 * s, 10 * s, NativeCursorShape::SizeNS);
+        ok &= expectShape(out, QStringLiteral("size-ns") + suffix, makeSizeNS(s), 4 * s, 10 * s,
+                          NativeCursorShape::SizeNS);
 
-        ok &= expectShape(out, QStringLiteral("size-we") + suffix,
-                          makeSizeWE(s), 10 * s, 4 * s, NativeCursorShape::SizeWE);
+        ok &= expectShape(out, QStringLiteral("size-we") + suffix, makeSizeWE(s), 10 * s, 4 * s,
+                          NativeCursorShape::SizeWE);
 
-        ok &= expectShape(out, QStringLiteral("size-nwse") + suffix,
-                          makeSizeNWSE(s, false), 8 * s, 8 * s,
-                          NativeCursorShape::SizeNWSE);
+        ok &= expectShape(out, QStringLiteral("size-nwse") + suffix, makeSizeNWSE(s, false), 8 * s,
+                          8 * s, NativeCursorShape::SizeNWSE);
 
-        ok &= expectShape(out, QStringLiteral("size-nesw") + suffix,
-                          makeSizeNWSE(s, true), 8 * s, 8 * s,
-                          NativeCursorShape::SizeNESW);
+        ok &= expectShape(out, QStringLiteral("size-nesw") + suffix, makeSizeNWSE(s, true), 8 * s,
+                          8 * s, NativeCursorShape::SizeNESW);
     }
 
     // 不认识的一律回退位图
     // 四向箭头和十字是故意不认的：它们跟等待光标同属"近方形 + 四重对称 + 热点居中"
-    ok &= expectShape(out, QStringLiteral("size-all"),
-                      makeSizeAll(1), 16, 16, NativeCursorShape::Unknown);
-    ok &= expectShape(out, QStringLiteral("crosshair"),
-                      makeCrosshair(1), 16, 16, NativeCursorShape::Unknown);
-    ok &= expectShape(out, QStringLiteral("noise blob"),
-                      makeNoiseBlob(), 12, 8, NativeCursorShape::Unknown);
-    ok &= expectShape(out, QStringLiteral("solid block"),
-                      makeSolidBlock(), 16, 16, NativeCursorShape::Unknown);
+    ok &= expectShape(out, QStringLiteral("size-all"), makeSizeAll(1), 16, 16,
+                      NativeCursorShape::Unknown);
+    ok &= expectShape(out, QStringLiteral("crosshair"), makeCrosshair(1), 16, 16,
+                      NativeCursorShape::Unknown);
+    ok &= expectShape(out, QStringLiteral("noise blob"), makeNoiseBlob(), 12, 8,
+                      NativeCursorShape::Unknown);
+    ok &= expectShape(out, QStringLiteral("solid block"), makeSolidBlock(), 16, 16,
+                      NativeCursorShape::Unknown);
 
     // 全透明（主机用来表示光标不可见）不能被当成任何形状
     const Canvas blank(32, 32);
-    ok &= expectShape(out, QStringLiteral("fully transparent"),
-                      blank, 0, 0, NativeCursorShape::Unknown);
+    ok &= expectShape(out, QStringLiteral("fully transparent"), blank, 0, 0,
+                      NativeCursorShape::Unknown);
 
     // 输入长度不符时必须安全地判为不认识
-    if (classifyCursorShape(32, 32, 0, 0, QByteArray(16, '\0')) !=
-        NativeCursorShape::Unknown) {
+    if (classifyCursorShape(32, 32, 0, 0, QByteArray(16, '\0')) != NativeCursorShape::Unknown) {
         out << "FAIL: short pixel buffer was not rejected\n";
         ok = false;
     }
-    if (classifyCursorShape(0, 0, 0, 0, QByteArray()) !=
-        NativeCursorShape::Unknown) {
+    if (classifyCursorShape(0, 0, 0, 0, QByteArray()) != NativeCursorShape::Unknown) {
         out << "FAIL: zero-sized shape was not rejected\n";
         ok = false;
     }

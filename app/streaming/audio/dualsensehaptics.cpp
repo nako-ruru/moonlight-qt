@@ -205,11 +205,9 @@ public:
         if (format->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
             format->cbSize >= sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX)) {
             subtype = reinterpret_cast<const WAVEFORMATEXTENSIBLE*>(format)->SubFormat;
-        }
-        else if (format->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) {
+        } else if (format->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) {
             subtype = KSDATAFORMAT_SUBTYPE_IEEE_FLOAT;
-        }
-        else if (format->wFormatTag == WAVE_FORMAT_PCM) {
+        } else if (format->wFormatTag == WAVE_FORMAT_PCM) {
             subtype = KSDATAFORMAT_SUBTYPE_PCM;
         }
 
@@ -244,9 +242,9 @@ public:
             bool candidateFloat = false;
             WORD candidateBits = 0;
             const bool supported = classifyFormat(mix, candidateFloat, candidateBits);
-            if (!supported || FAILED(candidate->Initialize(
-                    AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_NOPERSIST,
-                    500000, 0, mix, nullptr))) {
+            if (!supported || FAILED(candidate->Initialize(AUDCLNT_SHAREMODE_SHARED,
+                                                           AUDCLNT_STREAMFLAGS_NOPERSIST, 500000, 0,
+                                                           mix, nullptr))) {
                 CoTaskMemFree(mix);
                 return false;
             }
@@ -885,7 +883,8 @@ struct DualSenseHapticsRenderer::Impl
     bool startPrebufferedStream()
     {
         for (const auto& buffered : prebuffer) {
-            if (!writePacket(buffered)) return false;
+            if (!writePacket(buffered))
+                return false;
         }
         prebuffer.clear();
         prebufferedFrames = 0;
@@ -992,7 +991,8 @@ struct DualSenseHapticsRenderer::Impl
                     condition.wait(lock, ready);
                 else
                     flushPrebuffer = !condition.wait_until(lock, prebufferDeadline, ready);
-                if (stopping) break;
+                if (stopping)
+                    break;
                 reset = std::exchange(resetRequested, false);
                 targetJoystick = joystickTarget;
                 if (controls.has(controllerTarget) && (outputDirty || !controlApplied || reset)) {
@@ -1192,12 +1192,10 @@ void DualSenseHapticsRenderer::reset()
 #endif
 }
 
-bool DualSenseHapticsRenderer::submit(const LI_DS5_HAPTICS_IR_FRAME_V2& frame,
-                                      bool& startedNative)
+bool DualSenseHapticsRenderer::submit(const LI_DS5_HAPTICS_IR_FRAME_V2& frame, bool& startedNative)
 {
 #ifdef Q_OS_MACOS
-    return m_Impl->macRenderer != nullptr &&
-           m_Impl->macRenderer->submit(frame, startedNative);
+    return m_Impl->macRenderer != nullptr && m_Impl->macRenderer->submit(frame, startedNative);
 #else
     (void)frame;
     startedNative = false;

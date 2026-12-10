@@ -20,9 +20,7 @@ QString explorerPathArgument(const QString& path)
 }
 } // namespace
 
-WindowsExplorerMirrorProvider::WindowsExplorerMirrorProvider()
-{
-}
+WindowsExplorerMirrorProvider::WindowsExplorerMirrorProvider() {}
 
 MountProviderKind WindowsExplorerMirrorProvider::kind() const
 {
@@ -38,7 +36,8 @@ MountResult WindowsExplorerMirrorProvider::mount(const MountRequest& request)
 {
     MountResult result = MacOSFinderMirrorProvider::mount(request);
     if (result.ok() && result.status.state == MountState::Mounted) {
-        result.status.message = result.status.message.isEmpty()
+        result.status.message =
+            result.status.message.isEmpty()
                 ? QStringLiteral("Host files are ready in Explorer.")
                 : result.status.message.replace(QStringLiteral("Host files are ready"),
                                                 QStringLiteral("Host files are ready in Explorer"));
@@ -50,7 +49,8 @@ MountError WindowsExplorerMirrorProvider::reveal(const MountId& id)
 {
     MountStatus current = status(id);
     if (current.state != MountState::Mounted || current.displayPath.isEmpty()) {
-        return MountError::make(ErrorKind::NotFound, QStringLiteral("Host files are not mounted for this session."));
+        return MountError::make(ErrorKind::NotFound,
+                                QStringLiteral("Host files are not mounted for this session."));
     }
 
     bool opened = false;
@@ -73,7 +73,8 @@ MountError WindowsExplorerMirrorProvider::reveal(const MountId& id)
         opened = QDesktopServices::openUrl(QUrl::fromLocalFile(current.displayPath));
     }
     if (!opened) {
-        return MountError::make(ErrorKind::Internal, QStringLiteral("Could not open host files in Explorer."));
+        return MountError::make(ErrorKind::Internal,
+                                QStringLiteral("Could not open host files in Explorer."));
     }
 
     return MountError::none();

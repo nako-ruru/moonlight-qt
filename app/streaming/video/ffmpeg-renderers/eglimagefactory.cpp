@@ -24,21 +24,15 @@
 #define DRM_FORMAT_GR88 fourcc_code('G', 'R', '8', '8')
 #endif
 
-EglImageFactory::EglImageFactory() :
-    m_Renderer(nullptr),
-    m_EGLExtDmaBuf(false),
-    m_eglCreateImage(nullptr),
-    m_eglDestroyImage(nullptr),
-    m_eglCreateImageKHR(nullptr),
-    m_eglDestroyImageKHR(nullptr),
-    m_eglQueryDmaBufFormatsEXT(nullptr),
-    m_eglQueryDmaBufModifiersEXT(nullptr)
+EglImageFactory::EglImageFactory()
+    : m_Renderer(nullptr), m_EGLExtDmaBuf(false), m_eglCreateImage(nullptr),
+      m_eglDestroyImage(nullptr), m_eglCreateImageKHR(nullptr), m_eglDestroyImageKHR(nullptr),
+      m_eglQueryDmaBufFormatsEXT(nullptr), m_eglQueryDmaBufModifiersEXT(nullptr)
 {
 }
 
-bool EglImageFactory::initializeEGL(IFFmpegRenderer* eglRenderer,
-                                    EGLDisplay,
-                                    const EGLExtensions &ext)
+bool EglImageFactory::initializeEGL(IFFmpegRenderer* eglRenderer, EGLDisplay,
+                                    const EGLExtensions& ext)
 {
     // The EGL renderer is guaranteed to be alive for any calls to this factory,
     // since it's the one that calls exportEGLImages() on the backend renderer.

@@ -11,21 +11,13 @@
 class OverlayButtonPlacement
 {
 public:
-    static QPoint defaultPosition(const QRect& parentGeometry,
-                                  const QSize& buttonSize,
-                                  int margin);
-    static QPoint clamp(const QPoint& position,
-                        const QRect& parentGeometry,
-                        const QSize& buttonSize,
-                        int margin);
-    static QPoint resolve(const QPointF& normalizedPosition,
-                          const QRect& parentGeometry,
-                          const QSize& buttonSize,
-                          int margin);
-    static QPointF normalize(const QPoint& position,
-                             const QRect& parentGeometry,
-                             const QSize& buttonSize,
-                             int margin);
+    static QPoint defaultPosition(const QRect& parentGeometry, const QSize& buttonSize, int margin);
+    static QPoint clamp(const QPoint& position, const QRect& parentGeometry,
+                        const QSize& buttonSize, int margin);
+    static QPoint resolve(const QPointF& normalizedPosition, const QRect& parentGeometry,
+                          const QSize& buttonSize, int margin);
+    static QPointF normalize(const QPoint& position, const QRect& parentGeometry,
+                             const QSize& buttonSize, int margin);
 };
 
 /** Device-local exact position; intentionally excluded from configuration sync. */

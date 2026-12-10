@@ -32,40 +32,24 @@ bool MacOverlayEventMonitor::attach(void* nativeView)
         detach();
 
         const NSEventMask pointerEventMask =
-                NSEventMaskLeftMouseDown |
-                NSEventMaskLeftMouseUp |
-                NSEventMaskRightMouseDown |
-                NSEventMaskRightMouseUp |
-                NSEventMaskOtherMouseDown |
-                NSEventMaskOtherMouseUp |
-                NSEventMaskMouseMoved |
-                NSEventMaskLeftMouseDragged |
-                NSEventMaskRightMouseDragged |
-                NSEventMaskOtherMouseDragged |
-                NSEventMaskMouseEntered |
-                NSEventMaskMouseExited |
-                NSEventMaskCursorUpdate |
-                NSEventMaskScrollWheel |
-                NSEventMaskTabletPoint |
-                NSEventMaskTabletProximity |
-                NSEventMaskGesture |
-                NSEventMaskMagnify |
-                NSEventMaskSwipe |
-                NSEventMaskRotate |
-                NSEventMaskBeginGesture |
-                NSEventMaskEndGesture |
-                NSEventMaskSmartMagnify |
-                NSEventMaskPressure |
-                NSEventMaskDirectTouch;
+            NSEventMaskLeftMouseDown | NSEventMaskLeftMouseUp | NSEventMaskRightMouseDown |
+            NSEventMaskRightMouseUp | NSEventMaskOtherMouseDown | NSEventMaskOtherMouseUp |
+            NSEventMaskMouseMoved | NSEventMaskLeftMouseDragged | NSEventMaskRightMouseDragged |
+            NSEventMaskOtherMouseDragged | NSEventMaskMouseEntered | NSEventMaskMouseExited |
+            NSEventMaskCursorUpdate | NSEventMaskScrollWheel | NSEventMaskTabletPoint |
+            NSEventMaskTabletProximity | NSEventMaskGesture | NSEventMaskMagnify |
+            NSEventMaskSwipe | NSEventMaskRotate | NSEventMaskBeginGesture | NSEventMaskEndGesture |
+            NSEventMaskSmartMagnify | NSEventMaskPressure | NSEventMaskDirectTouch;
 
         const auto callback = m_WakeCallback;
-        id monitor = [NSEvent addLocalMonitorForEventsMatchingMask:pointerEventMask
-                                                          handler:^NSEvent*(NSEvent* event) {
-            if (event.windowNumber == windowNumber) {
-                callback();
-            }
-            return event;
-        }];
+        id monitor =
+            [NSEvent addLocalMonitorForEventsMatchingMask:pointerEventMask
+                                                  handler:^NSEvent*(NSEvent* event) {
+                                                    if (event.windowNumber == windowNumber) {
+                                                        callback();
+                                                    }
+                                                    return event;
+                                                  }];
         m_Monitor = [monitor retain];
         m_WindowNumber = windowNumber;
         return m_Monitor != nullptr;

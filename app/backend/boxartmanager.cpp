@@ -39,9 +39,7 @@ BoxArtManager::getFilePathForBoxArt(NvComputer* computer, int appId)
 
 bool BoxArtManager::isPlaceholderBoxArt(const QSize& size)
 {
-    return size == QSize(130, 180) ||
-           size == QSize(628, 888) ||
-           size == QSize(200, 266);
+    return size == QSize(130, 180) || size == QSize(628, 888) || size == QSize(200, 266);
 }
 
 bool BoxArtManager::isCachedPlaceholderBoxArt(const QString& cachePath)

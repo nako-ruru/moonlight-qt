@@ -207,8 +207,7 @@ void SdlGamepadKeyNavigation::onPollingTimerFired()
             case SDL_CONTROLLER_BUTTON_A:
                 if (uiNavModeActive()) {
                     sendKey(type, Qt::Key_Space);
-                }
-                else {
+                } else {
                     sendKey(type, Qt::Key_Return);
                 }
                 break;

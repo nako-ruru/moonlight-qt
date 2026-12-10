@@ -28,7 +28,8 @@ typedef int (*fuse_fill_dir_t)(void*, const char*, const struct stat*, off_t);
 typedef struct fuse_dirhandle* fuse_dirh_t;
 typedef int (*fuse_dirfil_t)(fuse_dirh_t, const char*, int, ino_t);
 
-struct fuse_file_info {
+struct fuse_file_info
+{
     int flags;
     unsigned long fh_old;
     int writepage;
@@ -44,7 +45,8 @@ struct fuse_file_info {
     uint64_t lock_owner;
 };
 
-struct fuse_operations {
+struct fuse_operations
+{
     int (*getattr)(const char*, struct stat*);
     int (*readlink)(const char*, char*, size_t);
     int (*getdir)(const char*, fuse_dirh_t, fuse_dirfil_t);
@@ -108,7 +110,8 @@ struct fuse_operations {
     int (*fsetattr_x)(const char*, struct setattr_x*, struct fuse_file_info*);
 };
 
-struct fuse_context {
+struct fuse_context
+{
     struct fuse* fuse;
     uid_t uid;
     gid_t gid;

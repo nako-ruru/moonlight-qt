@@ -3,13 +3,12 @@
 #include <QString>
 #include <QStringList>
 
-namespace UiFont
-{
+namespace UiFont {
 
 inline QStringList systemHanFallbackFamilies()
 {
 #ifdef Q_OS_DARWIN
-    return {QStringLiteral("PingFang SC")};
+    return { QStringLiteral("PingFang SC") };
 #elif defined(Q_OS_WIN32)
     return {
         QStringLiteral("Microsoft YaHei UI"),

@@ -21,7 +21,8 @@ enum class MessageType
     Pong,
 };
 
-struct HostConfig {
+struct HostConfig
+{
     QString address;
     quint16 httpsPort = 0;
     QByteArray serverCertPem;
@@ -29,7 +30,8 @@ struct HostConfig {
     QByteArray clientKeyPem;
 };
 
-struct Message {
+struct Message
+{
     MessageType type = MessageType::Unknown;
     quint32 sequence = 0;
     HostConfig config;

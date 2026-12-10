@@ -70,8 +70,7 @@ DisplaySource qtDisplaySource()
 #endif
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    QPlatformNativeInterface* nativeInterface =
-            QGuiApplication::platformNativeInterface();
+    QPlatformNativeInterface* nativeInterface = QGuiApplication::platformNativeInterface();
     if (!nativeInterface) {
         return {};
     }
@@ -79,7 +78,7 @@ DisplaySource qtDisplaySource()
 #ifdef USE_XCB_DISPLAY_MONITOR
     if (QGuiApplication::platformName() == QStringLiteral("xcb")) {
         auto* connection = static_cast<xcb_connection_t*>(
-                nativeInterface->nativeResourceForIntegration("connection"));
+            nativeInterface->nativeResourceForIntegration("connection"));
         if (connection) {
             return { xcb_get_file_descriptor(connection) };
         }
@@ -118,29 +117,23 @@ void invokeWakeCallback(const std::function<void()>& callback)
 
 struct LinuxDisplayEventMonitor::State
 {
-    State(int displayFd,
-          int controlFd,
-          std::function<void()> wakeCallback)
-        : displayFd(displayFd),
-          controlFd(controlFd),
-          wakeCallback(std::move(wakeCallback))
+    State(int displayFd, int controlFd, std::function<void()> wakeCallback)
+        : displayFd(displayFd), controlFd(controlFd), wakeCallback(std::move(wakeCallback))
     {
     }
 
     int displayFd;
     int controlFd;
     std::function<void()> wakeCallback;
-    std::atomic_bool stopping{false};
-    std::atomic_bool attached{true};
-    std::atomic_bool wakeOutstanding{false};
+    std::atomic_bool stopping{ false };
+    std::atomic_bool attached{ true };
+    std::atomic_bool wakeOutstanding{ false };
     QThread* thread = nullptr;
 };
 
-LinuxDisplayEventMonitor::LinuxDisplayEventMonitor(
-        std::function<void()> wakeCallback,
-        DisplayFdProvider displayFdProvider)
-    : m_WakeCallback(std::move(wakeCallback)),
-      m_DisplayFdProvider(std::move(displayFdProvider))
+LinuxDisplayEventMonitor::LinuxDisplayEventMonitor(std::function<void()> wakeCallback,
+                                                   DisplayFdProvider displayFdProvider)
+    : m_WakeCallback(std::move(wakeCallback)), m_DisplayFdProvider(std::move(displayFdProvider))
 {
 }
 
@@ -160,8 +153,7 @@ bool LinuxDisplayEventMonitor::attach(std::uintptr_t nativeWindow)
     detach();
 
     DisplaySource displaySource;
-    displaySource.fd = m_DisplayFdProvider ?
-            m_DisplayFdProvider() : -1;
+    displaySource.fd = m_DisplayFdProvider ? m_DisplayFdProvider() : -1;
     if (!m_DisplayFdProvider) {
         displaySource = qtDisplaySource();
     }

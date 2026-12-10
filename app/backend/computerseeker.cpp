@@ -7,7 +7,7 @@ ComputerSeeker::ComputerSeeker(ComputerManager *manager, QString computerName, Q
       m_TimeoutTimer(new QTimer(this))
 {
     // If we know this computer, send a WOL packet to wake it up in case it is asleep.
-    NvComputer* matchingComputer = findMatchingComputer();
+    NvComputer *matchingComputer = findMatchingComputer();
     if (matchingComputer) {
         matchingComputer->wake();
     }
@@ -65,10 +65,10 @@ bool ComputerSeeker::matchComputer(NvComputer *computer) const
     return false;
 }
 
-NvComputer* ComputerSeeker::findMatchingComputer() const
+NvComputer *ComputerSeeker::findMatchingComputer() const
 {
     const auto computers = m_ComputerManager->getComputers();
-    for (NvComputer* computer : computers) {
+    for (NvComputer *computer : computers) {
         if (this->matchComputer(computer)) {
             return computer;
         }

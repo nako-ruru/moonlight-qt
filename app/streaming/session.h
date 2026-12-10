@@ -126,9 +126,7 @@ class Session : public QObject
     friend class AsyncConnectionStartThread;
 
 public:
-    explicit Session(NvComputer* computer,
-                     NvApp& app,
-                     StreamingPreferences *preferences = nullptr,
+    explicit Session(NvComputer* computer, NvApp& app, StreamingPreferences* preferences = nullptr,
                      QString launchDisplayName = QString(),
                      std::optional<bool> launchUseVdd = std::nullopt);
     virtual ~Session();
@@ -254,19 +252,16 @@ private:
     void restoreCaptureAfterStylusReplayPanel();
 #endif
 #ifdef Q_OS_WIN32
-    void queryDisplayHdrBrightness(const QString& preferredDisplayName,
-                                   float& maxNits, float& minNits,
-                                   float& maxFullNits, float& sdrWhiteNits);
+    void queryDisplayHdrBrightness(const QString& preferredDisplayName, float& maxNits,
+                                   float& minNits, float& maxFullNits, float& sdrWhiteNits);
     float queryDisplaySdrWhiteNits(const QString& displayName, bool logFailures = true);
 #endif
 
     void notifyMouseEmulationMode(bool enabled);
 
-    static
-    bool queueTouchpadFrameFlush();
+    static bool queueTouchpadFrameFlush();
 
-    static
-    bool queueCursorVisibilityFlush();
+    static bool queueCursorVisibilityFlush();
 
     void updateOptimalWindowDisplayMode();
 
@@ -281,13 +276,11 @@ private:
                                                StreamingPreferences::VideoDecoderSelection vds,
                                                int videoFormat, int width, int height, int frameRate);
 
-    static
-    bool chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
-                       StreamingPreferences::RendererSelection renderer,
-                       SDL_Window* window, int videoFormat, int width, int height,
-                       int frameRate, bool enableVsync, bool enableFramePacing,
-                       bool enableVideoEnhancement, bool ignoreAspectRatio, bool testOnly,
-                       IVideoDecoder*& chosenDecoder);
+    static bool chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
+                              StreamingPreferences::RendererSelection renderer, SDL_Window* window,
+                              int videoFormat, int width, int height, int frameRate,
+                              bool enableVsync, bool enableFramePacing, bool enableVideoEnhancement,
+                              bool ignoreAspectRatio, bool testOnly, IVideoDecoder*& chosenDecoder);
 
     static
     void clStageStarting(int stage);
@@ -307,8 +300,7 @@ private:
     static
     void clConnectionStatusUpdate(int connectionStatus);
 
-    static
-    void clSetHdrMode(bool enabled, void* hdrMetadata);
+    static void clSetHdrMode(bool enabled, void* hdrMetadata);
 
     static
     void clRumbleTriggers(uint16_t controllerNumber, uint16_t leftTrigger, uint16_t rightTrigger);
@@ -322,19 +314,15 @@ private:
     static
     void clSetAdaptiveTriggers(uint16_t controllerNumber, uint8_t eventFlags, uint8_t typeLeft, uint8_t typeRight, uint8_t *left, uint8_t *right);
 
-    static
-    void clClipboardData(const char* data, int length);
+    static void clClipboardData(const char* data, int length);
 
-    static
-    void clCursorUpdate(const LI_CURSOR_UPDATE* update);
+    static void clCursorUpdate(const LI_CURSOR_UPDATE* update);
 
-    static
-    void clDs5HapticsPcm(const LI_DS5_HAPTICS_PCM_FRAME* frame);
+    static void clDs5HapticsPcm(const LI_DS5_HAPTICS_PCM_FRAME* frame);
 
     static void clDs5HapticsState(std::uint16_t controllerNumber, const std::uint8_t* state);
 
-    static
-    void clDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame);
+    static void clDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame);
 
     static
     int arInit(int audioConfiguration,
@@ -367,7 +355,7 @@ private:
     void startFileMappingSmokeProbe();
     void refreshRemoteUsbDevices();
     void enumerateRemoteUsb();
-    void startRemoteUsb(const QString &deviceId);
+    void startRemoteUsb(const QString& deviceId);
     void startConfiguredRemoteUsb(UsbForwarding::TunnelConfig config);
     void stopRemoteUsb();
     void teardownUsbTunnel();
@@ -404,10 +392,10 @@ private:
     bool m_ShouldExit;
 
     // Graceful reconnect state
-    bool m_ConnectionInterrupted;        // set by clConnectionTerminated for recoverable errors
+    bool m_ConnectionInterrupted;         // set by clConnectionTerminated for recoverable errors
     bool m_SuppressConnectionErrorDialog; // suppress error dialogs during reconnect attempts
-    bool m_HasReceivedVideo;             // true after the first decode unit of the current connection
-    int m_LastTerminationErrorCode;      // stored to show final error if reconnect gives up
+    bool m_HasReceivedVideo;        // true after the first decode unit of the current connection
+    int m_LastTerminationErrorCode; // stored to show final error if reconnect gives up
 
     bool m_AsyncConnectionSuccess;
     float m_LastClientSdrWhiteNits;
@@ -443,8 +431,8 @@ private:
     std::shared_ptr<std::atomic_int> m_AbrCurrentBitrateKbps;
     // Runtime bitrate requests coalesce here; a single background worker
     // applies the newest value so HTTP never blocks the stream loop.
-    std::atomic_int m_PendingRuntimeBitrateKbps { 0 };
-    std::atomic_bool m_RuntimeBitrateInFlight { false };
+    std::atomic_int m_PendingRuntimeBitrateKbps{ 0 };
+    std::atomic_bool m_RuntimeBitrateInFlight{ false };
     OverlayMenuPanel* m_MenuPanel; // Qt-based overlay menu window
     OverlayMenuButton* m_MenuButton = nullptr; // Qt-based floating menu button
     OverlayToast* m_Toast;           // Qt-based toast notification
@@ -472,7 +460,7 @@ private:
      * UsbForwardingBackend and feeds the overlay menu. On macOS the local
      * USB/IP server (moonlight-usbd serve) is spawned per session and torn
      * down together with the tunnel. */
-    UsbForwarding::Tunnel *m_UsbTunnel = nullptr;
+    UsbForwarding::Tunnel* m_UsbTunnel = nullptr;
     class UsbForwardingLocalServer* m_UsbLocalServer = nullptr;
     quint64 m_UsbCapabilityGeneration = 0;
     bool m_UsbCapabilityPending = false;

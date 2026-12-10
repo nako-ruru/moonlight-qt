@@ -164,12 +164,13 @@ public:
     // NB: Don't name an enumerator None here. X11's X.h defines None as a macro,
     // and ffmpeg.cpp reaches it through vaapi.h -> va_x11.h -> Xlib.h before this
     // header, so the qualified name expands to ToneMappingSource::0L on Linux.
-    enum class ToneMappingSource {
-        Unsupported,  // this renderer never tone maps HDR itself
-        Sdr,          // it does, but the current frame isn't HDR
-        Static,       // HDR10 static mastering metadata only
-        PeakDetect,   // per-frame peak detection
-        Hdr10Plus,    // ST 2094-40 dynamic metadata
+    enum class ToneMappingSource
+    {
+        Unsupported, // this renderer never tone maps HDR itself
+        Sdr,         // it does, but the current frame isn't HDR
+        Static,      // HDR10 static mastering metadata only
+        PeakDetect,  // per-frame peak detection
+        Hdr10Plus,   // ST 2094-40 dynamic metadata
     };
 
     IFFmpegRenderer(RendererType type) : m_Type(type) {}
@@ -203,7 +204,8 @@ public:
         return m_InitFailureReason;
     }
 
-    virtual ToneMappingSource getActiveToneMappingSource() {
+    virtual ToneMappingSource getActiveToneMappingSource()
+    {
         // Renderers that don't tone map HDR themselves don't have an answer here
         return ToneMappingSource::Unsupported;
     }
@@ -530,9 +532,8 @@ public:
         return AV_PIX_FMT_NONE;
     }
 
-    virtual bool initializeEGL(IFFmpegRenderer*,
-                               EGLDisplay,
-                               const EGLExtensions &) {
+    virtual bool initializeEGL(IFFmpegRenderer *, EGLDisplay, const EGLExtensions &)
+    {
         return false;
     }
 

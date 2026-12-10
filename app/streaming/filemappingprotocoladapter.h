@@ -14,15 +14,15 @@ public:
     ~FileMappingProtocolAdapter() override;
 
     FileMapping::Capability fetchCapability(int timeoutMs) override;
-    FileMapping::Error connectSession(const FileMapping::Capability& capability, int timeoutMs) override;
+    FileMapping::Error connectSession(const FileMapping::Capability& capability,
+                                      int timeoutMs) override;
     QList<FileMapping::RemoteMapping> mappings() const override;
-    FileMapping::ListResult list(const QString& mappingId, const QString& path, int timeoutMs) override;
-    FileMapping::StatResult stat(const QString& mappingId, const QString& path, int timeoutMs) override;
-    FileMapping::ReadResult read(const QString& mappingId,
-                                 const QString& path,
-                                 quint64 offset,
-                                 quint32 length,
+    FileMapping::ListResult list(const QString& mappingId, const QString& path,
                                  int timeoutMs) override;
+    FileMapping::StatResult stat(const QString& mappingId, const QString& path,
+                                 int timeoutMs) override;
+    FileMapping::ReadResult read(const QString& mappingId, const QString& path, quint64 offset,
+                                 quint32 length, int timeoutMs) override;
 
 private:
     FileMappingClient& client();

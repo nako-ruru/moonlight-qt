@@ -4,10 +4,9 @@
 
 namespace FileMapping {
 
-UnavailableMountProvider::UnavailableMountProvider(MountProviderKind kind, QString displayName, QString message)
-    : m_Kind(kind),
-      m_DisplayName(std::move(displayName)),
-      m_Message(std::move(message))
+UnavailableMountProvider::UnavailableMountProvider(MountProviderKind kind, QString displayName,
+                                                   QString message)
+    : m_Kind(kind), m_DisplayName(std::move(displayName)), m_Message(std::move(message))
 {
 }
 

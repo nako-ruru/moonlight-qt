@@ -10,7 +10,8 @@
 
 namespace FileMapping {
 
-struct Capability {
+struct Capability
+{
     bool available = false;
     bool enabled = false;
     bool listening = false;
@@ -22,7 +23,8 @@ struct Capability {
     Error error;
 };
 
-struct RemoteMapping {
+struct RemoteMapping
+{
     QString id;
     QString displayName;
     QString side;
@@ -30,7 +32,8 @@ struct RemoteMapping {
     QStringList capabilities;
 };
 
-struct RemoteEntry {
+struct RemoteEntry
+{
     QString mappingId;
     QString path;
     QString displayName;
@@ -39,28 +42,32 @@ struct RemoteEntry {
     QDateTime modifiedAt;
 };
 
-struct RemoteStat {
+struct RemoteStat
+{
     bool exists = false;
     bool directory = false;
     quint64 size = 0;
     QDateTime modifiedAt;
 };
 
-struct ListResult {
+struct ListResult
+{
     Error error;
     QList<RemoteEntry> entries;
 
     bool ok() const { return error.ok(); }
 };
 
-struct StatResult {
+struct StatResult
+{
     Error error;
     RemoteStat stat;
 
     bool ok() const { return error.ok(); }
 };
 
-struct ReadResult {
+struct ReadResult
+{
     Error error;
     QByteArray data;
 

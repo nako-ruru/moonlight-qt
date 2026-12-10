@@ -66,17 +66,13 @@ public:
     QVector<NvAddress>
     uniqueAddresses() const;
 
-    void
-    pinAddress(const NvAddress& address);
+    void pinAddress(const NvAddress& address);
 
-    bool
-    resetToAutomaticAddress();
+    bool resetToAutomaticAddress();
 
-    void
-    markAddressTestSucceeded(const NvAddress& address);
+    void markAddressTestSucceeded(const NvAddress& address);
 
-    bool
-    hasAddressTestSucceeded(const NvAddress& address) const;
+    bool hasAddressTestSucceeded(const NvAddress& address) const;
 
     void
     serialize(QSettings& settings, bool serializeApps) const;

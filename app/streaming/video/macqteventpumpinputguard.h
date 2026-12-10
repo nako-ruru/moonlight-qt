@@ -29,8 +29,7 @@ public:
     void beginEventProcessing();
     void finishEventProcessing();
 
-    bool nativeEventFilter(const QByteArray& eventType,
-                           void* message,
+    bool nativeEventFilter(const QByteArray& eventType, void* message,
                            NativeEventResult* result) override;
 
 private:

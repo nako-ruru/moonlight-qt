@@ -676,8 +676,7 @@ bool FFmpegVideoDecoder::completeInitialization(const AVCodec* decoder, enum AVP
             if (err == AVERROR(EAGAIN)) {
                 // Wait a little while to let the hardware work
                 SDL_Delay(100);
-            }
-            else {
+            } else {
                 // Done!
                 break;
             }
@@ -694,8 +693,7 @@ bool FFmpegVideoDecoder::completeInitialization(const AVCodec* decoder, enum AVP
 
         // Allow the renderer to do any validation it wants on this frame
         if (!m_FrontendRenderer->testRenderFrame(frame)) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Test decode failed (testRenderFrame)");
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Test decode failed (testRenderFrame)");
             av_frame_free(&frame);
             return false;
         }
@@ -727,12 +725,10 @@ bool FFmpegVideoDecoder::completeInitialization(const AVCodec* decoder, enum AVP
         // which it does for HDR (but not SDR). Merge them back into an OBU_FRAME
         // before handing the packet to the decoder.
         if ((params->videoFormat & VIDEO_FORMAT_MASK_AV1) && m_HwDecodeCfg != nullptr &&
-                m_HwDecodeCfg->device_type == AV_HWDEVICE_TYPE_VIDEOTOOLBOX) {
-            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                        "Using AV1 OBU repack for VideoToolbox");
+            m_HwDecodeCfg->device_type == AV_HWDEVICE_TYPE_VIDEOTOOLBOX) {
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Using AV1 OBU repack for VideoToolbox");
             m_NeedsAv1ObuRepack = true;
-        }
-        else {
+        } else {
             m_NeedsAv1ObuRepack = false;
         }
 
@@ -828,8 +824,8 @@ const char* FFmpegVideoDecoder::dynamicRangeLabel()
 
     // NB: logVideoStats() runs during cleanup, after the renderers have been deleted
     // and nulled, so this can legitimately be called with no renderer at all.
-    if (m_FrontendRenderer != nullptr &&
-            m_FrontendRenderer->getActiveToneMappingSource() == IFFmpegRenderer::ToneMappingSource::Hdr10Plus) {
+    if (m_FrontendRenderer != nullptr && m_FrontendRenderer->getActiveToneMappingSource() ==
+                                             IFFmpegRenderer::ToneMappingSource::Hdr10Plus) {
         return "HDR10+";
     }
 
@@ -865,12 +861,14 @@ void FFmpegVideoDecoder::stringifyVideoStats(VIDEO_STATS &stats, char *output, i
         break;
 
     case VIDEO_FORMAT_H265_MAIN10:
-        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "HEVC 10-bit %s", dynamicRangeLabel());
+        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "HEVC 10-bit %s",
+                 dynamicRangeLabel());
         codecString = codecStringBuffer;
         break;
 
     case VIDEO_FORMAT_H265_REXT10_444:
-        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "HEVC 10-bit %s 4:4:4", dynamicRangeLabel());
+        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "HEVC 10-bit %s 4:4:4",
+                 dynamicRangeLabel());
         codecString = codecStringBuffer;
         break;
 
@@ -883,12 +881,14 @@ void FFmpegVideoDecoder::stringifyVideoStats(VIDEO_STATS &stats, char *output, i
         break;
 
     case VIDEO_FORMAT_AV1_MAIN10:
-        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "AV1 10-bit %s", dynamicRangeLabel());
+        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "AV1 10-bit %s",
+                 dynamicRangeLabel());
         codecString = codecStringBuffer;
         break;
 
     case VIDEO_FORMAT_AV1_HIGH10_444:
-        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "AV1 10-bit %s 4:4:4", dynamicRangeLabel());
+        snprintf(codecStringBuffer, sizeof(codecStringBuffer), "AV1 10-bit %s 4:4:4",
+                 dynamicRangeLabel());
         codecString = codecStringBuffer;
         break;
 
@@ -1015,7 +1015,8 @@ void FFmpegVideoDecoder::logVideoStats(VIDEO_STATS& stats, const char* title)
     }
 }
 
-IFFmpegRenderer* FFmpegVideoDecoder::createHwAccelRenderer(const AVCodecHWConfig* hwDecodeCfg, PDECODER_PARAMETERS params, int pass)
+IFFmpegRenderer* FFmpegVideoDecoder::createHwAccelRenderer(const AVCodecHWConfig* hwDecodeCfg,
+                                                           PDECODER_PARAMETERS params, int pass)
 {
     Q_UNUSED(params);
 
@@ -1036,15 +1037,16 @@ IFFmpegRenderer* FFmpegVideoDecoder::createHwAccelRenderer(const AVCodecHWConfig
         case AV_HWDEVICE_TYPE_VIDEOTOOLBOX:
             // Prefer the libplacebo (on MoltenVK) renderer unless explicitly opted out
 #ifdef HAVE_LIBPLACEBO_VULKAN
-            if (params->renderer == StreamingPreferences::RS_AUTO || params->renderer == StreamingPreferences::RS_VULKAN) {
+            if (params->renderer == StreamingPreferences::RS_AUTO ||
+                params->renderer == StreamingPreferences::RS_VULKAN) {
                 return new PlVkRenderer(hwDecodeCfg->device_type);
             }
 #endif
             if (params->renderer == StreamingPreferences::RS_AVSBDL) {
                 return VTRendererFactory::createRenderer();
-            }
-            else {
-                // This covers both Metal explicitly selected and probe-only (since Metal is cheap to instantiate)
+            } else {
+                // This covers both Metal explicitly selected and probe-only (since Metal is cheap
+                // to instantiate)
                 return VTMetalRendererFactory::createRenderer(true);
             }
 #endif
@@ -1210,7 +1212,8 @@ bool FFmpegVideoDecoder::tryInitializeRenderer(const AVCodec* decoder,
     // i == 0 - Indirect via EGL, DRM, or Vulkan frontend with zero-copy buffer passing
     // i == 1 - Direct rendering or indirect via SDL or DRM read-back
     bool backendInitFailure = false;
-#if defined(Q_OS_UNIX) && !defined(Q_OS_DARWIN) && (defined(HAVE_EGL) || defined(HAVE_DRM) || defined(HAVE_LIBPLACEBO_VULKAN))
+#if defined(Q_OS_UNIX) && !defined(Q_OS_DARWIN) &&                                                 \
+    (defined(HAVE_EGL) || defined(HAVE_DRM) || defined(HAVE_LIBPLACEBO_VULKAN))
     for (int i = 0; i < 2 && !backendInitFailure; i++) {
 #else
     for (int i = 1; i < 2 && !backendInitFailure; i++) {
@@ -1369,10 +1372,11 @@ bool FFmpegVideoDecoder::tryInitializeRendererForUnknownDecoder(const AVCodec* d
                 // Initialize the hardware codec and submit a test frame if the renderer needs it
                 IFFmpegRenderer::InitFailureReason failureReason;
                 if (tryInitializeRenderer(decoder, AV_PIX_FMT_NONE, params, config, &failureReason,
-                                          [config, params, pass]() -> IFFmpegRenderer* { return createHwAccelRenderer(config, params, pass); })) {
+                                          [config, params, pass]() -> IFFmpegRenderer* {
+                                              return createHwAccelRenderer(config, params, pass);
+                                          })) {
                     return true;
-                }
-                else if (failureReason == IFFmpegRenderer::InitFailureReason::NoHardwareSupport) {
+                } else if (failureReason == IFFmpegRenderer::InitFailureReason::NoHardwareSupport) {
                     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                                 "Skipping remaining hwaccels due lack of hardware support for specified codec");
                     return false;
@@ -1569,10 +1573,11 @@ bool FFmpegVideoDecoder::tryInitializeHwAccelDecoder(PDECODER_PARAMETERS params,
             // Initialize the hardware codec and submit a test frame if the renderer needs it
             IFFmpegRenderer::InitFailureReason failureReason;
             if (tryInitializeRenderer(decoder, AV_PIX_FMT_NONE, params, config, &failureReason,
-                                      [config, params, pass]() -> IFFmpegRenderer* { return createHwAccelRenderer(config, params, pass); })) {
+                                      [config, params, pass]() -> IFFmpegRenderer* {
+                                          return createHwAccelRenderer(config, params, pass);
+                                      })) {
                 return true;
-            }
-            else if (failureReason == IFFmpegRenderer::InitFailureReason::NoHardwareSupport) {
+            } else if (failureReason == IFFmpegRenderer::InitFailureReason::NoHardwareSupport) {
                 terminallyFailedHardwareDecoders.insert(decoder);
                 SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                             "Skipping remaining hwaccels due lack of hardware support for specified codec");
@@ -1803,7 +1808,8 @@ void FFmpegVideoDecoder::writeBuffer(PLENTRY entry, int& offset)
 
         // Fixup the SPS to what OS X needs to use hardware acceleration
         // This is also critical for decoding latency on the Pi 2.
-        needsFixup = (stream->sps->num_ref_frames != 1 || stream->sps->vui.max_dec_frame_buffering != 1);
+        needsFixup =
+            (stream->sps->num_ref_frames != 1 || stream->sps->vui.max_dec_frame_buffering != 1);
 #ifndef QT_DEBUG
         if (needsFixup)
 #endif
@@ -1829,8 +1835,10 @@ void FFmpegVideoDecoder::writeBuffer(PLENTRY entry, int& offset)
 
             // Copy the modified NALU data. This clobbers byte 0 and starts NALU data at byte 1.
             // Since it prepended one extra byte, subtract one from the returned length.
-            offset += write_nal_unit(stream, (uint8_t*)&m_DecodeBuffer.data()[initialOffset + nalStart - 1],
-                                     MAX_SPS_EXTRA_SIZE + entry->length - nalStart) - 1;
+            offset += write_nal_unit(stream,
+                                     (uint8_t*)&m_DecodeBuffer.data()[initialOffset + nalStart - 1],
+                                     MAX_SPS_EXTRA_SIZE + entry->length - nalStart) -
+                      1;
 
             // Copy the NALU prefix over from the original SPS
             memcpy(&m_DecodeBuffer.data()[initialOffset], entry->data, nalStart);
@@ -1840,9 +1848,9 @@ void FFmpegVideoDecoder::writeBuffer(PLENTRY entry, int& offset)
             // If we didn't need a fixup, the SPS should have stayed the exact same
             if (!needsFixup) {
                 SDL_assert(offset - initialOffset == entry->length);
-                SDL_assert(memcmp(&m_DecodeBuffer.data()[initialOffset], entry->data, entry->length) == 0);
-            }
-            else {
+                SDL_assert(
+                    memcmp(&m_DecodeBuffer.data()[initialOffset], entry->data, entry->length) == 0);
+            } else {
                 // The SPS should never get smaller with a fixup
                 SDL_assert(offset - initialOffset >= entry->length);
             }
@@ -1851,9 +1859,7 @@ void FFmpegVideoDecoder::writeBuffer(PLENTRY entry, int& offset)
 #ifndef QT_DEBUG
         else {
             // Write the SPS as-is if it required no modification
-            memcpy(&m_DecodeBuffer.data()[offset],
-                   entry->data,
-                   entry->length);
+            memcpy(&m_DecodeBuffer.data()[offset], entry->data, entry->length);
             offset += entry->length;
         }
 #endif
@@ -1922,13 +1928,16 @@ void FFmpegVideoDecoder::decoderThreadProc()
                     // arriving is not the same as the metadata mattering.
 #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(56, 25, 100)
                     if (!m_LoggedHdr10PlusMetadata &&
-                            av_frame_get_side_data(frame, AV_FRAME_DATA_DYNAMIC_HDR_PLUS) != nullptr) {
+                        av_frame_get_side_data(frame, AV_FRAME_DATA_DYNAMIC_HDR_PLUS) != nullptr) {
                         bool rendererUsesIt = m_FrontendRenderer != nullptr &&
-                                m_FrontendRenderer->getActiveToneMappingSource() != IFFmpegRenderer::ToneMappingSource::Unsupported;
+                                              m_FrontendRenderer->getActiveToneMappingSource() !=
+                                                  IFFmpegRenderer::ToneMappingSource::Unsupported;
                         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                                     "Received HDR10+ dynamic metadata from the %s bitstream%s",
                                     (m_VideoFormat & VIDEO_FORMAT_MASK_AV1) ? "AV1" : "HEVC",
-                                    rendererUsesIt ? "" : " (ignored: the current renderer does not tone map HDR)");
+                                    rendererUsesIt
+                                        ? ""
+                                        : " (ignored: the current renderer does not tone map HDR)");
                         m_LoggedHdr10PlusMetadata = true;
                     }
 #endif

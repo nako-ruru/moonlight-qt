@@ -5,10 +5,8 @@
 #include <QWriteLocker>
 
 namespace {
-QString getAddressType(const NvAddress& address,
-                       const NvAddress& localAddress,
-                       const NvAddress& remoteAddress,
-                       const NvAddress& manualAddress,
+QString getAddressType(const NvAddress& address, const NvAddress& localAddress,
+                       const NvAddress& remoteAddress, const NvAddress& manualAddress,
                        const NvAddress& ipv6Address)
 {
     if (address == localAddress) {
@@ -304,7 +302,8 @@ QVariantList AppModel::buildConnectionAddressList(NvComputer* computer)
         item["address"] = address.address();
         item["port"] = static_cast<int>(address.port());
         item["display"] = address.toString();
-        item["type"] = getAddressType(address, localAddress, remoteAddress, manualAddress, ipv6Address);
+        item["type"] =
+            getAddressType(address, localAddress, remoteAddress, manualAddress, ipv6Address);
         // 具体条目只在「被固定」时算选中；自动模式下选中的是上面的「自动」项，
         // 实际生效的地址交给轮询，不在这里标。
         item["isActive"] = !pinnedAddress.isNull() && address == pinnedAddress;
@@ -388,7 +387,8 @@ QVariantMap AppModel::getActiveAddressInfo()
     info["address"] = activeAddress.address();
     info["port"] = static_cast<int>(activeAddress.port());
     info["display"] = activeAddress.toString();
-    info["type"] = getAddressType(activeAddress, localAddress, remoteAddress, manualAddress, ipv6Address);
+    info["type"] =
+        getAddressType(activeAddress, localAddress, remoteAddress, manualAddress, ipv6Address);
 
     return info;
 }
@@ -469,9 +469,7 @@ void AppModel::forceSyncCurrentGame()
     // Invalidate the running state of the newly running game
     for (int i = 0; i < m_VisibleApps.count(); i++) {
         if (m_VisibleApps[i].id == currentGameId) {
-            emit dataChanged(createIndex(i, 0),
-                             createIndex(i, 0),
-                             QVector<int>() << RunningRole);
+            emit dataChanged(createIndex(i, 0), createIndex(i, 0), QVector<int>() << RunningRole);
             break;
         }
     }
@@ -480,8 +478,7 @@ void AppModel::forceSyncCurrentGame()
     if (m_CurrentGameId != 0) {
         for (int i = 0; i < m_VisibleApps.count(); i++) {
             if (m_VisibleApps[i].id == m_CurrentGameId) {
-                emit dataChanged(createIndex(i, 0),
-                                 createIndex(i, 0),
+                emit dataChanged(createIndex(i, 0), createIndex(i, 0),
                                  QVector<int>() << RunningRole);
                 break;
             }

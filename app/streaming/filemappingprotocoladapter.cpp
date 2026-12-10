@@ -20,20 +20,20 @@ FileMapping::Error mapRpcError(const QString& message)
         return FileMapping::Error::none();
     }
     if (message.contains(QStringLiteral("not_found"), Qt::CaseInsensitive) ||
-            message.contains(QStringLiteral("mapping_not_found"), Qt::CaseInsensitive)) {
+        message.contains(QStringLiteral("mapping_not_found"), Qt::CaseInsensitive)) {
         return makeError(FileMapping::ErrorKind::NotFound, message);
     }
     if (message.contains(QStringLiteral("forbidden"), Qt::CaseInsensitive) ||
-            message.contains(QStringLiteral("unauthorized"), Qt::CaseInsensitive)) {
+        message.contains(QStringLiteral("unauthorized"), Qt::CaseInsensitive)) {
         return makeError(FileMapping::ErrorKind::Unauthorized, message);
     }
     if (message.contains(QStringLiteral("timed out"), Qt::CaseInsensitive) ||
-            message.contains(QStringLiteral("timeout"), Qt::CaseInsensitive)) {
+        message.contains(QStringLiteral("timeout"), Qt::CaseInsensitive)) {
         return makeError(FileMapping::ErrorKind::Timeout, message);
     }
     if (message.contains(QStringLiteral("not connected"), Qt::CaseInsensitive) ||
-            message.contains(QStringLiteral("network"), Qt::CaseInsensitive) ||
-            message.contains(QStringLiteral("WebSocket"), Qt::CaseInsensitive)) {
+        message.contains(QStringLiteral("network"), Qt::CaseInsensitive) ||
+        message.contains(QStringLiteral("WebSocket"), Qt::CaseInsensitive)) {
         return makeError(FileMapping::ErrorKind::Network, message);
     }
     return makeError(FileMapping::ErrorKind::Internal, message);
@@ -52,7 +52,8 @@ FileMapping::Capability convertCapability(const FileMappingClient::Capability& s
     out.clientUuid = source.clientUuid;
     out.error = mapRpcError(source.error);
     if (!source.ok && out.error.ok()) {
-        out.error = makeError(FileMapping::ErrorKind::Unavailable, QStringLiteral("File mapping capability is unavailable"));
+        out.error = makeError(FileMapping::ErrorKind::Unavailable,
+                              QStringLiteral("File mapping capability is unavailable"));
     }
     return out;
 }
@@ -62,7 +63,8 @@ bool isDirectoryKind(const QString& kind)
     return kind == QStringLiteral("directory");
 }
 
-FileMapping::RemoteEntry entryFromJson(const QString& mappingId, const QString& parentPath, const QJsonObject& item)
+FileMapping::RemoteEntry entryFromJson(const QString& mappingId, const QString& parentPath,
+                                       const QJsonObject& item)
 {
     const QString name = item.value(QStringLiteral("name")).toString();
     QString path = parentPath;
@@ -120,7 +122,8 @@ QList<FileMapping::RemoteMapping> mappingsFromHello(const QJsonObject& hello)
         mapping.displayName = item.value(QStringLiteral("name")).toString(mapping.id);
         mapping.side = item.value(QStringLiteral("side")).toString();
         mapping.mode = item.value(QStringLiteral("mode")).toString();
-        mapping.capabilities = stringListFromJson(item.value(QStringLiteral("capabilities")).toArray());
+        mapping.capabilities =
+            stringListFromJson(item.value(QStringLiteral("capabilities")).toArray());
         mappings.append(std::move(mapping));
     }
     return mappings;
@@ -139,7 +142,8 @@ FileMapping::Capability FileMappingProtocolAdapter::fetchCapability(int timeoutM
     return convertCapability(client().fetchCapability(timeoutMs));
 }
 
-FileMapping::Error FileMappingProtocolAdapter::connectSession(const FileMapping::Capability& capability, int timeoutMs)
+FileMapping::Error
+FileMappingProtocolAdapter::connectSession(const FileMapping::Capability& capability, int timeoutMs)
 {
     m_Mappings.clear();
 
@@ -167,7 +171,8 @@ QList<FileMapping::RemoteMapping> FileMappingProtocolAdapter::mappings() const
     return m_Mappings;
 }
 
-FileMapping::ListResult FileMappingProtocolAdapter::list(const QString& mappingId, const QString& path, int timeoutMs)
+FileMapping::ListResult FileMappingProtocolAdapter::list(const QString& mappingId,
+                                                         const QString& path, int timeoutMs)
 {
     FileMapping::ListResult result;
     FileMappingClient::RpcResult rpc = client().list(mappingId, path, timeoutMs);
@@ -186,7 +191,8 @@ FileMapping::ListResult FileMappingProtocolAdapter::list(const QString& mappingI
     return result;
 }
 
-FileMapping::StatResult FileMappingProtocolAdapter::stat(const QString& mappingId, const QString& path, int timeoutMs)
+FileMapping::StatResult FileMappingProtocolAdapter::stat(const QString& mappingId,
+                                                         const QString& path, int timeoutMs)
 {
     FileMapping::StatResult result;
     FileMappingClient::RpcResult rpc = client().stat(mappingId, path, timeoutMs);
@@ -199,10 +205,8 @@ FileMapping::StatResult FileMappingProtocolAdapter::stat(const QString& mappingI
 }
 
 FileMapping::ReadResult FileMappingProtocolAdapter::read(const QString& mappingId,
-                                                         const QString& path,
-                                                         quint64 offset,
-                                                         quint32 length,
-                                                         int timeoutMs)
+                                                         const QString& path, quint64 offset,
+                                                         quint32 length, int timeoutMs)
 {
     FileMapping::ReadResult result;
     FileMappingClient::RpcResult rpc = client().read(mappingId, path, offset, length, timeoutMs);
@@ -211,7 +215,8 @@ FileMapping::ReadResult FileMappingProtocolAdapter::read(const QString& mappingI
         return result;
     }
 
-    result.data = QByteArray::fromBase64(rpc.reply.value(QStringLiteral("data")).toString().toUtf8());
+    result.data =
+        QByteArray::fromBase64(rpc.reply.value(QStringLiteral("data")).toString().toUtf8());
     return result;
 }
 

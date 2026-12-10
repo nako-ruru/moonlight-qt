@@ -35,18 +35,10 @@ class VTRenderer : public VTBaseRenderer
 {
 public:
     VTRenderer()
-        : VTBaseRenderer(RendererType::VTSampleLayer),
-          m_HwContext(nullptr),
-          m_DisplayLayer(nullptr),
-          m_FormatDesc(nullptr),
-          m_StreamView(nullptr),
-          m_DisplayLink(nullptr),
-          m_LastColorSpace(-1),
-          m_LastColorTrc(-1),
-          m_ColorSpace(nullptr),
-          m_VsyncMutex(nullptr),
-          m_VsyncPassed(nullptr),
-          m_OverlayLock(0)
+        : VTBaseRenderer(RendererType::VTSampleLayer), m_HwContext(nullptr),
+          m_DisplayLayer(nullptr), m_FormatDesc(nullptr), m_StreamView(nullptr),
+          m_DisplayLink(nullptr), m_LastColorSpace(-1), m_LastColorTrc(-1), m_ColorSpace(nullptr),
+          m_VsyncMutex(nullptr), m_VsyncPassed(nullptr), m_OverlayLock(0)
     {
         SDL_zero(m_OverlayLayers);
         SDL_zero(m_OverlayImages);
@@ -420,8 +412,7 @@ public:
     {
         SDL_assert(surface->format->format == SDL_PIXELFORMAT_ARGB8888);
 
-        CFDataRef data = CFDataCreate(kCFAllocatorDefault,
-                                      (const UInt8*)surface->pixels,
+        CFDataRef data = CFDataCreate(kCFAllocatorDefault, (const UInt8*)surface->pixels,
                                       surface->h * surface->pitch);
         if (data == nullptr) {
             return nullptr;
@@ -437,11 +428,9 @@ public:
 
         // SDL_PIXELFORMAT_ARGB8888 is a native-endian 32-bit word with
         // non-premultiplied alpha in the high byte.
-        CGImageRef image = CGImageCreate(surface->w, surface->h, 8, 32, surface->pitch,
-                                         colorSpace,
-                                         kCGBitmapByteOrder32Host | kCGImageAlphaFirst,
-                                         provider, nullptr, false,
-                                         kCGRenderingIntentDefault);
+        CGImageRef image = CGImageCreate(surface->w, surface->h, 8, 32, surface->pitch, colorSpace,
+                                         kCGBitmapByteOrder32Host | kCGImageAlphaFirst, provider,
+                                         nullptr, false, kCGRenderingIntentDefault);
 
         CGColorSpaceRelease(colorSpace);
         CGDataProviderRelease(provider);
@@ -460,7 +449,7 @@ public:
             m_OverlayLayers[type].magnificationFilter = kCAFilterNearest;
             m_OverlayLayers[type].minificationFilter = kCAFilterNearest;
 
-            [m_DisplayLayer addSublayer: m_OverlayLayers[type]];
+            [m_DisplayLayer addSublayer:m_OverlayLayers[type]];
         }
 
         // Grab the latest image produced by notifyOverlayUpdated()
@@ -491,8 +480,8 @@ public:
             m_OverlayLayers[type].contentsScale = scale;
 
             CGRect bounds = m_StreamView.bounds;
-            CGSize size = CGSizeMake(CGImageGetWidth(image) / scale,
-                                     CGImageGetHeight(image) / scale);
+            CGSize size =
+                CGSizeMake(CGImageGetWidth(image) / scale, CGImageGetHeight(image) / scale);
 
             CGPoint position;
             switch (type) {
@@ -520,19 +509,19 @@ public:
             m_OverlayLayers[type].contents = (id)image;
 
             CGImageRelease(image);
-        }
-        else {
+        } else {
             m_OverlayLayers[type].contents = nil;
         }
 
-        [m_OverlayLayers[type] setHidden: !enabled];
+        [m_OverlayLayers[type] setHidden:!enabled];
 
         [CATransaction commit];
     }}
 
     virtual void notifyOverlayUpdated(Overlay::OverlayType type) override
     {
-        SDL_Surface* newSurface = Session::get()->getOverlayManager().getUpdatedOverlaySurface(type);
+        SDL_Surface* newSurface =
+            Session::get()->getOverlayManager().getUpdatedOverlaySurface(type);
         bool overlayEnabled = Session::get()->getOverlayManager().isOverlayEnabled(type);
         if (newSurface == nullptr && overlayEnabled) {
             // The overlay is enabled and there is no new surface. Leave the old image alone.
@@ -578,10 +567,7 @@ public:
         return COLORSPACE_REC_601;
     }
 
-    int getDecoderColorRange() override
-    {
-        return COLOR_RANGE_LIMITED;
-    }
+    int getDecoderColorRange() override { return COLOR_RANGE_LIMITED; }
 
     int getDecoderCapabilities() override
     {

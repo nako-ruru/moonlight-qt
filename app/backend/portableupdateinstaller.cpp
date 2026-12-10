@@ -18,27 +18,22 @@
 #include <QTimer>
 #include <QUrl>
 
-PortableUpdateInstaller::PortableUpdateInstaller(QObject *parent) :
-    QObject(parent),
-    m_UpdateNam(nullptr),
-    m_UpdateReply(nullptr),
-    m_UpdateFile(nullptr),
-    m_MetadataChecked(false)
+PortableUpdateInstaller::PortableUpdateInstaller(QObject* parent)
+    : QObject(parent), m_UpdateNam(nullptr), m_UpdateReply(nullptr), m_UpdateFile(nullptr),
+      m_MetadataChecked(false)
 {
 }
 
 bool PortableUpdateInstaller::supportsInAppUpdate() const
 {
 #if defined(Q_OS_WIN32)
-    return isPortableInstall() &&
-            !getPortableUpdaterExecutable().isEmpty();
+    return isPortableInstall() && !getPortableUpdaterExecutable().isEmpty();
 #elif defined(Q_OS_DARWIN)
     // 条件就两个：从 .app 里运行，而且那个 bundle 所在的目录可写。装在 root 拥有的
     // 目录里、或者直接从 DMG 的只读卷上跑的时候退回浏览器下载。
     QString errorMessage;
-    return isBundleInstall() &&
-            !getPortableUpdaterExecutable().isEmpty() &&
-            ensureWritableInstallDir(errorMessage);
+    return isBundleInstall() && !getPortableUpdaterExecutable().isEmpty() &&
+           ensureWritableInstallDir(errorMessage);
 #else
     return false;
 #endif
@@ -75,7 +70,8 @@ void PortableUpdateInstaller::installUpdate(const QString& url, const QString& e
     static const QRegularExpression sha256Pattern(QStringLiteral("^[0-9a-fA-F]{64}$"));
 #if defined(Q_OS_DARWIN)
     if (!sha256Pattern.match(normalizedDigest).hasMatch()) {
-        emit onPortableUpdateFailed(tr("The update package has no valid integrity information. Please install the update manually."));
+        emit onPortableUpdateFailed(tr("The update package has no valid integrity information. "
+                                       "Please install the update manually."));
         return;
     }
 #else
@@ -119,8 +115,7 @@ void PortableUpdateInstaller::installUpdate(const QString& url, const QString& e
     }
 
     QNetworkRequest request(downloadUrl);
-    request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QString("Moonlight/%1").arg(VERSION_STR));
+    request.setHeader(QNetworkRequest::UserAgentHeader, QString("Moonlight/%1").arg(VERSION_STR));
     request.setRawHeader("Accept", "application/octet-stream");
 
 #if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
@@ -130,14 +125,14 @@ void PortableUpdateInstaller::installUpdate(const QString& url, const QString& e
 #endif
 
     m_UpdateReply = m_UpdateNam->get(request);
-    connect(m_UpdateReply, &QNetworkReply::metaDataChanged,
-            this, &PortableUpdateInstaller::handlePortableUpdateMetaDataChanged);
-    connect(m_UpdateReply, &QNetworkReply::readyRead,
-            this, &PortableUpdateInstaller::handlePortableUpdateDownloadReadyRead);
-    connect(m_UpdateReply, &QNetworkReply::downloadProgress,
-            this, &PortableUpdateInstaller::handlePortableUpdateDownloadProgress);
-    connect(m_UpdateReply, &QNetworkReply::finished,
-            this, &PortableUpdateInstaller::handlePortableUpdateDownloadFinished);
+    connect(m_UpdateReply, &QNetworkReply::metaDataChanged, this,
+            &PortableUpdateInstaller::handlePortableUpdateMetaDataChanged);
+    connect(m_UpdateReply, &QNetworkReply::readyRead, this,
+            &PortableUpdateInstaller::handlePortableUpdateDownloadReadyRead);
+    connect(m_UpdateReply, &QNetworkReply::downloadProgress, this,
+            &PortableUpdateInstaller::handlePortableUpdateDownloadProgress);
+    connect(m_UpdateReply, &QNetworkReply::finished, this,
+            &PortableUpdateInstaller::handlePortableUpdateDownloadFinished);
 
     emit onPortableUpdateStatusChanged(tr("Downloading update..."));
 }
@@ -229,11 +224,14 @@ QString PortableUpdateInstaller::getPortableUpdaterExecutable() const
 bool PortableUpdateInstaller::ensureWritableInstallDir(QString& errorMessage) const
 {
 #if defined(Q_OS_WIN32)
-    QTemporaryFile probeFile(QDir(Path::getPortableRootDir()).filePath("MoonlightUpdateWriteProbe-XXXXXX.tmp"));
+    QTemporaryFile probeFile(
+        QDir(Path::getPortableRootDir()).filePath("MoonlightUpdateWriteProbe-XXXXXX.tmp"));
     probeFile.setAutoRemove(true);
 
     if (!probeFile.open()) {
-        errorMessage = tr("The current Moonlight folder is not writable. Move Moonlight to a writable location, run it with sufficient permissions, or download and install the update manually.");
+        errorMessage = tr(
+            "The current Moonlight folder is not writable. Move Moonlight to a writable location, "
+            "run it with sufficient permissions, or download and install the update manually.");
         return false;
     }
 
@@ -250,7 +248,7 @@ bool PortableUpdateInstaller::ensureWritableInstallDir(QString& errorMessage) co
     // 不是 bundle 自己的。
     QFileInfo bundleInfo(bundlePath);
     QTemporaryFile probeFile(QDir(bundleInfo.absolutePath())
-                             .filePath(QStringLiteral(".MoonlightUpdateWriteProbe-XXXXXX")));
+                                 .filePath(QStringLiteral(".MoonlightUpdateWriteProbe-XXXXXX")));
     probeFile.setAutoRemove(true);
 
     if (!probeFile.open()) {
@@ -276,10 +274,11 @@ QString PortableUpdateInstaller::createPortableUpdateWorkspace() const
     static const QLatin1String kWorkspacePrefix("MoonlightPortableUpdate-");
 #endif
 
-    QString workspace = QDir(getUpdateStorageProbePath()).filePath(
-                kWorkspacePrefix + QString("%1-%2")
-                .arg(QCoreApplication::applicationPid())
-                .arg(QDateTime::currentMSecsSinceEpoch()));
+    QString workspace =
+        QDir(getUpdateStorageProbePath())
+            .filePath(kWorkspacePrefix + QString("%1-%2")
+                                             .arg(QCoreApplication::applicationPid())
+                                             .arg(QDateTime::currentMSecsSinceEpoch()));
 
     if (!QDir().mkpath(workspace)) {
         return QString();
@@ -316,7 +315,8 @@ QString PortableUpdateInstaller::materializePortableUpdateScript(const QString& 
     return scriptPath;
 }
 
-bool PortableUpdateInstaller::ensureSufficientDiskSpace(qint64 requiredBytes, QString& errorMessage) const
+bool PortableUpdateInstaller::ensureSufficientDiskSpace(qint64 requiredBytes,
+                                                        QString& errorMessage) const
 {
     if (requiredBytes <= 0) {
         return true;
@@ -332,7 +332,7 @@ bool PortableUpdateInstaller::ensureSufficientDiskSpace(qint64 requiredBytes, QS
 
     if (storage.bytesAvailable() < requiredBytes) {
         errorMessage = tr("Not enough free disk space for the update. Need about %1 MB free.")
-                .arg(QString::number(requiredBytes / (1024.0 * 1024.0), 'f', 0));
+                           .arg(QString::number(requiredBytes / (1024.0 * 1024.0), 'f', 0));
         return false;
     }
 
@@ -353,7 +353,7 @@ qint64 PortableUpdateInstaller::estimateRequiredWorkspaceBytes(qint64 archiveByt
 }
 
 bool PortableUpdateInstaller::verifyUpdateArchive(const QString& archivePath,
-                                                   QString& errorMessage) const
+                                                  QString& errorMessage) const
 {
     if (m_ExpectedSha256.isEmpty()) {
         return true;
@@ -383,9 +383,8 @@ bool PortableUpdateInstaller::verifyUpdateArchive(const QString& archivePath,
     return true;
 }
 
-bool PortableUpdateInstaller::runTool(const QString& program,
-                                     const QStringList& arguments,
-                                     int timeoutMs) const
+bool PortableUpdateInstaller::runTool(const QString& program, const QStringList& arguments,
+                                      int timeoutMs) const
 {
     QProcess process;
     process.setProgram(program);
@@ -435,8 +434,7 @@ bool PortableUpdateInstaller::runTool(const QString& program,
 }
 
 bool PortableUpdateInstaller::stageMacUpdateBundle(const QString& archivePath,
-                                                   QString& stagedBundlePath,
-                                                   QString& errorMessage)
+                                                   QString& stagedBundlePath, QString& errorMessage)
 {
 #if defined(Q_OS_DARWIN)
     // 这几步是同步的，界面会卡住一两秒（ditto 一个 200MB 的 bundle）。放在这里而不是
@@ -451,9 +449,8 @@ bool PortableUpdateInstaller::stageMacUpdateBundle(const QString& archivePath,
     // 挂到我们自己的目录下：-nobrowse 不在访达里露出来，也不会和用户手动挂载的
     // 同名卷抢 /Volumes/Moonlight 这个位置。
     if (!runTool(QStringLiteral("/usr/bin/hdiutil"),
-                 { QStringLiteral("attach"), archivePath,
-                   QStringLiteral("-nobrowse"), QStringLiteral("-noautoopen"),
-                   QStringLiteral("-readonly"),
+                 { QStringLiteral("attach"), archivePath, QStringLiteral("-nobrowse"),
+                   QStringLiteral("-noautoopen"), QStringLiteral("-readonly"),
                    QStringLiteral("-mountpoint"), mountPoint },
                  120000)) {
         errorMessage = tr("Unable to open the downloaded disk image.");
@@ -462,7 +459,8 @@ bool PortableUpdateInstaller::stageMacUpdateBundle(const QString& archivePath,
 
     bool staged = false;
     QString bundleInImage = QDir(mountPoint).filePath(QStringLiteral("Moonlight.app"));
-    QString stagedBundle = QDir(m_PortableUpdateWorkspace).filePath(QStringLiteral("Moonlight.app"));
+    QString stagedBundle =
+        QDir(m_PortableUpdateWorkspace).filePath(QStringLiteral("Moonlight.app"));
 
     if (!QFileInfo(bundleInImage).isDir()) {
         errorMessage = tr("The downloaded disk image does not contain Moonlight.");
@@ -471,8 +469,7 @@ bool PortableUpdateInstaller::stageMacUpdateBundle(const QString& archivePath,
     // 少了这些代码签名会直接失效。
     else if (!runTool(QStringLiteral("/usr/bin/ditto"), { bundleInImage, stagedBundle }, 300000)) {
         errorMessage = tr("Unable to extract the update.");
-    }
-    else {
+    } else {
         staged = true;
     }
 
@@ -493,7 +490,8 @@ bool PortableUpdateInstaller::stageMacUpdateBundle(const QString& archivePath,
     // 但完全没签名的包这里也会失败，所以只记日志不拦下 —— 传输层已经有 TLS 和
     // GitHub 的证书，为了这个把合法更新挡住不值得。
     if (!runTool(QStringLiteral("/usr/bin/codesign"),
-                 { QStringLiteral("--verify"), QStringLiteral("--strict"), stagedBundle }, 120000)) {
+                 { QStringLiteral("--verify"), QStringLiteral("--strict"), stagedBundle },
+                 120000)) {
         qWarning() << "Update bundle failed codesign verification; installing anyway";
     }
 
@@ -543,7 +541,8 @@ void PortableUpdateInstaller::handlePortableUpdateMetaDataChanged()
     m_MetadataChecked = true;
 
     bool ok = false;
-    qint64 archiveBytes = m_UpdateReply->header(QNetworkRequest::ContentLengthHeader).toLongLong(&ok);
+    qint64 archiveBytes =
+        m_UpdateReply->header(QNetworkRequest::ContentLengthHeader).toLongLong(&ok);
     if (!ok || archiveBytes <= 0) {
         return;
     }
@@ -572,16 +571,16 @@ void PortableUpdateInstaller::handlePortableUpdateDownloadReadyRead()
     }
 }
 
-void PortableUpdateInstaller::handlePortableUpdateDownloadProgress(qint64 bytesReceived, qint64 bytesTotal)
+void PortableUpdateInstaller::handlePortableUpdateDownloadProgress(qint64 bytesReceived,
+                                                                   qint64 bytesTotal)
 {
     if (bytesTotal > 0) {
         int progress = static_cast<int>((bytesReceived * 100) / bytesTotal);
         emit onPortableUpdateStatusChanged(tr("Downloading update... %1%").arg(progress));
-    }
-    else {
+    } else {
         emit onPortableUpdateStatusChanged(
-                    tr("Downloading update... %1 MB")
-                    .arg(QString::number(bytesReceived / (1024.0 * 1024.0), 'f', 1)));
+            tr("Downloading update... %1 MB")
+                .arg(QString::number(bytesReceived / (1024.0 * 1024.0), 'f', 1)));
     }
 }
 
@@ -592,7 +591,8 @@ void PortableUpdateInstaller::handlePortableUpdateDownloadFinished()
     QString failureMessage = m_PortableUpdateError;
     if (m_UpdateReply != nullptr && m_UpdateReply->error() != QNetworkReply::NoError) {
         if (failureMessage.isEmpty()) {
-            failureMessage = tr("Failed to download the update: %1").arg(m_UpdateReply->errorString());
+            failureMessage =
+                tr("Failed to download the update: %1").arg(m_UpdateReply->errorString());
         }
     }
 
@@ -642,10 +642,7 @@ void PortableUpdateInstaller::handlePortableUpdateDownloadFinished()
 
 #if defined(Q_OS_DARWIN)
     // 换 bundle 必须等这个进程退出，所以把 pid 传给脚本让它自己等
-    arguments << scriptPath
-              << m_PortableUpdateWorkspace
-              << getInstalledBundlePath()
-              << stagedBundle
+    arguments << scriptPath << m_PortableUpdateWorkspace << getInstalledBundlePath() << stagedBundle
               << QString::number(QCoreApplication::applicationPid());
 
     // 工作目录不能落在即将被替换掉的 bundle 里
@@ -656,17 +653,16 @@ void PortableUpdateInstaller::handlePortableUpdateDownloadFinished()
     arguments << "-NoProfile"
               << "-ExecutionPolicy" << "Bypass"
               << "-WindowStyle" << "Hidden"
-              << "-File" << QDir::toNativeSeparators(scriptPath)
-              << "-WorkspaceDir" << QDir::toNativeSeparators(m_PortableUpdateWorkspace)
-              << "-InstallDir" << installDir
-              << "-ZipPath" << QDir::toNativeSeparators(archivePath)
-              << "-ExePath" << QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+              << "-File" << QDir::toNativeSeparators(scriptPath) << "-WorkspaceDir"
+              << QDir::toNativeSeparators(m_PortableUpdateWorkspace) << "-InstallDir" << installDir
+              << "-ZipPath" << QDir::toNativeSeparators(archivePath) << "-ExePath"
+              << QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
 
     workingDirectory = installDir;
 #endif
 
     if (updaterExecutable.isEmpty() ||
-            !QProcess::startDetached(updaterExecutable, arguments, workingDirectory)) {
+        !QProcess::startDetached(updaterExecutable, arguments, workingDirectory)) {
         resetPortableUpdateState(true);
         emit onPortableUpdateFailed(tr("Unable to launch the updater."));
         return;

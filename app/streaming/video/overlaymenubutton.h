@@ -74,9 +74,7 @@ public:
     bool handleExternalTouchMove(qint64 touchId, const QPoint& globalPosition);
     bool handleExternalTouchRelease(qint64 touchId, const QPoint& globalPosition);
 
-    bool isButtonVisible() const {
-        return m_ButtonVisible.load(std::memory_order_acquire);
-    }
+    bool isButtonVisible() const { return m_ButtonVisible.load(std::memory_order_acquire); }
 
     // Native display wakes (plus bounded Linux queue checks) service idle
     // buttons. Active gestures keep processing between wakes.
@@ -97,7 +95,12 @@ private:
     struct NativeEventMonitor;
 #endif
 
-    enum class InputSource { None, Mouse, Touch };
+    enum class InputSource
+    {
+        None,
+        Mouse,
+        Touch
+    };
 
     void drawCrescentMoon(QPainter& p, qreal cx, qreal cy, qreal radius);
     QPoint clampToParent(const QPoint& position) const;
@@ -107,8 +110,7 @@ private:
     void cancelInteraction();
     void requestEventProcessing();
     void requestButtonUpdate();
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
     void ensureNativeEventMonitor();
     void detachNativeEventMonitor();
 #endif
@@ -139,5 +141,5 @@ private:
 
     // Button size (logical pixels)
     static constexpr int kButtonSize = 36;
-    static constexpr int kMargin = 10;  // margin from window edge
+    static constexpr int kMargin = 10; // margin from window edge
 };

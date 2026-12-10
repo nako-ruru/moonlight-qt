@@ -40,13 +40,13 @@ class UsbForwardingBackend : public QObject
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
 public:
-    static UsbForwardingBackend* get();
+    static UsbForwardingBackend *get();
 
     // 解析 moonlight-usbd `list --json` 的输出（macOS 枚举数据源）。
     // 返回与 refresh() 相同 schema 的 QVariantMap 列表（isBound 恒 false，
     // 由调用方按偏好叠加）。失败时置 *error 并返回空表。公开成静态纯函数
     // 以便脱离进程做单元测试（tests/usb_forwarding_backend_list）。
-    static QVariantList parseHelperDevices(const QByteArray& helperJson, QString* error);
+    static QVariantList parseHelperDevices(const QByteArray &helperJson, QString *error);
 
     // 枚举 <sysfsBusPath>（Linux 上通常 /sys/bus/usb/devices）下的 USB 设备。
     // Linux 枚举数据源：sysfs 属性文件 + driver symlink 判绑定。

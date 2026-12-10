@@ -73,26 +73,27 @@ class ClipboardSync : public QObject
     Q_OBJECT
 
 public:
-    enum Kind : uint8_t {
+    enum Kind : uint8_t
+    {
         KIND_TEXT = 1,
-        KIND_PNG  = 2,
-        KIND_REF  = 3,
+        KIND_PNG = 2,
+        KIND_REF = 3,
     };
 
     static constexpr uint8_t WIRE_VERSION = 1;
-    static constexpr int     MAX_PAYLOAD  = 65535 - 10; // wire frame must fit u16 length
+    static constexpr int MAX_PAYLOAD = 65535 - 10; // wire frame must fit u16 length
     // Encrypted control length also includes seq (4), GCM tag (16) and the
     // inner control header (4). Reserve those bytes for outbound inline frames.
     static constexpr int MAX_INLINE_PAYLOAD = MAX_PAYLOAD - 24;
     // Payload size at/above which we switch from inline KIND_TEXT/KIND_PNG to
     // out-of-band blob transfer (KIND_REF). Leaves headroom under the wire cap.
-    static constexpr int     INLINE_THRESHOLD = 60000;
+    static constexpr int INLINE_THRESHOLD = 60000;
     // Mirrors the cross-client cap (64 MiB) shared with the Android and
     // HarmonyOS clients. The service-side blob store accepts up to this much.
     static constexpr qint64 MAX_BLOB_BYTES = 64LL * 1024 * 1024;
     // Mirror the Android client's cap (32 Mpx) so a stray full-screen capture
     // doesn't try to PNG-encode a 100 MB bitmap and stall the GUI thread.
-    static constexpr qint64  MAX_IMAGE_PIXELS = 32LL * 1024 * 1024;
+    static constexpr qint64 MAX_IMAGE_PIXELS = 32LL * 1024 * 1024;
 
     static constexpr bool shouldTransferOutOfBand(qint64 payloadBytes)
     {
@@ -180,10 +181,9 @@ private:
         QTimer* timer = nullptr;
     };
 
-    bool encodeFrame(uint8_t kind, quint32 token, const QByteArray& payload, QByteArray& outFrame) const;
-    bool decodeFrame(const QByteArray& frame,
-                     uint8_t& outKind,
-                     quint32& outToken,
+    bool encodeFrame(uint8_t kind, quint32 token, const QByteArray& payload,
+                     QByteArray& outFrame) const;
+    bool decodeFrame(const QByteArray& frame, uint8_t& outKind, quint32& outToken,
                      QByteArray& outPayload) const;
 
     static uint64_t hashBytes(const QByteArray& bytes);
@@ -194,23 +194,19 @@ private:
     void readBlobReply(QNetworkReply* reply, qint64 limit,
                        const std::function<void(const QByteArray&, const QString&)>& onFetched);
 
-    bool encodeImageAsPng(const QImage& image,
-                          QByteArray& outPng,
+    bool encodeImageAsPng(const QImage& image, QByteArray& outPng,
                           const char* sourceDescription) const;
-    void sendClipboardPng(const QByteArray& png,
-                          const QString& sourceDescription,
+    void sendClipboardPng(const QByteArray& png, const QString& sourceDescription,
                           quint32 token = 0);
     // Shared text outbound path for single-flavor changes (token 0) and the
     // text frame of a compound burst. Applies the size cap and
     // inline-vs-REF choice, then emits.
     void sendTextOutbound(const QByteArray& utf8, quint32 token);
-    bool extractClipboardPng(const QMimeData* mime,
-                             QByteArray& outPng,
+    bool extractClipboardPng(const QMimeData* mime, QByteArray& outPng,
                              QString* outSourceDescription = nullptr) const;
     bool tryExtractImageBytes(const QMimeData* mime, const QStringList& preferredFormats,
                               QByteArray& outPng, QString* outSourceDescription) const;
-    bool tryExtractImageFromHtml(const QMimeData* mime,
-                                 QByteArray& outPng,
+    bool tryExtractImageFromHtml(const QMimeData* mime, QByteArray& outPng,
                                  QString* outSourceDescription) const;
 
     // Out-of-band blob helpers. Both run on the GUI thread; the
@@ -219,8 +215,7 @@ private:
     QNetworkAccessManager* nam();
     void uploadAndSendRef(const QByteArray& payload, const QString& mime, quint32 token = 0);
     void fetchRefAndApply(const QString& id, const QString& mime, qint64 advertisedSize);
-    void fetchBlob(const QString& id,
-                   qint64 advertisedSize,
+    void fetchBlob(const QString& id, qint64 advertisedSize,
                    const std::function<void(const QByteArray&, const QString&)>& onFetched);
     void applyInboundText(const QByteArray& payload);
     void applyInboundPng(const QByteArray& payload);

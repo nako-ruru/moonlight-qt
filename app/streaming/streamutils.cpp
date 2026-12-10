@@ -113,12 +113,11 @@ SDL_Window* StreamUtils::createTestWindow()
     }
 
     // Try to add the platform-specific flags first and fall back if that fails
-    testWindow = SDL_CreateWindow("", 0, 0, 1280, 720,
-                                  baseFlags | StreamUtils::getPlatformWindowFlags());
+    testWindow =
+        SDL_CreateWindow("", 0, 0, 1280, 720, baseFlags | StreamUtils::getPlatformWindowFlags());
     if (!testWindow) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Failed to create test window with platform flags: %s",
-                    SDL_GetError());
+                    "Failed to create test window with platform flags: %s", SDL_GetError());
 
         testWindow = SDL_CreateWindow("", 0, 0, 1280, 720, baseFlags);
         if (!testWindow) {

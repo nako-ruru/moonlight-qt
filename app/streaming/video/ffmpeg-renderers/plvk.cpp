@@ -34,25 +34,28 @@ void unlockDrmMaster();
 // environment. Since this will not necessarily be the case during decoder
 // probing (when the Qt UI is still rendering), we need to grab the DRM
 // master lock to prevent Qt from taking it out from under us.
-class DrmMasterLocker {
+class DrmMasterLocker
+{
 public:
-    DrmMasterLocker() {
+    DrmMasterLocker()
+    {
 #ifdef HAVE_DRM_MASTER_HOOKS
         lockDrmMaster();
 #endif
     }
 
-    ~DrmMasterLocker() {
+    ~DrmMasterLocker()
+    {
 #ifdef HAVE_DRM_MASTER_HOOKS
         unlockDrmMaster();
 #endif
     }
 
     // Disallow copies and moves
-    DrmMasterLocker(const DrmMasterLocker&) = delete;
-    DrmMasterLocker& operator=(const DrmMasterLocker&) = delete;
-    DrmMasterLocker(DrmMasterLocker&&) noexcept = delete;
-    DrmMasterLocker& operator=(DrmMasterLocker&&) noexcept = delete;
+    DrmMasterLocker(const DrmMasterLocker &) = delete;
+    DrmMasterLocker &operator=(const DrmMasterLocker &) = delete;
+    DrmMasterLocker(DrmMasterLocker &&) noexcept = delete;
+    DrmMasterLocker &operator=(DrmMasterLocker &&) noexcept = delete;
 };
 
 #if LIBAVUTIL_VERSION_INT < AV_VERSION_INT(60, 26, 100)
@@ -135,10 +138,9 @@ void PlVkRenderer::overlayUploadComplete(void* opaque)
     SDL_FreeSurface((SDL_Surface*)opaque);
 }
 
-PlVkRenderer::PlVkRenderer(AVHWDeviceType hwDeviceType, IFFmpegRenderer *backendRenderer) :
-    IFFmpegRenderer(RendererType::Vulkan),
-    m_Backend(backendRenderer),
-    m_HwDeviceType(hwDeviceType)
+PlVkRenderer::PlVkRenderer(AVHWDeviceType hwDeviceType, IFFmpegRenderer *backendRenderer)
+    : IFFmpegRenderer(RendererType::Vulkan), m_Backend(backendRenderer),
+      m_HwDeviceType(hwDeviceType)
 {
     bool ok;
 
@@ -367,7 +369,8 @@ bool PlVkRenderer::tryInitializeDevice(VkPhysicalDevice device, VkPhysicalDevice
 
     if (m_HwDeviceType == AV_HWDEVICE_TYPE_VULKAN) {
 #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(60, 26, 100)
-        vkParams.opt_extensions = av_vk_get_optional_device_extensions(&vkParams.num_opt_extensions);
+        vkParams.opt_extensions =
+            av_vk_get_optional_device_extensions(&vkParams.num_opt_extensions);
 #else
         vkParams.opt_extensions = k_OptionalDeviceExtensions;
         vkParams.num_opt_extensions = SDL_arraysize(k_OptionalDeviceExtensions);
@@ -383,7 +386,7 @@ bool PlVkRenderer::tryInitializeDevice(VkPhysicalDevice device, VkPhysicalDevice
     }
 
 #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(60, 26, 100)
-    av_free((void*)vkParams.opt_extensions);
+    av_free((void *)vkParams.opt_extensions);
 #endif
 
     if (m_Vulkan == nullptr) {
@@ -477,8 +480,7 @@ bool PlVkRenderer::initialize(PDECODER_PARAMETERS params)
         DrmMasterLocker locker;
 
         if (!SDL_Vulkan_CreateSurface(params->window, m_PlVkInstance->instance, &m_VkSurface)) {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "SDL_Vulkan_CreateSurface() failed: %s",
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_Vulkan_CreateSurface() failed: %s",
                          SDL_GetError());
             m_InitFailureReason = InitFailureReason::NoSoftwareSupport;
             return false;
@@ -547,10 +549,11 @@ bool PlVkRenderer::initialize(PDECODER_PARAMETERS params)
     }
 
 #ifdef PLVK_USE_EARLY_RENDER_TO_WAIT
-    SDL_Surface *emptySurface = SDL_CreateRGBSurfaceWithFormat(0, 1, 1, 0, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Surface *emptySurface =
+        SDL_CreateRGBSurfaceWithFormat(0, 1, 1, 0, SDL_PIXELFORMAT_ARGB8888);
     if (emptySurface == nullptr) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "SDL_CreateRGBSurfaceWithFormat() failed: %s", SDL_GetError());
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_CreateRGBSurfaceWithFormat() failed: %s",
+                     SDL_GetError());
         return false;
     }
 
@@ -602,17 +605,10 @@ bool PlVkRenderer::initialize(PDECODER_PARAMETERS params)
                          err);
             return false;
         }
-    }
-    else if (m_HwDeviceType != AV_HWDEVICE_TYPE_NONE) {
-        int err = av_hwdevice_ctx_create(&m_HwDeviceCtx,
-                                         m_HwDeviceType,
-                                         nullptr,
-                                         nullptr,
-                                         0);
+    } else if (m_HwDeviceType != AV_HWDEVICE_TYPE_NONE) {
+        int err = av_hwdevice_ctx_create(&m_HwDeviceCtx, m_HwDeviceType, nullptr, nullptr, 0);
         if (err < 0) {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "av_hwdevice_ctx_create() failed: %d",
-                         err);
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "av_hwdevice_ctx_create() failed: %d", err);
             return false;
         }
     }
@@ -620,9 +616,10 @@ bool PlVkRenderer::initialize(PDECODER_PARAMETERS params)
 #ifdef Q_OS_DARWIN
     m_MetalTextureFactory = std::make_unique<MetalVulkanTextureFactory>(m_Vulkan);
 
-    // Set an initial wide colorspace hint to ensure that MoltenVK sets wantsExtendedDynamicRangeContent
-    // before we request the first drawable. If we don't do this, our Metal layer ends up stuck in SDR
-    // mode even if we later change the colorspace to VK_COLOR_SPACE_HDR10_ST2084_EXT.
+    // Set an initial wide colorspace hint to ensure that MoltenVK sets
+    // wantsExtendedDynamicRangeContent before we request the first drawable. If we don't do this,
+    // our Metal layer ends up stuck in SDR mode even if we later change the colorspace to
+    // VK_COLOR_SPACE_HDR10_ST2084_EXT.
     if (params->videoFormat & VIDEO_FORMAT_MASK_10BIT) {
         pl_color_space wideColorspace = {};
         wideColorspace.primaries = PL_COLOR_PRIM_BT_709;
@@ -634,7 +631,6 @@ bool PlVkRenderer::initialize(PDECODER_PARAMETERS params)
     return true;
 }
 
-
 bool PlVkRenderer::createSwapchain(int depth)
 {
     pl_swapchain_destroy(&m_Swapchain);
@@ -644,7 +640,8 @@ bool PlVkRenderer::createSwapchain(int depth)
     vkSwapchainParams.present_mode = m_VkPresentMode;
     vkSwapchainParams.swapchain_depth = depth;
 #if PL_API_VER >= 338
-    vkSwapchainParams.disable_10bit_sdr = true; // Some drivers don't dither 10-bit SDR output correctly
+    vkSwapchainParams.disable_10bit_sdr =
+        true; // Some drivers don't dither 10-bit SDR output correctly
 #endif
 
     {
@@ -653,8 +650,7 @@ bool PlVkRenderer::createSwapchain(int depth)
 
         m_Swapchain = pl_vulkan_create_swapchain(m_Vulkan, &vkSwapchainParams);
         if (m_Swapchain == nullptr) {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "pl_vulkan_create_swapchain() failed");
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "pl_vulkan_create_swapchain() failed");
             return false;
         }
     }
@@ -670,10 +666,8 @@ bool PlVkRenderer::prepareDecoderContext(AVCodecContext *context, AVDictionary *
     }
 
     if (m_HwDeviceType == AV_HWDEVICE_TYPE_VULKAN) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Using Vulkan video decoding");
-    }
-    else {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Using Vulkan video decoding");
+    } else {
         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                     "Using Vulkan renderer");
     }
@@ -688,16 +682,14 @@ bool PlVkRenderer::mapAvFrameToPlacebo(const AVFrame *frame, pl_frame* mappedFra
         if (!m_MetalTextureFactory->mapVideoToolboxToPlacebo(frame, mappedFrame)) {
             return false;
         }
-    }
-    else
+    } else
 #endif
     {
         pl_avframe_params mapParams = {};
         mapParams.frame = frame;
         mapParams.tex = m_Textures;
         if (!pl_map_avframe_ex(m_Vulkan->gpu, mappedFrame, &mapParams)) {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "pl_map_avframe_ex() failed");
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "pl_map_avframe_ex() failed");
             return false;
         }
     }
@@ -721,13 +713,12 @@ bool PlVkRenderer::mapAvFrameToPlacebo(const AVFrame *frame, pl_frame* mappedFra
     return true;
 }
 
-void PlVkRenderer::unmapAvFrameFromPlacebo(const AVFrame *frame, pl_frame* mappedFrame)
+void PlVkRenderer::unmapAvFrameFromPlacebo(const AVFrame *frame, pl_frame *mappedFrame)
 {
 #ifdef Q_OS_DARWIN
     if (frame->format == AV_PIX_FMT_VIDEOTOOLBOX) {
         m_MetalTextureFactory->unmapVideoToolboxFromPlacebo(mappedFrame);
-    }
-    else
+    } else
 #else
     Q_UNUSED(frame)
 #endif
@@ -881,8 +872,7 @@ void PlVkRenderer::endRenderTiming()
     // exceeds 110% of the frame interval for half a second of frames.
     if (SDL_GetTicks() - m_RenderStartTime > (1100U / m_MaxVideoFps)) {
         m_DelayedPresents++;
-    }
-    else if (m_DelayedPresents > 0) {
+    } else if (m_DelayedPresents > 0) {
         m_DelayedPresents--;
     }
 #endif
@@ -998,8 +988,7 @@ void PlVkRenderer::renderFrame(AVFrame *frame)
         // swapchain when the incoming frames are BT.709 as a workaround.
         if (pl_color_space_equal(&hintColorspace, &pl_color_space_bt709)) {
             pl_swapchain_colorspace_hint(m_Swapchain, &pl_color_space_srgb);
-        }
-        else
+        } else
 #endif
         {
             pl_swapchain_colorspace_hint(m_Swapchain, &hintColorspace);
@@ -1044,11 +1033,15 @@ void PlVkRenderer::renderFrame(AVFrame *frame)
         if (m_Overlays[i].hasOverlay) {
             // Position the overlay
             overlayParts[i].src = { 0, 0, (float)m_Overlays[i].overlay.tex->params.w, (float)m_Overlays[i].overlay.tex->params.h };
-            float centeredX = targetFrame.crop.x0 + SDL_max(0.0f, (targetFrame.crop.x1 - targetFrame.crop.x0 - overlayParts[i].src.x1) / 2.0f);
+            float centeredX =
+                targetFrame.crop.x0 +
+                SDL_max(0.0f, (targetFrame.crop.x1 - targetFrame.crop.x0 - overlayParts[i].src.x1) /
+                                  2.0f);
             if (i == Overlay::OverlayStatusUpdate) {
                 // Bottom center
                 overlayParts[i].dst.x0 = centeredX;
-                overlayParts[i].dst.y0 = SDL_max(targetFrame.crop.y0, targetFrame.crop.y1 - overlayParts[i].src.y1);
+                overlayParts[i].dst.y0 =
+                    SDL_max(targetFrame.crop.y0, targetFrame.crop.y1 - overlayParts[i].src.y1);
             }
             else if (i == Overlay::OverlayDebug) {
                 // Top center
@@ -1113,8 +1106,7 @@ void PlVkRenderer::renderFrame(AVFrame *frame)
         colorMapParams.metadata = PL_HDR_METADATA_HDR10PLUS;
         renderParams.color_map_params = &colorMapParams;
         m_ToneMappingSource.store(ToneMappingSource::Hdr10Plus, std::memory_order_relaxed);
-    }
-    else if (pl_color_transfer_is_hdr(mappedFrame.color.transfer)) {
+    } else if (pl_color_transfer_is_hdr(mappedFrame.color.transfer)) {
         // No usable dynamic metadata. Measure the frame ourselves instead. libplacebo
         // needs compute shaders for this and silently skips it where they are
         // unavailable, which just leaves us at the previous behavior.
@@ -1122,8 +1114,7 @@ void PlVkRenderer::renderFrame(AVFrame *frame)
         m_ToneMappingSource.store(m_Vulkan->gpu->glsl.compute ? ToneMappingSource::PeakDetect
                                                               : ToneMappingSource::Static,
                                   std::memory_order_relaxed);
-    }
-    else {
+    } else {
         m_ToneMappingSource.store(ToneMappingSource::Sdr, std::memory_order_relaxed);
     }
 
@@ -1201,7 +1192,7 @@ bool PlVkRenderer::testRenderFrame(AVFrame *frame)
 #endif
 
     if (frame->format == AV_PIX_FMT_DRM_PRIME) {
-        auto drmFrame = (AVDRMFrameDescriptor*)frame->data[0];
+        auto drmFrame = (AVDRMFrameDescriptor *)frame->data[0];
 
         // This can happen with out-of-tree FFmpeg patches if the V4L2
         // format lacks a mapping to a DRM format.
@@ -1229,7 +1220,7 @@ bool PlVkRenderer::testRenderFrame(AVFrame *frame)
 }
 
 // Takes ownership of surface in all cases!
-bool PlVkRenderer::createOverlay(pl_overlay* overlay, SDL_Surface* surface)
+bool PlVkRenderer::createOverlay(pl_overlay *overlay, SDL_Surface *surface)
 {
     // Find a compatible texture format
     SDL_assert(surface->format->format == SDL_PIXELFORMAT_ARGB8888);
@@ -1278,7 +1269,8 @@ bool PlVkRenderer::createOverlay(pl_overlay* overlay, SDL_Surface* surface)
         return false;
     }
 
-    // surface is now owned by the texture upload process. It will be freed in overlayUploadComplete()
+    // surface is now owned by the texture upload process. It will be freed in
+    // overlayUploadComplete()
 
     // Initialize the rest of the overlay params
     overlay->mode = PL_OVERLAY_NORMAL;
@@ -1290,7 +1282,7 @@ bool PlVkRenderer::createOverlay(pl_overlay* overlay, SDL_Surface* surface)
 
 void PlVkRenderer::notifyOverlayUpdated(Overlay::OverlayType type)
 {
-    SDL_Surface* newSurface = Session::get()->getOverlayManager().getUpdatedOverlaySurface(type);
+    SDL_Surface *newSurface = Session::get()->getOverlayManager().getUpdatedOverlaySurface(type);
     if (newSurface == nullptr && Session::get()->getOverlayManager().isOverlayEnabled(type)) {
         // The overlay is enabled and there is no new surface. Leave the old texture alone.
         return;
@@ -1359,11 +1351,9 @@ bool PlVkRenderer::isPixelFormatSupported(int videoFormat, AVPixelFormat pixelFo
 {
     if (m_HwDeviceType == AV_HWDEVICE_TYPE_VULKAN) {
         return pixelFormat == AV_PIX_FMT_VULKAN;
-    }
-    else if (m_Backend) {
+    } else if (m_Backend) {
         return m_Backend->isPixelFormatSupported(videoFormat, pixelFormat);
-    }
-    else {
+    } else {
         if (pixelFormat == AV_PIX_FMT_VULKAN) {
             // Vulkan frames are always supported
             return true;

@@ -30,13 +30,11 @@ bool writeMaskedFrame(QSslSocket& socket, quint8 opcode, const QByteArray& paylo
     frame.append(static_cast<char>(0x80 | opcode));
     if (payload.size() < 126) {
         frame.append(static_cast<char>(0x80 | payload.size()));
-    }
-    else if (payload.size() <= 0xffff) {
+    } else if (payload.size() <= 0xffff) {
         frame.append(static_cast<char>(0x80 | 126));
         frame.append(static_cast<char>((payload.size() >> 8) & 0xff));
         frame.append(static_cast<char>(payload.size() & 0xff));
-    }
-    else {
+    } else {
         frame.append(static_cast<char>(0x80 | 127));
         quint64 size = static_cast<quint64>(payload.size());
         for (int shift = 56; shift >= 0; shift -= 8) {
@@ -53,7 +51,8 @@ bool writeMaskedFrame(QSslSocket& socket, quint8 opcode, const QByteArray& paylo
     frame.append(mask);
 
     for (int i = 0; i < payload.size(); ++i) {
-        frame.append(static_cast<char>(static_cast<quint8>(payload[i]) ^ static_cast<quint8>(mask[i % 4])));
+        frame.append(
+            static_cast<char>(static_cast<quint8>(payload[i]) ^ static_cast<quint8>(mask[i % 4])));
     }
 
     if (socket.write(frame) != frame.size()) {
@@ -103,14 +102,13 @@ QString takeFrame(QByteArray& buffer, Frame& frame, bool& needMore)
             needMore = true;
             return {};
         }
-        length = (static_cast<quint8>(buffer[cursor]) << 8) |
-                 static_cast<quint8>(buffer[cursor + 1]);
+        length =
+            (static_cast<quint8>(buffer[cursor]) << 8) | static_cast<quint8>(buffer[cursor + 1]);
         cursor += 2;
         if (length < 126) {
             return QObject::tr("Invalid WebSocket frame length");
         }
-    }
-    else if (length == 127) {
+    } else if (length == 127) {
         if (buffer.size() < cursor + 8) {
             needMore = true;
             return {};
@@ -146,7 +144,8 @@ QString takeFrame(QByteArray& buffer, Frame& frame, bool& needMore)
     return {};
 }
 
-QString TextMessageReader::read(QByteArray& buffer, QByteArray& out, bool& needMore, QList<QByteArray>* pongPayloads)
+QString TextMessageReader::read(QByteArray& buffer, QByteArray& out, bool& needMore,
+                                QList<QByteArray>* pongPayloads)
 {
     out.clear();
     needMore = false;
@@ -177,14 +176,12 @@ QString TextMessageReader::read(QByteArray& buffer, QByteArray& out, bool& needM
             }
             m_MessageStarted = true;
             m_Payload += frame.payload;
-        }
-        else if (frame.opcode == 0x0) {
+        } else if (frame.opcode == 0x0) {
             if (!m_MessageStarted) {
                 return QObject::tr("Unexpected WebSocket continuation frame");
             }
             m_Payload += frame.payload;
-        }
-        else {
+        } else {
             return QObject::tr("Unexpected WebSocket opcode %1").arg(frame.opcode);
         }
 
@@ -218,9 +215,8 @@ QString readJsonText(QSslSocket& socket, QByteArray& buffer, QJsonObject& out,
         for (const QByteArray& pongPayload : pongPayloads) {
             if (!writePong(socket, pongPayload, deadline)) {
                 const QString socketError = socket.errorString();
-                return socketError.isEmpty()
-                        ? QObject::tr("Failed to write WebSocket pong")
-                        : socketError;
+                return socketError.isEmpty() ? QObject::tr("Failed to write WebSocket pong")
+                                             : socketError;
             }
         }
         if (!needMore) {
@@ -231,7 +227,7 @@ QString readJsonText(QSslSocket& socket, QByteArray& buffer, QJsonObject& out,
         }
     }
 
-    QJsonParseError parseError {};
+    QJsonParseError parseError{};
     QJsonDocument doc = QJsonDocument::fromJson(payload, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
         return QObject::tr("WebSocket reply was not valid JSON: %1").arg(parseError.errorString());

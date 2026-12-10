@@ -6,7 +6,8 @@
 
 namespace FileMapping {
 
-struct ReadHandle {
+struct ReadHandle
+{
     quint64 id = 0;
     VfsItem item;
 

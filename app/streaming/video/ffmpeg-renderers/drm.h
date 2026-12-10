@@ -89,17 +89,16 @@ class DrmRenderer : public IFFmpegRenderer {
         std::optional<std::pair<uint64_t, uint64_t>> range() const {
             if ((m_Prop->flags & DRM_MODE_PROP_RANGE) && m_Prop->count_values == 2) {
                 return std::make_pair(m_Prop->values[0], m_Prop->values[1]);
-            }
-            else {
+            } else {
                 return std::nullopt;
             }
         }
 
-        std::optional<std::pair<int64_t, int64_t>> srange() const {
+        std::optional<std::pair<int64_t, int64_t>> srange() const
+        {
             if ((m_Prop->flags & DRM_MODE_PROP_SIGNED_RANGE) && m_Prop->count_values == 2) {
                 return std::make_pair((int64_t)m_Prop->values[0], (int64_t)m_Prop->values[1]);
-            }
-            else {
+            } else {
                 return std::nullopt;
             }
         }
@@ -107,11 +106,9 @@ class DrmRenderer : public IFFmpegRenderer {
         uint64_t clamp(uint64_t value) const {
             if (auto srange = this->srange()) {
                 return (uint64_t)std::clamp((int64_t)value, srange->first, srange->second);
-            }
-            else if (auto range = this->range()) {
+            } else if (auto range = this->range()) {
                 return std::clamp(value, range->first, range->second);
-            }
-            else {
+            } else {
                 return value;
             }
         }
@@ -466,19 +463,19 @@ class DrmRenderer : public IFFmpegRenderer {
             }
         }
 
-        void restorePlane(const DrmPropertyMap& plane) {
+        void restorePlane(const DrmPropertyMap& plane)
+        {
             if (!plane.isValid()) {
                 return;
             }
 
             if (isAtomic() && plane.property("FB_ID")->initialValue() != 0) {
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Restoring previously active plane: %u",
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Restoring previously active plane: %u",
                             plane.objectId());
 
                 {
-                    std::lock_guard lg { m_Lock };
-                    auto &pb = m_PlaneBuffers[plane.objectId()];
+                    std::lock_guard lg{ m_Lock };
+                    auto& pb = m_PlaneBuffers[plane.objectId()];
 
                     // Free any pending buffers first
                     if (pb.pendingFbId) {
@@ -507,8 +504,7 @@ class DrmRenderer : public IFFmpegRenderer {
 
                 // Restore the old plane properties and FB_ID
                 restoreToInitial(plane);
-            }
-            else {
+            } else {
                 disablePlane(plane);
             }
         }
@@ -776,7 +772,8 @@ public:
 #ifdef HAVE_EGL
     virtual bool canExportEGL() override;
     virtual AVPixelFormat getEGLImagePixelFormat() override;
-    virtual bool initializeEGL(IFFmpegRenderer* eglRenderer, EGLDisplay dpy, const EGLExtensions &ext) override;
+    virtual bool initializeEGL(IFFmpegRenderer* eglRenderer, EGLDisplay dpy,
+                               const EGLExtensions& ext) override;
     virtual ssize_t exportEGLImages(AVFrame *frame, EGLDisplay dpy, EGLImage images[EGL_MAX_PLANES]) override;
 #endif
 

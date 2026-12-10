@@ -17,10 +17,10 @@ QString verifyPairingStage(QString response, const char* stage)
 {
     try {
         NvHTTP::verifyResponseStatus(response);
-    }
-    catch (const GfeHttpResponseException& e) {
-        throw GfeHttpResponseException(e.getStatusCode(),
-                                       QStringLiteral("%1: %2").arg(QString::fromLatin1(stage), e.toQString()));
+    } catch (const GfeHttpResponseException& e) {
+        throw GfeHttpResponseException(
+            e.getStatusCode(),
+            QStringLiteral("%1: %2").arg(QString::fromLatin1(stage), e.toQString()));
     }
     return response;
 }
@@ -121,8 +121,7 @@ NvPairingManager::decrypt(const QByteArray& ciphertext, const QByteArray& key)
     return plaintext;
 }
 
-QByteArray
-NvPairingManager::getSignatureFromCert(X509* cert)
+QByteArray NvPairingManager::getSignatureFromCert(X509* cert)
 {
 #if (OPENSSL_VERSION_NUMBER < 0x10002000L)
     ASN1_BIT_STRING *asnSignature = cert->signature;
@@ -140,12 +139,10 @@ NvPairingManager::getSignatureFromCert(X509* cert)
 #else
         reinterpret_cast<const char*>(ASN1_STRING_get0_data(asnSignature)),
 #endif
-        ASN1_STRING_length(asnSignature)
-    );
+        ASN1_STRING_length(asnSignature));
 }
 
-QByteArray
-NvPairingManager::getSignatureFromPemCert(const QByteArray& certificate)
+QByteArray NvPairingManager::getSignatureFromPemCert(const QByteArray& certificate)
 {
 #if (OPENSSL_VERSION_NUMBER < 0x10100000L)
     BIO* bio = BIO_new_mem_buf(const_cast<char*>(certificate.data()), -1);

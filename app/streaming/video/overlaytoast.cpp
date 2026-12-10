@@ -9,14 +9,14 @@ namespace {
 
 // app/gui/theme/Theme.qml 里的 token，这一层是 QPainter 手绘的，进不到 QML 单例，
 // 只能在这里对着抄一份。改配色时两边要一起改。
-const QColor kSurface(0x17, 0x1A, 0x20);   // Theme.surface
-const QColor kLine(0x2B, 0x30, 0x38);      // Theme.line
-const QColor kAccent(0x39, 0xC5, 0xBB);    // Theme.accent
-const QColor kText(0xEE, 0xF0, 0xEC);      // Theme.text
-const QColor kShadow(0, 0, 0, 0x8C);       // Theme.shadowColor
+const QColor kSurface(0x17, 0x1A, 0x20); // Theme.surface
+const QColor kLine(0x2B, 0x30, 0x38);    // Theme.line
+const QColor kAccent(0x39, 0xC5, 0xBB);  // Theme.accent
+const QColor kText(0xEE, 0xF0, 0xEC);    // Theme.text
+const QColor kShadow(0, 0, 0, 0x8C);     // Theme.shadowColor
 
-const int kShadowOffset = 6;               // Theme.shadowOffset
-const int kAccentBar = 4;                  // Theme.accentBar
+const int kShadowOffset = 6; // Theme.shadowOffset
+const int kAccentBar = 4;    // Theme.accentBar
 
 }
 
@@ -112,11 +112,12 @@ void OverlayToast::showToast(int parentX, int parentY, int parentW, int parentH,
     QFontMetrics fm(m_Font);
     int textWidth = fm.horizontalAdvance(m_Message) + m_HorizPadding * 2 + kAccentBar;
     int toastWidth = qMin(textWidth, 560);
-    if (toastWidth < 160) toastWidth = 160;
+    if (toastWidth < 160)
+        toastWidth = 160;
 
-    QRect textRect = fm.boundingRect(QRect(0, 0, toastWidth - m_HorizPadding * 2 - kAccentBar, 200),
-                                     Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
-                                     m_Message);
+    QRect textRect =
+        fm.boundingRect(QRect(0, 0, toastWidth - m_HorizPadding * 2 - kAccentBar, 200),
+                        Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, m_Message);
     m_ToastHeight = qMin(qMax(textRect.height() + m_VertPadding * 2, 36), 140);
 
     int qpX = parentX;

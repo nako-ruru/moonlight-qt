@@ -202,17 +202,11 @@ bool D3D11VARenderer::setupSharedDevice(IDXGIAdapter1* adapter)
     }
 
     // If we're going to use separate devices for decoding and rendering, create the decoding device
-    hr = D3D11CreateDevice(adapter,
-                           D3D_DRIVER_TYPE_UNKNOWN,
-                           nullptr,
-                           D3D11_CREATE_DEVICE_VIDEO_SUPPORT
-                               | (m_DebugLayer ? D3D11_CREATE_DEVICE_DEBUG : 0),
-                           supportedFeatureLevels,
-                           ARRAYSIZE(supportedFeatureLevels),
-                           D3D11_SDK_VERSION,
-                           &device,
-                           &featureLevel,
-                           &deviceContext);
+    hr = D3D11CreateDevice(adapter, D3D_DRIVER_TYPE_UNKNOWN, nullptr,
+                           D3D11_CREATE_DEVICE_VIDEO_SUPPORT |
+                               (m_DebugLayer ? D3D11_CREATE_DEVICE_DEBUG : 0),
+                           supportedFeatureLevels, ARRAYSIZE(supportedFeatureLevels),
+                           D3D11_SDK_VERSION, &device, &featureLevel, &deviceContext);
     if (FAILED(hr)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "D3D11CreateDevice() failed: %x",
@@ -307,33 +301,20 @@ bool D3D11VARenderer::createDeviceByAdapterIndex(int adapterIndex, bool* adapter
     hr = adapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &umdVersion);
     if (FAILED(hr)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "IDXGIAdapter::CheckInterfaceSupport() failed: %x",
-                     hr);
+                     "IDXGIAdapter::CheckInterfaceSupport() failed: %x", hr);
         goto Exit;
     }
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Detected GPU %d: %S (%x:%x) (driver: %u.%u.%u.%u)",
-                adapterIndex,
-                adapterDesc.Description,
-                adapterDesc.VendorId,
-                adapterDesc.DeviceId,
-                HIWORD(umdVersion.HighPart),
-                LOWORD(umdVersion.HighPart),
-                HIWORD(umdVersion.LowPart),
-                LOWORD(umdVersion.LowPart));
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Detected GPU %d: %S (%x:%x) (driver: %u.%u.%u.%u)",
+                adapterIndex, adapterDesc.Description, adapterDesc.VendorId, adapterDesc.DeviceId,
+                HIWORD(umdVersion.HighPart), LOWORD(umdVersion.HighPart),
+                HIWORD(umdVersion.LowPart), LOWORD(umdVersion.LowPart));
 
-    hr = D3D11CreateDevice(adapter.Get(),
-                           D3D_DRIVER_TYPE_UNKNOWN,
-                           nullptr,
-                           D3D11_CREATE_DEVICE_VIDEO_SUPPORT
-                               | (m_DebugLayer ? D3D11_CREATE_DEVICE_DEBUG : 0),
-                           supportedFeatureLevels,
-                           ARRAYSIZE(supportedFeatureLevels),
-                           D3D11_SDK_VERSION,
-                           &device,
-                           &featureLevel,
-                           &deviceContext);
+    hr = D3D11CreateDevice(adapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
+                           D3D11_CREATE_DEVICE_VIDEO_SUPPORT |
+                               (m_DebugLayer ? D3D11_CREATE_DEVICE_DEBUG : 0),
+                           supportedFeatureLevels, ARRAYSIZE(supportedFeatureLevels),
+                           D3D11_SDK_VERSION, &device, &featureLevel, &deviceContext);
     if (FAILED(hr)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "D3D11CreateDevice() failed: %x",
@@ -400,9 +381,11 @@ bool D3D11VARenderer::createDeviceByAdapterIndex(int adapterIndex, bool* adapter
         separateDevices = SUCCEEDED(hr) && d3d11Options.ExtendedResourceSharing && m_FenceType != SupportedFenceType::None;
 
         if (separateDevices) {
-            // Use minimum precision support to differentiate Vega and later from Polaris and earlier
+            // Use minimum precision support to differentiate Vega and later from Polaris and
+            // earlier
             D3D11_FEATURE_DATA_SHADER_MIN_PRECISION_SUPPORT minPrecSupport;
-            hr = m_RenderDevice->CheckFeatureSupport(D3D11_FEATURE_SHADER_MIN_PRECISION_SUPPORT, &minPrecSupport, sizeof(minPrecSupport));
+            hr = m_RenderDevice->CheckFeatureSupport(D3D11_FEATURE_SHADER_MIN_PRECISION_SUPPORT,
+                                                     &minPrecSupport, sizeof(minPrecSupport));
             if (FAILED(hr)) {
                 minPrecSupport = {};
             }
@@ -417,12 +400,16 @@ bool D3D11VARenderer::createDeviceByAdapterIndex(int adapterIndex, bool* adapter
             // - Nvidia drivers prior to ~471.11 (Earlier drivers display all zero/green,
             //                                    We approximate by requiring WDDM 3.0+)
             //
-            // Due to all these issues, we will only use this path for Intel/AMD and NVIDIA where we know it
-            // provides tangible benefits (performance for the former and VRR support for the latter).
+            // Due to all these issues, we will only use this path for Intel/AMD and NVIDIA where we
+            // know it provides tangible benefits (performance for the former and VRR support for
+            // the latter).
             separateDevices = adapterDesc.VendorId == 0x8086 || // Intel
-                              (adapterDesc.VendorId == 0x10DE && HIWORD(umdVersion.HighPart) >= 30) || // NVIDIA WDDM 3.0+ (PCI ID)
-                              adapterDesc.VendorId == 'ADVN' || // NVIDIA (WoA)
-                              (adapterDesc.VendorId == 0x1002 && (minPrecSupport.PixelShaderMinPrecision & D3D11_SHADER_MIN_PRECISION_16_BIT)); // AMD Vega+
+                              (adapterDesc.VendorId == 0x10DE &&
+                               HIWORD(umdVersion.HighPart) >= 30) || // NVIDIA WDDM 3.0+ (PCI ID)
+                              adapterDesc.VendorId == 'ADVN' ||      // NVIDIA (WoA)
+                              (adapterDesc.VendorId == 0x1002 &&
+                               (minPrecSupport.PixelShaderMinPrecision &
+                                D3D11_SHADER_MIN_PRECISION_16_BIT)); // AMD Vega+
         }
     }
 
@@ -444,8 +431,7 @@ bool D3D11VARenderer::createDeviceByAdapterIndex(int adapterIndex, bool* adapter
         //
         // Also bind SRVs as this improves render times by about 2x on
         // my Ryzen 3300U system.
-        m_BindDecoderOutputTextures = adapterDesc.VendorId == 0x8086 ||
-                                      separateDevices;
+        m_BindDecoderOutputTextures = adapterDesc.VendorId == 0x8086 || separateDevices;
     }
 
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
@@ -497,8 +483,7 @@ bool D3D11VARenderer::initialize(PDECODER_PARAMETERS params)
     if (Utils::getEnvironmentVariableOverride("D3D11VA_DEBUG_LAYER", &m_DebugLayer)) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                     "Using D3D11VA_DEBUG_LAYER to override default debug layer behavior");
-    }
-    else {
+    } else {
 #ifdef QT_DEBUG
         m_DebugLayer = true;
 #else
@@ -511,10 +496,10 @@ bool D3D11VARenderer::initialize(PDECODER_PARAMETERS params)
         HMODULE dxgiDebug = LoadLibraryExW(L"DXGIDebug.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (dxgiDebug) {
             FreeLibrary(dxgiDebug);
-        }
-        else {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "DXGI/D3D11 debug layer unavailable. Enable 'Graphics Tools' optional feature!");
+        } else {
+            SDL_LogError(
+                SDL_LOG_CATEGORY_APPLICATION,
+                "DXGI/D3D11 debug layer unavailable. Enable 'Graphics Tools' optional feature!");
             m_DebugLayer = false;
         }
     }
@@ -552,10 +537,8 @@ bool D3D11VARenderer::initialize(PDECODER_PARAMETERS params)
         m_OutputTexture.top = m_OutputTexture.top & ~1;
     }
 
-    hr = CreateDXGIFactory2(
-        m_DebugLayer ? DXGI_CREATE_FACTORY_DEBUG : 0,
-        __uuidof(IDXGIFactory5),
-        (void**)&m_Factory);
+    hr = CreateDXGIFactory2(m_DebugLayer ? DXGI_CREATE_FACTORY_DEBUG : 0, __uuidof(IDXGIFactory5),
+                            (void**)&m_Factory);
     if (FAILED(hr)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "CreateDXGIFactory() failed: %x",
@@ -838,9 +821,10 @@ bool D3D11VARenderer::prepareDecoderContextInGetFormat(AVCodecContext *context, 
     // 4:2:0), which is what SDR H.264/HEVC streams from Sunshine use.
     if (framesContext->sw_format == AV_PIX_FMT_NONE) {
         framesContext->sw_format = AV_PIX_FMT_NV12;
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "hwframes sw_format was AV_PIX_FMT_NONE (avctx->sw_pix_fmt=%d); defaulting to NV12",
-                    (int)context->sw_pix_fmt);
+        SDL_LogWarn(
+            SDL_LOG_CATEGORY_APPLICATION,
+            "hwframes sw_format was AV_PIX_FMT_NONE (avctx->sw_pix_fmt=%d); defaulting to NV12",
+            (int)context->sw_pix_fmt);
     }
 
     // If we're binding output textures directly, we need to add the SRV bind flag
@@ -1269,9 +1253,9 @@ void D3D11VARenderer::renderVideo(AVFrame* frame)
         // VP output is RGBA - only one SRV (no separate chroma plane)
         ID3D11ShaderResourceView* frameSrv = m_VideoTextureResourceViews[srvIndex][0].Get();
         m_RenderDeviceContext->PSSetShaderResources(0, 1, &frameSrv);
-    }
-    else {
-        ID3D11ShaderResourceView* frameSrvs[] = { m_VideoTextureResourceViews[srvIndex][0].Get(), m_VideoTextureResourceViews[srvIndex][1].Get() };
+    } else {
+        ID3D11ShaderResourceView* frameSrvs[] = { m_VideoTextureResourceViews[srvIndex][0].Get(),
+                                                  m_VideoTextureResourceViews[srvIndex][1].Get() };
         m_RenderDeviceContext->PSSetShaderResources(0, 2, frameSrvs);
     }
 
@@ -1374,12 +1358,16 @@ bool D3D11VARenderer::createOverlayVertexBuffer(Overlay::OverlayType type, int w
     // and screen y=displayHeight maps to NDC y=1 (top of screen).
     if (type == Overlay::OverlayStatusUpdate) {
         // Bottom center
-        renderRect.x = (m_DisplayWidth - width) / 2; // 用整数除法把 overlay quad 对齐到整像素，避免半像素位置导致 bilinear blur
+        renderRect.x =
+            (m_DisplayWidth - width) /
+            2; // 用整数除法把 overlay quad 对齐到整像素，避免半像素位置导致 bilinear blur
         renderRect.y = 0;
     }
     else if (type == Overlay::OverlayDebug) {
         // Top center
-        renderRect.x = (m_DisplayWidth - width) / 2; // 用整数除法把 overlay quad 对齐到整像素，避免半像素位置导致 bilinear blur
+        renderRect.x =
+            (m_DisplayWidth - width) /
+            2; // 用整数除法把 overlay quad 对齐到整像素，避免半像素位置导致 bilinear blur
         renderRect.y = m_DisplayHeight - height;
     }
 
@@ -2045,8 +2033,9 @@ std::vector<DXGI_FORMAT> D3D11VARenderer::getVideoTextureSRVFormats()
 {
     // When VP outputs RGBA, only one SRV is needed (the RGBA texture itself)
     if (m_VideoProcessorOutputRGBA) {
-        return { (m_DecoderParams.videoFormat & VIDEO_FORMAT_MASK_10BIT) ?
-                    DXGI_FORMAT_R10G10B10A2_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM };
+        return { (m_DecoderParams.videoFormat & VIDEO_FORMAT_MASK_10BIT)
+                     ? DXGI_FORMAT_R10G10B10A2_UNORM
+                     : DXGI_FORMAT_R8G8B8A8_UNORM };
     }
 
     if (m_DecoderParams.videoFormat & VIDEO_FORMAT_MASK_YUV444) {
@@ -2210,21 +2199,14 @@ void D3D11VARenderer::setHdrMode(bool enabled)
     auto clearVideoProcessorOutputHdrMetadata = [this]() {
         if (m_VideoProcessor && m_VideoContext) {
             m_VideoContext->VideoProcessorSetOutputHDRMetaData(
-                m_VideoProcessor.Get(),
-                DXGI_HDR_METADATA_TYPE_NONE,
-                0,
-                nullptr);
+                m_VideoProcessor.Get(), DXGI_HDR_METADATA_TYPE_NONE, 0, nullptr);
         }
     };
 
     auto clearHdrMetadata = [this, &clearVideoProcessorOutputHdrMetadata]() {
         if (m_VideoProcessor && m_VideoContext) {
             m_VideoContext->VideoProcessorSetStreamHDRMetaData(
-                m_VideoProcessor.Get(),
-                0,
-                DXGI_HDR_METADATA_TYPE_NONE,
-                0,
-                nullptr);
+                m_VideoProcessor.Get(), 0, DXGI_HDR_METADATA_TYPE_NONE, 0, nullptr);
         }
         clearVideoProcessorOutputHdrMetadata();
 
@@ -2232,8 +2214,7 @@ void D3D11VARenderer::setHdrMode(bool enabled)
             return;
         }
 
-        HRESULT hr = m_SwapChain->SetHDRMetaData(
-            DXGI_HDR_METADATA_TYPE_NONE, 0, nullptr);
+        HRESULT hr = m_SwapChain->SetHDRMetaData(DXGI_HDR_METADATA_TYPE_NONE, 0, nullptr);
         if (FAILED(hr)) {
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                         "IDXGISwapChain4::SetHDRMetaData(NONE) failed: %x", hr);
@@ -2267,12 +2248,8 @@ void D3D11VARenderer::setHdrMode(bool enabled)
 
         if (m_VideoProcessor && m_VideoContext) {
             m_VideoContext->VideoProcessorSetStreamHDRMetaData(
-                m_VideoProcessor.Get(),
-                0,
-                DXGI_HDR_METADATA_TYPE_HDR10,
-                sizeof(DXGI_HDR_METADATA_HDR10),
-                &streamHDRMetaData
-                );
+                m_VideoProcessor.Get(), 0, DXGI_HDR_METADATA_TYPE_HDR10,
+                sizeof(DXGI_HDR_METADATA_HDR10), &streamHDRMetaData);
         }
 
         // The direct shader path bypasses the video processor, so publishing
@@ -2281,19 +2258,15 @@ void D3D11VARenderer::setHdrMode(bool enabled)
         // the actual mastering and content-light information.
         if (m_SwapChain) {
             HRESULT swapChainHr = m_SwapChain->SetHDRMetaData(
-                DXGI_HDR_METADATA_TYPE_HDR10,
-                sizeof(DXGI_HDR_METADATA_HDR10),
-                &streamHDRMetaData);
+                DXGI_HDR_METADATA_TYPE_HDR10, sizeof(DXGI_HDR_METADATA_HDR10), &streamHDRMetaData);
             if (FAILED(swapChainHr)) {
                 SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                            "IDXGISwapChain4::SetHDRMetaData(HDR10) failed: %x",
-                            swapChainHr);
+                            "IDXGISwapChain4::SetHDRMetaData(HDR10) failed: %x", swapChainHr);
             }
         }
 
         streamSet = true;
-    }
-    else {
+    } else {
         clearHdrMetadata();
     }
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
@@ -2575,9 +2548,11 @@ bool D3D11VARenderer::initializeVideoProcessor()
     // NV12/P010 textures require YCbCr color spaces for proper video processor operation.
     // Using RGB color spaces with YUV textures causes newer NVIDIA drivers to skip VSR.
     if (m_DecoderParams.videoFormat & VIDEO_FORMAT_MASK_10BIT) {
-        m_VideoContext->VideoProcessorSetStreamColorSpace1(m_VideoProcessor.Get(), 0, DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020);
+        m_VideoContext->VideoProcessorSetStreamColorSpace1(
+            m_VideoProcessor.Get(), 0, DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020);
     } else {
-        m_VideoContext->VideoProcessorSetStreamColorSpace1(m_VideoProcessor.Get(), 0, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
+        m_VideoContext->VideoProcessorSetStreamColorSpace1(
+            m_VideoProcessor.Get(), 0, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
     }
 
     // OUTPUT setting
@@ -2610,15 +2585,19 @@ bool D3D11VARenderer::initializeVideoProcessor()
     // YCbCr when outputting NV12/P010
     if (m_VideoProcessorOutputRGBA) {
         if (m_DecoderParams.videoFormat & VIDEO_FORMAT_MASK_10BIT) {
-            m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(), DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020);
+            m_VideoContext->VideoProcessorSetOutputColorSpace1(
+                m_VideoProcessor.Get(), DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020);
         } else {
-            m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(), DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
+            m_VideoContext->VideoProcessorSetOutputColorSpace1(
+                m_VideoProcessor.Get(), DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
         }
     } else {
         if (m_DecoderParams.videoFormat & VIDEO_FORMAT_MASK_10BIT) {
-            m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(), DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020);
+            m_VideoContext->VideoProcessorSetOutputColorSpace1(
+                m_VideoProcessor.Get(), DXGI_COLOR_SPACE_YCBCR_STUDIO_G2084_LEFT_P2020);
         } else {
-            m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(), DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
+            m_VideoContext->VideoProcessorSetOutputColorSpace1(
+                m_VideoProcessor.Get(), DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
         }
     }
 
@@ -2862,8 +2841,8 @@ bool D3D11VARenderer::prepareEnhancedOutput(AVFrame* frame)
 
         if (m_VideoProcessorOutputRGBA) {
             // Always use full-range RGB output to match swap chain color space
-            m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(),
-                DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020);
+            m_VideoContext->VideoProcessorSetOutputColorSpace1(
+                m_VideoProcessor.Get(), DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020);
         } else {
             m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(), streamCS);
         }
@@ -2877,15 +2856,20 @@ bool D3D11VARenderer::prepareEnhancedOutput(AVFrame* frame)
     }
 
     default:
-        m_VideoContext->VideoProcessorSetStreamColorSpace1(m_VideoProcessor.Get(), 0, frameFullRange ? DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709 : DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
+        m_VideoContext->VideoProcessorSetStreamColorSpace1(
+            m_VideoProcessor.Get(), 0,
+            frameFullRange ? DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709
+                           : DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
 
         if (m_VideoProcessorOutputRGBA) {
             // Always use full-range RGB output to match swap chain color space
-            m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(),
-                DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
+            m_VideoContext->VideoProcessorSetOutputColorSpace1(
+                m_VideoProcessor.Get(), DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
         } else {
-            m_VideoContext->VideoProcessorSetOutputColorSpace1(m_VideoProcessor.Get(),
-                frameFullRange ? DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709 : DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
+            m_VideoContext->VideoProcessorSetOutputColorSpace1(
+                m_VideoProcessor.Get(), frameFullRange
+                                            ? DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709
+                                            : DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
         }
 
         if (m_VideoEnhancement->isVendorNVIDIA()) {

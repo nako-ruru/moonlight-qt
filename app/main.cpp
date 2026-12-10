@@ -345,7 +345,8 @@ static QString prepareLogDirectory()
         return logDirectory.absolutePath();
     }
 
-    QDir fallbackDirectory(QDir(QDir::tempPath()).filePath(QCoreApplication::applicationName() + "/logs"));
+    QDir fallbackDirectory(
+        QDir(QDir::tempPath()).filePath(QCoreApplication::applicationName() + "/logs"));
     if (!fallbackDirectory.exists() && !fallbackDirectory.mkpath(".")) {
         fallbackDirectory = QDir(QDir::tempPath());
     }
@@ -372,24 +373,20 @@ static HANDLE s_CrashLogHandle = INVALID_HANDLE_VALUE;
 static HANDLE s_CrashFallbackHandle = INVALID_HANDLE_VALUE;
 static DWORD s_CrashStackGuaranteeError = ERROR_SUCCESS;
 
-static void copyCrashDiagnosticString(WCHAR* destination, size_t destinationLength, const QString& source)
+static void copyCrashDiagnosticString(WCHAR* destination, size_t destinationLength,
+                                      const QString& source)
 {
     const QString nativeSource = QDir::toNativeSeparators(source);
-    wcsncpy_s(destination,
-              destinationLength,
-              reinterpret_cast<const wchar_t*>(nativeSource.utf16()),
-              _TRUNCATE);
+    wcsncpy_s(destination, destinationLength,
+              reinterpret_cast<const wchar_t*>(nativeSource.utf16()), _TRUNCATE);
 }
 
-static void initializeCrashDiagnostics(const QString& dumpDirectory,
-                                        const QString& logFileName,
-                                        HANDLE logHandle,
-                                        HANDLE fallbackHandle)
+static void initializeCrashDiagnostics(const QString& dumpDirectory, const QString& logFileName,
+                                       HANDLE logHandle, HANDLE fallbackHandle)
 {
     copyCrashDiagnosticString(s_CrashDumpDirectory, _countof(s_CrashDumpDirectory), dumpDirectory);
     copyCrashDiagnosticString(s_CrashLogFileName, _countof(s_CrashLogFileName), logFileName);
-    copyCrashDiagnosticString(s_CrashBuildVersion,
-                              _countof(s_CrashBuildVersion),
+    copyCrashDiagnosticString(s_CrashBuildVersion, _countof(s_CrashBuildVersion),
                               QString::fromUtf8(VERSION_STR));
     s_CrashLogHandle = logHandle;
     s_CrashFallbackHandle = fallbackHandle;
@@ -418,9 +415,7 @@ static void pruneOldMinidumps(const QString& dumpDirectory)
 {
     QDir directory(dumpDirectory);
     const QStringList existingDumpNames = directory.entryList(
-            QStringList(QStringLiteral("Moonlight-*.dmp")),
-            QDir::Files,
-            QDir::Time);
+        QStringList(QStringLiteral("Moonlight-*.dmp")), QDir::Files, QDir::Time);
 
     // Keep one slot available for a crash in the current process. Pruning here
     // avoids doing directory enumeration from the unhandled-exception handler.
@@ -435,19 +430,32 @@ static void pruneOldMinidumps(const QString& dumpDirectory)
 static const WCHAR* exceptionCodeName(DWORD exceptionCode)
 {
     switch (exceptionCode) {
-    case EXCEPTION_ACCESS_VIOLATION:         return L"EXCEPTION_ACCESS_VIOLATION";
-    case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:   return L"EXCEPTION_ARRAY_BOUNDS_EXCEEDED";
-    case EXCEPTION_BREAKPOINT:              return L"EXCEPTION_BREAKPOINT";
-    case EXCEPTION_DATATYPE_MISALIGNMENT:   return L"EXCEPTION_DATATYPE_MISALIGNMENT";
-    case EXCEPTION_FLT_DIVIDE_BY_ZERO:      return L"EXCEPTION_FLT_DIVIDE_BY_ZERO";
-    case EXCEPTION_FLT_INVALID_OPERATION:   return L"EXCEPTION_FLT_INVALID_OPERATION";
-    case EXCEPTION_ILLEGAL_INSTRUCTION:     return L"EXCEPTION_ILLEGAL_INSTRUCTION";
-    case EXCEPTION_IN_PAGE_ERROR:           return L"EXCEPTION_IN_PAGE_ERROR";
-    case EXCEPTION_INT_DIVIDE_BY_ZERO:      return L"EXCEPTION_INT_DIVIDE_BY_ZERO";
-    case EXCEPTION_PRIV_INSTRUCTION:        return L"EXCEPTION_PRIV_INSTRUCTION";
-    case EXCEPTION_STACK_OVERFLOW:          return L"EXCEPTION_STACK_OVERFLOW";
-    case 0xE06D7363:                        return L"MSVC_CPP_EXCEPTION";
-    default:                                return L"UNKNOWN_EXCEPTION";
+    case EXCEPTION_ACCESS_VIOLATION:
+        return L"EXCEPTION_ACCESS_VIOLATION";
+    case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
+        return L"EXCEPTION_ARRAY_BOUNDS_EXCEEDED";
+    case EXCEPTION_BREAKPOINT:
+        return L"EXCEPTION_BREAKPOINT";
+    case EXCEPTION_DATATYPE_MISALIGNMENT:
+        return L"EXCEPTION_DATATYPE_MISALIGNMENT";
+    case EXCEPTION_FLT_DIVIDE_BY_ZERO:
+        return L"EXCEPTION_FLT_DIVIDE_BY_ZERO";
+    case EXCEPTION_FLT_INVALID_OPERATION:
+        return L"EXCEPTION_FLT_INVALID_OPERATION";
+    case EXCEPTION_ILLEGAL_INSTRUCTION:
+        return L"EXCEPTION_ILLEGAL_INSTRUCTION";
+    case EXCEPTION_IN_PAGE_ERROR:
+        return L"EXCEPTION_IN_PAGE_ERROR";
+    case EXCEPTION_INT_DIVIDE_BY_ZERO:
+        return L"EXCEPTION_INT_DIVIDE_BY_ZERO";
+    case EXCEPTION_PRIV_INSTRUCTION:
+        return L"EXCEPTION_PRIV_INSTRUCTION";
+    case EXCEPTION_STACK_OVERFLOW:
+        return L"EXCEPTION_STACK_OVERFLOW";
+    case 0xE06D7363:
+        return L"MSVC_CPP_EXCEPTION";
+    default:
+        return L"UNKNOWN_EXCEPTION";
     }
 }
 
@@ -457,13 +465,10 @@ static void appendCrashDiagnostic(const WCHAR* message)
     bool closeOutputHandle = false;
 
     if (s_CrashLogFileName[0] != L'\0') {
-        outputHandle = CreateFileW(s_CrashLogFileName,
-                                   FILE_APPEND_DATA,
-                                   FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                                   nullptr,
-                                   OPEN_ALWAYS,
-                                   FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH,
-                                   nullptr);
+        outputHandle =
+            CreateFileW(s_CrashLogFileName, FILE_APPEND_DATA,
+                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                        OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
         closeOutputHandle = outputHandle != INVALID_HANDLE_VALUE;
     }
 
@@ -478,14 +483,8 @@ static void appendCrashDiagnostic(const WCHAR* message)
     }
 
     if (!IS_UNSPECIFIED_HANDLE(outputHandle)) {
-        const int utf8Length = WideCharToMultiByte(CP_UTF8,
-                                                   0,
-                                                   message,
-                                                   -1,
-                                                   s_CrashUtf8Message,
-                                                   sizeof(s_CrashUtf8Message),
-                                                   nullptr,
-                                                   nullptr);
+        const int utf8Length = WideCharToMultiByte(CP_UTF8, 0, message, -1, s_CrashUtf8Message,
+                                                   sizeof(s_CrashUtf8Message), nullptr, nullptr);
         if (utf8Length > 1) {
             DWORD bytesWritten;
             WriteFile(outputHandle, s_CrashUtf8Message, utf8Length - 1, &bytesWritten, nullptr);
@@ -518,47 +517,45 @@ LONG WINAPI UnhandledExceptionHandler(struct _EXCEPTION_POINTERS *ExceptionInfo)
         return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    const EXCEPTION_RECORD* exceptionRecord = ExceptionInfo ? ExceptionInfo->ExceptionRecord : nullptr;
+    const EXCEPTION_RECORD* exceptionRecord =
+        ExceptionInfo ? ExceptionInfo->ExceptionRecord : nullptr;
     const DWORD exceptionCode = exceptionRecord ? exceptionRecord->ExceptionCode : 0;
     const void* exceptionAddress = exceptionRecord ? exceptionRecord->ExceptionAddress : nullptr;
 
     const WCHAR* memoryOperation = L"not-applicable";
     const void* memoryAddress = nullptr;
     if (exceptionRecord &&
-            (exceptionCode == EXCEPTION_ACCESS_VIOLATION || exceptionCode == EXCEPTION_IN_PAGE_ERROR) &&
-            exceptionRecord->NumberParameters >= 2) {
+        (exceptionCode == EXCEPTION_ACCESS_VIOLATION || exceptionCode == EXCEPTION_IN_PAGE_ERROR) &&
+        exceptionRecord->NumberParameters >= 2) {
         switch (exceptionRecord->ExceptionInformation[0]) {
-        case 0: memoryOperation = L"read"; break;
-        case 1: memoryOperation = L"write"; break;
-        case 8: memoryOperation = L"execute"; break;
-        default: memoryOperation = L"unknown"; break;
+        case 0:
+            memoryOperation = L"read";
+            break;
+        case 1:
+            memoryOperation = L"write";
+            break;
+        case 8:
+            memoryOperation = L"execute";
+            break;
+        default:
+            memoryOperation = L"unknown";
+            break;
         }
         memoryAddress = reinterpret_cast<const void*>(exceptionRecord->ExceptionInformation[1]);
     }
 
     WCHAR diagnosticMessage[CRASH_DIAGNOSTIC_MESSAGE_LENGTH];
-    _snwprintf_s(diagnosticMessage,
-                _countof(diagnosticMessage),
-                _TRUNCATE,
-                L"[crash] Unhandled exception: code=0x%08lX (%ls), address=%p, "
-                L"thread=%lu, operation=%ls, "
-                L"memory_address=%p, build=%ls\r\n",
-                exceptionCode,
-                exceptionCodeName(exceptionCode),
-                exceptionAddress,
-                GetCurrentThreadId(),
-                memoryOperation,
-                memoryAddress,
-                s_CrashBuildVersion);
+    _snwprintf_s(diagnosticMessage, _countof(diagnosticMessage), _TRUNCATE,
+                 L"[crash] Unhandled exception: code=0x%08lX (%ls), address=%p, "
+                 L"thread=%lu, operation=%ls, "
+                 L"memory_address=%p, build=%ls\r\n",
+                 exceptionCode, exceptionCodeName(exceptionCode), exceptionAddress,
+                 GetCurrentThreadId(), memoryOperation, memoryAddress, s_CrashBuildVersion);
     appendCrashDiagnostic(diagnosticMessage);
 
     WCHAR dmpFileName[MAX_PATH + 64];
-    _snwprintf_s(dmpFileName,
-                 _countof(dmpFileName),
-                 _TRUNCATE,
-                 L"%ls\\Moonlight-%I64u.dmp",
-                 s_CrashDumpDirectory,
-                 currentUnixTimeSeconds());
+    _snwprintf_s(dmpFileName, _countof(dmpFileName), _TRUNCATE, L"%ls\\Moonlight-%I64u.dmp",
+                 s_CrashDumpDirectory, currentUnixTimeSeconds());
     HANDLE dumpHandle = CreateFileW(dmpFileName, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (dumpHandle != INVALID_HANDLE_VALUE) {
         MINIDUMP_EXCEPTION_INFORMATION info;
@@ -579,30 +576,21 @@ LONG WINAPI UnhandledExceptionHandler(struct _EXCEPTION_POINTERS *ExceptionInfo)
                                &info,
                                nullptr,
                                nullptr)) {
-            _snwprintf_s(diagnosticMessage,
-                         _countof(diagnosticMessage),
-                         _TRUNCATE,
-                         L"[crash] Minidump written to: %ls\r\n",
-                         dmpFileName);
+            _snwprintf_s(diagnosticMessage, _countof(diagnosticMessage), _TRUNCATE,
+                         L"[crash] Minidump written to: %ls\r\n", dmpFileName);
             appendCrashDiagnostic(diagnosticMessage);
         }
         else {
-            _snwprintf_s(diagnosticMessage,
-                         _countof(diagnosticMessage),
-                         _TRUNCATE,
-                         L"[crash] Failed to write minidump: error=%lu\r\n",
-                         GetLastError());
+            _snwprintf_s(diagnosticMessage, _countof(diagnosticMessage), _TRUNCATE,
+                         L"[crash] Failed to write minidump: error=%lu\r\n", GetLastError());
             appendCrashDiagnostic(diagnosticMessage);
         }
 
         CloseHandle(dumpHandle);
     }
     else {
-        _snwprintf_s(diagnosticMessage,
-                     _countof(diagnosticMessage),
-                     _TRUNCATE,
-                     L"[crash] Failed to open minidump file: path=%ls, error=%lu\r\n",
-                     dmpFileName,
+        _snwprintf_s(diagnosticMessage, _countof(diagnosticMessage), _TRUNCATE,
+                     L"[crash] Failed to open minidump file: path=%ls, error=%lu\r\n", dmpFileName,
                      GetLastError());
         appendCrashDiagnostic(diagnosticMessage);
     }
@@ -614,10 +602,9 @@ LONG WINAPI UnhandledExceptionHandler(struct _EXCEPTION_POINTERS *ExceptionInfo)
     const WCHAR* faultModuleName = faultModulePath;
     ULONGLONG moduleOffset = 0;
     if (exceptionAddress &&
-            GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-                                       GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                               reinterpret_cast<LPCWSTR>(exceptionAddress),
-                               &faultModule)) {
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(exceptionAddress), &faultModule)) {
         if (GetModuleFileNameW(faultModule, faultModulePath, _countof(faultModulePath)) != 0) {
             if (const WCHAR* lastSeparator = wcsrchr(faultModulePath, L'\\')) {
                 faultModuleName = lastSeparator + 1;
@@ -627,11 +614,8 @@ LONG WINAPI UnhandledExceptionHandler(struct _EXCEPTION_POINTERS *ExceptionInfo)
                        reinterpret_cast<ULONG_PTR>(faultModule);
     }
 
-    _snwprintf_s(diagnosticMessage,
-                 _countof(diagnosticMessage),
-                 _TRUNCATE,
-                 L"[crash] Fault module: module=%ls, module_offset=0x%llX\r\n",
-                 faultModuleName,
+    _snwprintf_s(diagnosticMessage, _countof(diagnosticMessage), _TRUNCATE,
+                 L"[crash] Fault module: module=%ls, module_offset=0x%llX\r\n", faultModuleName,
                  moduleOffset);
     appendCrashDiagnostic(diagnosticMessage);
 
@@ -795,8 +779,7 @@ int main(int argc, char *argv[])
 
         // Initialize paths for portable mode
         Path::initialize(true, startupApplicationDir);
-    }
-    else {
+    } else {
         // Initialize paths for standard installation
         Path::initialize(false);
     }
@@ -821,7 +804,8 @@ int main(int argc, char *argv[])
     if (IS_UNSPECIFIED_HANDLE(oldConErr))
 #endif
     {
-        s_LoggerFile = new QFile(logDir.filePath(QString("Moonlight-%1.log").arg(QDateTime::currentSecsSinceEpoch())));
+        s_LoggerFile = new QFile(
+            logDir.filePath(QString("Moonlight-%1.log").arg(QDateTime::currentSecsSinceEpoch())));
         if (s_LoggerFile->open(QIODevice::WriteOnly | QIODevice::Text)) {
             QTextStream(stderr) << "Redirecting log output to " << s_LoggerFile->fileName() << Qt::endl;
             s_LoggerStream.setDevice(s_LoggerFile);
@@ -831,14 +815,13 @@ int main(int argc, char *argv[])
 
 #ifdef Q_OS_WIN32
     const QString crashDumpDirectory = prepareCrashDumpDirectory(logDirectory);
-    initializeCrashDiagnostics(crashDumpDirectory,
-                               s_LoggerFile && s_LoggerFile->isOpen()
-                                       ? s_LoggerFile->fileName()
-                                       : QString(),
-                               s_LoggerFile && s_LoggerFile->isOpen()
-                                       ? reinterpret_cast<HANDLE>(_get_osfhandle(s_LoggerFile->handle()))
-                                       : INVALID_HANDLE_VALUE,
-                               oldConErr);
+    initializeCrashDiagnostics(
+        crashDumpDirectory,
+        s_LoggerFile && s_LoggerFile->isOpen() ? s_LoggerFile->fileName() : QString(),
+        s_LoggerFile && s_LoggerFile->isOpen()
+            ? reinterpret_cast<HANDLE>(_get_osfhandle(s_LoggerFile->handle()))
+            : INVALID_HANDLE_VALUE,
+        oldConErr);
 #endif
 
     // Serialize log messages on a single thread
@@ -873,7 +856,8 @@ int main(int argc, char *argv[])
 
 #ifdef LOG_TO_FILE
     // Prune the oldest existing logs if there are more than 10
-    QStringList existingLogNames = logDir.entryList(QStringList("Moonlight-*.log"), QDir::Files, QDir::SortFlag::Time);
+    QStringList existingLogNames =
+        logDir.entryList(QStringList("Moonlight-*.log"), QDir::Files, QDir::SortFlag::Time);
     for (int i = 10; i < existingLogNames.size(); i++) {
         qInfo() << "Removing old log file:" << existingLogNames.at(i);
         QFile(logDir.filePath(existingLogNames.at(i))).remove();
@@ -1233,15 +1217,14 @@ int main(int argc, char *argv[])
     const char* sdl3Version = SDL_GetHint("SDL3_VERSION");
     int sdl3VersionInt = 0;
     if (sdl3Version) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "SDL3 version: %s",
-                    sdl3Version);
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "SDL3 version: %s", sdl3Version);
 
         // Parse the version into integer form
         QStringList list = QString(sdl3Version).split('.');
         Q_ASSERT(list.size() == 3);
         if (list.size() == 3) {
-            sdl3VersionInt = SDL_VERSIONNUM(list.at(0).toInt(), list.at(1).toInt(), list.at(2).toInt());
+            sdl3VersionInt =
+                SDL_VERSIONNUM(list.at(0).toInt(), list.at(1).toInt(), list.at(2).toInt());
         }
     }
 
@@ -1251,7 +1234,7 @@ int main(int argc, char *argv[])
     // prior to 2.32.66 are affected (since that was released at the same time
     // as SDL 3.4.4 with the atomic fixes).
     if ((sdl3VersionInt != 0 && sdl3VersionInt < SDL_VERSIONNUM(3, 4, 4)) ||
-            (runtimeVersion.patch >= 50 && runtimeVersion.patch < 66)) {
+        (runtimeVersion.patch >= 50 && runtimeVersion.patch < 66)) {
 #if !defined(Q_OS_WIN32) && !defined(Q_OS_DARWIN)
         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                     "Setting SDL_KMSDRM_ATOMIC=0 for older sdl2-compat/SDL3 version");
@@ -1362,23 +1345,20 @@ int main(int argc, char *argv[])
                                                [](QQmlEngine*, QJSEngine*) -> QObject* {
                                                    return new SystemProperties();
                                                });
-    qmlRegisterSingletonType<UsbForwardingEnvironment>("UsbForwardingEnvironment", 1, 0,
-                                                       "UsbForwardingEnvironment",
-                                                       [](QQmlEngine*, QJSEngine*) -> QObject* {
-                                                           /* Static singleton; QML must not delete it. */
-                                                           QQmlEngine::setObjectOwnership(
-                                                               UsbForwardingEnvironment::get(),
-                                                               QQmlEngine::CppOwnership);
-                                                           return UsbForwardingEnvironment::get();
-                                                       });
-    qmlRegisterSingletonType<UsbForwardingBackend>("UsbForwardingBackend", 1, 0,
-                                                   "UsbForwardingBackend",
-                                                   [](QQmlEngine*, QJSEngine*) -> QObject* {
-                                                       QQmlEngine::setObjectOwnership(
-                                                           UsbForwardingBackend::get(),
-                                                           QQmlEngine::CppOwnership);
-                                                       return UsbForwardingBackend::get();
-                                                   });
+    qmlRegisterSingletonType<UsbForwardingEnvironment>(
+        "UsbForwardingEnvironment", 1, 0, "UsbForwardingEnvironment",
+        [](QQmlEngine*, QJSEngine*) -> QObject* {
+            /* Static singleton; QML must not delete it. */
+            QQmlEngine::setObjectOwnership(UsbForwardingEnvironment::get(),
+                                           QQmlEngine::CppOwnership);
+            return UsbForwardingEnvironment::get();
+        });
+    qmlRegisterSingletonType<UsbForwardingBackend>(
+        "UsbForwardingBackend", 1, 0, "UsbForwardingBackend",
+        [](QQmlEngine*, QJSEngine*) -> QObject* {
+            QQmlEngine::setObjectOwnership(UsbForwardingBackend::get(), QQmlEngine::CppOwnership);
+            return UsbForwardingBackend::get();
+        });
     qmlRegisterSingletonType<SdlGamepadKeyNavigation>("SdlGamepadKeyNavigation", 1, 0,
                                                       "SdlGamepadKeyNavigation",
                                                       [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
@@ -1480,8 +1460,7 @@ int main(int argc, char *argv[])
         for (const char* path : kBundledFonts) {
             if (QFontDatabase::addApplicationFont(QLatin1String(path)) < 0) {
                 SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to load bundled font: %s", path);
-            }
-            else if (QLatin1String(path).startsWith(QLatin1String(":/res/fonts/Manrope-"))) {
+            } else if (QLatin1String(path).startsWith(QLatin1String(":/res/fonts/Manrope-"))) {
                 haveManrope = true;
             }
         }
@@ -1503,10 +1482,11 @@ int main(int argc, char *argv[])
         if (installedFamilies.contains(defaultFontFamily)) {
             uiFont.setFamily(defaultFontFamily);
             uiFont.setPointSize(9);
-            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Set default font to %s", qPrintable(defaultFontFamily));
-        }
-        else {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s font not found, using system default", qPrintable(defaultFontFamily));
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Set default font to %s",
+                        qPrintable(defaultFontFamily));
+        } else {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "%s font not found, using system default",
+                        qPrintable(defaultFontFamily));
         }
 #endif
 
@@ -1525,7 +1505,7 @@ int main(int argc, char *argv[])
             // choose SimSun for missing Han glyphs. Pin the application-wide
             // Han fallback to modern sans-serif fonts instead.
             QStringList hanFallbackFamilies;
-            for (const QString &family : UiFont::systemHanFallbackFamilies()) {
+            for (const QString& family : UiFont::systemHanFallbackFamilies()) {
                 if (installedFamilies.contains(family)) {
                     hanFallbackFamilies << family;
                 }

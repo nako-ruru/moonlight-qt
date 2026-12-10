@@ -20,7 +20,8 @@ class FileMappingClient : public QObject
     Q_OBJECT
 
 public:
-    struct Capability {
+    struct Capability
+    {
         bool ok = false;
         bool enabled = false;
         bool listening = false;
@@ -33,7 +34,8 @@ public:
         QString error;
     };
 
-    struct SmokeResult {
+    struct SmokeResult
+    {
         bool ok = false;
         QString error;
         QJsonObject hello;
@@ -41,7 +43,8 @@ public:
         QJsonObject read;
     };
 
-    struct RpcResult {
+    struct RpcResult
+    {
         bool ok = false;
         QString error;
         QJsonObject reply;
@@ -57,16 +60,10 @@ public:
     QJsonObject lastHello() const { return m_LastHello; }
     RpcResult list(const QString& mappingId, const QString& path, int timeoutMs = 5000);
     RpcResult stat(const QString& mappingId, const QString& path, int timeoutMs = 5000);
-    RpcResult read(const QString& mappingId,
-                   const QString& path,
-                   quint64 offset = 0,
-                   quint32 length = 64 * 1024,
-                   int timeoutMs = 5000);
-    SmokeResult smokeRead(const QString& mappingId,
-                          const QString& path,
-                          quint64 offset = 0,
-                          quint32 length = 64 * 1024,
-                          int timeoutMs = 5000);
+    RpcResult read(const QString& mappingId, const QString& path, quint64 offset = 0,
+                   quint32 length = 64 * 1024, int timeoutMs = 5000);
+    SmokeResult smokeRead(const QString& mappingId, const QString& path, quint64 offset = 0,
+                          quint32 length = 64 * 1024, int timeoutMs = 5000);
 
 private:
     bool buildCapabilityUrl(QUrl& outUrl) const;

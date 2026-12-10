@@ -34,7 +34,7 @@ extern struct stat g_DrmMasterStat;
 extern bool g_DisableDrmHooks;
 
 #define MAX_SDL_FD_COUNT 8
-int g_SdlDrmMasterFds[MAX_SDL_FD_COUNT] = {-1, -1, -1, -1, -1, -1, -1, -1};
+int g_SdlDrmMasterFds[MAX_SDL_FD_COUNT] = { -1, -1, -1, -1, -1, -1, -1, -1 };
 int g_SdlDrmMasterFdCount = 0;
 pthread_mutex_t g_FdTableLock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -75,8 +75,7 @@ int getSdlFdEntryIndex(bool unused)
     for (int i = 0; i < MAX_SDL_FD_COUNT; i++) {
         if (unused && g_SdlDrmMasterFds[i] < 0) {
             return i;
-        }
-        else if (!unused && g_SdlDrmMasterFds[i] >= 0) {
+        } else if (!unused && g_SdlDrmMasterFds[i] >= 0) {
             return i;
         }
     }
