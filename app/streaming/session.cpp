@@ -62,8 +62,7 @@
 #define SDL_CODE_FLUSH_TOUCHPAD_FRAME 106
 #define SDL_CODE_CURSOR_UPDATE 107
 #define SDL_CODE_FLUSH_CURSOR_VISIBILITY 108
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
 #define SDL_CODE_PROCESS_QT_OVERLAY_EVENTS 109
 #endif
 
@@ -119,8 +118,7 @@ QRect qtWindowCreationGeometryForSdl(QWindow* window)
 #ifdef Q_OS_WIN32
     const QRect nativeFrame = WindowsDisplayGeometry::windowRect(window);
     QRect nativeClient;
-    if (WindowsDisplayGeometry::clientRectForOverlappedWindow(
-                window, nativeFrame, nativeClient)) {
+    if (WindowsDisplayGeometry::clientRectForOverlappedWindow(window, nativeFrame, nativeClient)) {
         return nativeClient;
     }
 #endif
@@ -135,10 +133,8 @@ QRect qtWindowCreationGeometryForSdl(QWindow* window)
     }
 #endif
     const qreal scale = window->devicePixelRatio();
-    return QRect(qRound(client.x() * scale),
-                 qRound(client.y() * scale),
-                 qMax(1, qRound(client.width() * scale)),
-                 qMax(1, qRound(client.height() * scale)));
+    return QRect(qRound(client.x() * scale), qRound(client.y() * scale),
+                 qMax(1, qRound(client.width() * scale)), qMax(1, qRound(client.height() * scale)));
 #endif
 }
 
@@ -148,8 +144,9 @@ enum class SdlDisplayMatchPolicy
     ExactOnly,
 };
 
-QScreen* qtScreenForSdlDisplay(int displayIndex,
-                               SdlDisplayMatchPolicy matchPolicy = SdlDisplayMatchPolicy::AllowFallback)
+QScreen*
+qtScreenForSdlDisplay(int displayIndex,
+                      SdlDisplayMatchPolicy matchPolicy = SdlDisplayMatchPolicy::AllowFallback)
 {
     if (displayIndex < 0) {
         return nullptr;
@@ -176,8 +173,7 @@ QScreen* qtScreenForSdlDisplay(int displayIndex,
 
     SDL_Rect displayBounds;
     if (SDL_GetDisplayBounds(displayIndex, &displayBounds) == 0) {
-        const QRect sdlBounds(displayBounds.x, displayBounds.y,
-                              displayBounds.w, displayBounds.h);
+        const QRect sdlBounds(displayBounds.x, displayBounds.y, displayBounds.w, displayBounds.h);
         QList<QScreen*> sizeMatches;
         for (QScreen* screen : screens) {
             if (!screen) {
@@ -237,38 +233,33 @@ QRect qtOverlayGeometryForSdlWindow(SDL_Window* window)
 #else
 #ifdef Q_OS_WIN32
     WindowsDisplayGeometry::Monitor monitor;
-    if (WindowsDisplayGeometry::monitorForRect(
-                QRect(x, y, width, height), monitor)) {
+    if (WindowsDisplayGeometry::monitorForRect(QRect(x, y, width, height), monitor)) {
         QScreen* screen = WindowsDisplayGeometry::screenForMonitor(monitor);
         if (screen) {
             const qreal scale = WindowsDisplayGeometry::scaleFactor(monitor, screen);
             const QPoint logicalOrigin = screen->geometry().topLeft();
             return QRect(logicalOrigin.x() + qRound((x - monitor.bounds.left()) / scale),
                          logicalOrigin.y() + qRound((y - monitor.bounds.top()) / scale),
-                         qMax(1, qRound(width / scale)),
-                         qMax(1, qRound(height / scale)));
+                         qMax(1, qRound(width / scale)), qMax(1, qRound(height / scale)));
         }
     }
 #endif
 
     QScreen* screen = qtScreenForSdlDisplay(displayIndex);
     SDL_Rect displayBounds;
-    if (screen && displayIndex >= 0 &&
-            SDL_GetDisplayBounds(displayIndex, &displayBounds) == 0) {
+    if (screen && displayIndex >= 0 && SDL_GetDisplayBounds(displayIndex, &displayBounds) == 0) {
         const qreal scale = screen->devicePixelRatio();
         const QPoint logicalOrigin = screen->geometry().topLeft();
         return QRect(logicalOrigin.x() + qRound((x - displayBounds.x) / scale),
                      logicalOrigin.y() + qRound((y - displayBounds.y) / scale),
-                     qMax(1, qRound(width / scale)),
-                     qMax(1, qRound(height / scale)));
+                     qMax(1, qRound(width / scale)), qMax(1, qRound(height / scale)));
     }
 
     // Keep the overlay available if platform display metadata is incomplete.
     // At this point screen is the cursor screen or the primary screen.
     if (screen) {
         const qreal scale = screen->devicePixelRatio();
-        const QSize logicalSize(qMax(1, qRound(width / scale)),
-                                qMax(1, qRound(height / scale)));
+        const QSize logicalSize(qMax(1, qRound(width / scale)), qMax(1, qRound(height / scale)));
         return QRect(screen->geometry().topLeft(), logicalSize);
     }
 
@@ -319,8 +310,8 @@ static QString gamepadQuitComboGlyphText(GamepadUiStyle style,
     }
 }
 
-OverlayMenuPanel::MenuAction menuPlacementActionForPreference(
-        StreamingPreferences::OverlayMenuPosition position)
+OverlayMenuPanel::MenuAction
+menuPlacementActionForPreference(StreamingPreferences::OverlayMenuPosition position)
 {
     switch (position) {
     case StreamingPreferences::OMP_TOP_EDGE:
@@ -337,8 +328,8 @@ OverlayMenuPanel::MenuAction menuPlacementActionForPreference(
     }
 }
 
-std::optional<StreamingPreferences::OverlayMenuPosition> menuPlacementForAction(
-        OverlayMenuPanel::MenuAction action)
+std::optional<StreamingPreferences::OverlayMenuPosition>
+menuPlacementForAction(OverlayMenuPanel::MenuAction action)
 {
     switch (action) {
     case OverlayMenuPanel::MenuAction::SetMenuPlacementTop:
@@ -403,25 +394,13 @@ QSemaphore Session::s_ActiveSessionSemaphore(1);
 class AbrFeedbackTask : public QRunnable
 {
 public:
-    AbrFeedbackTask(NvAddress address,
-                    uint16_t httpsPort,
-                    QSslCertificate serverCert,
-                    QString uuid,
-                    double packetLoss,
-                    double rttMs,
-                    double decodeFps,
-                    int droppedFrames,
+    AbrFeedbackTask(NvAddress address, uint16_t httpsPort, QSslCertificate serverCert, QString uuid,
+                    double packetLoss, double rttMs, double decodeFps, int droppedFrames,
                     std::shared_ptr<std::atomic_bool> inFlight,
                     std::shared_ptr<std::atomic_int> currentBitrateKbps)
-        : m_Address(address),
-          m_HttpsPort(httpsPort),
-          m_ServerCert(serverCert),
-          m_Uuid(uuid),
-          m_PacketLoss(packetLoss),
-          m_RttMs(rttMs),
-          m_DecodeFps(decodeFps),
-          m_DroppedFrames(droppedFrames),
-          m_InFlight(inFlight),
+        : m_Address(address), m_HttpsPort(httpsPort), m_ServerCert(serverCert), m_Uuid(uuid),
+          m_PacketLoss(packetLoss), m_RttMs(rttMs), m_DecodeFps(decodeFps),
+          m_DroppedFrames(droppedFrames), m_InFlight(inFlight),
           m_CurrentBitrateKbps(currentBitrateKbps)
     {
     }
@@ -430,20 +409,17 @@ public:
     {
         try {
             NvHTTP http(m_Address, m_HttpsPort, m_ServerCert, true, nullptr, m_Uuid);
-            QJsonObject response = http.sendAbrFeedback(m_PacketLoss,
-                                                        m_RttMs,
-                                                        m_DecodeFps,
-                                                        m_DroppedFrames,
-                                                        m_CurrentBitrateKbps->load(),
-                                                        2000);
+            QJsonObject response =
+                http.sendAbrFeedback(m_PacketLoss, m_RttMs, m_DecodeFps, m_DroppedFrames,
+                                     m_CurrentBitrateKbps->load(), 2000);
 
             int newBitrate = response.value("newBitrate").toInt(0);
             if (newBitrate > 0) {
                 m_CurrentBitrateKbps->store(newBitrate);
-                qInfo() << "Sunshine ABR adjusted bitrate to" << newBitrate << "Kbps:" << response.value("reason").toString();
+                qInfo() << "Sunshine ABR adjusted bitrate to" << newBitrate
+                        << "Kbps:" << response.value("reason").toString();
             }
-        }
-        catch (const std::exception& e) {
+        } catch (const std::exception& e) {
             qWarning() << "Sunshine ABR feedback failed:" << e.what();
         }
 
@@ -468,8 +444,7 @@ QString fileMappingStateName(OverlayMenuPanel::FileMappingState state)
     return FileMappingUx::stateName(state);
 }
 
-QString appendFileMappingDiagnostic(const QString& event,
-                                    const QString& detail = QString(),
+QString appendFileMappingDiagnostic(const QString& event, const QString& detail = QString(),
                                     const QString& hostUuid = QString(),
                                     const QString& sessionId = QString())
 {
@@ -503,42 +478,28 @@ bool isMoonlightGeneratedFileMappingMirrorPath(const QString& path)
 class FileMappingSmokeTask : public QRunnable
 {
 public:
-    FileMappingSmokeTask(NvComputer computer,
-                         QString mappingId,
-                         QString path,
-                         quint64 offset,
-                         quint32 length,
-                         int timeoutMs)
-        : m_Computer(std::move(computer)),
-          m_MappingId(std::move(mappingId)),
-          m_Path(std::move(path)),
-          m_Offset(offset),
-          m_Length(length),
-          m_TimeoutMs(timeoutMs)
+    FileMappingSmokeTask(NvComputer computer, QString mappingId, QString path, quint64 offset,
+                         quint32 length, int timeoutMs)
+        : m_Computer(std::move(computer)), m_MappingId(std::move(mappingId)),
+          m_Path(std::move(path)), m_Offset(offset), m_Length(length), m_TimeoutMs(timeoutMs)
     {
     }
 
     virtual void run() override
     {
         FileMappingClient client(&m_Computer);
-        FileMappingClient::SmokeResult result = client.smokeRead(m_MappingId,
-                                                                 m_Path,
-                                                                 m_Offset,
-                                                                 m_Length,
-                                                                 m_TimeoutMs);
+        FileMappingClient::SmokeResult result =
+            client.smokeRead(m_MappingId, m_Path, m_Offset, m_Length, m_TimeoutMs);
         if (!result.ok) {
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                         "File mapping smoke failed: mapping=%s path=%s error=%s",
-                        m_MappingId.toUtf8().constData(),
-                        m_Path.toUtf8().constData(),
+                        m_MappingId.toUtf8().constData(), m_Path.toUtf8().constData(),
                         result.error.toUtf8().constData());
             return;
         }
 
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "File mapping smoke passed: mapping=%s path=%s",
-                    m_MappingId.toUtf8().constData(),
-                    m_Path.toUtf8().constData());
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "File mapping smoke passed: mapping=%s path=%s",
+                    m_MappingId.toUtf8().constData(), m_Path.toUtf8().constData());
     }
 
 private:
@@ -570,7 +531,8 @@ void Session::clStageStarting(int stage)
 
 void Session::clStageFailed(int stage, int errorCode)
 {
-    // Perform the port test now, while we're on the async connection thread and not blocking the UI.
+    // Perform the port test now, while we're on the async connection thread and not blocking the
+    // UI.
     unsigned int portFlags = LiGetPortFlagsFromStage(stage);
     s_ActiveSession->m_PortTestResults = LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
 
@@ -582,7 +544,8 @@ void Session::clStageFailed(int stage, int errorCode)
         return;
     }
 
-    emit s_ActiveSession->stageFailed(QString::fromLocal8Bit(LiGetStageName(stage)), errorCode, QString(failingPorts));
+    emit s_ActiveSession->stageFailed(QString::fromLocal8Bit(LiGetStageName(stage)), errorCode,
+                                      QString(failingPorts));
 }
 
 void Session::clConnectionTerminated(int errorCode)
@@ -612,17 +575,14 @@ void Session::clConnectionTerminated(int errorCode)
     // to quit. A window alone is not enough here: startup failures can create the
     // SDL window, then terminate before the first frame and otherwise loop forever
     // behind a black screen.
-    if (recoverable &&
-        s_ActiveSession->m_HasReceivedVideo &&
-        !s_ActiveSession->m_ShouldExit &&
+    if (recoverable && s_ActiveSession->m_HasReceivedVideo && !s_ActiveSession->m_ShouldExit &&
         !s_ActiveSession->m_ConnectionInterrupted) {
 
         s_ActiveSession->m_LastTerminationErrorCode = errorCode;
         s_ActiveSession->m_ConnectionInterrupted = true;
 
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Connection interrupted (error %d); attempting to reconnect",
-                    errorCode);
+                    "Connection interrupted (error %d); attempting to reconnect", errorCode);
 
         // Wake the main loop so it can begin the reconnect flow
         SDL_Event event;
@@ -635,9 +595,7 @@ void Session::clConnectionTerminated(int errorCode)
     // Display the termination dialog if this was not intended
     s_ActiveSession->displayTerminationError(errorCode);
 
-    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                 "Connection terminated: %d",
-                 errorCode);
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Connection terminated: %d", errorCode);
 
     // Push a quit event to the main loop
     SDL_Event event;
@@ -661,27 +619,32 @@ void Session::displayTerminationError(int errorCode)
             char ports[128];
             SDL_assert(portFlags != 0);
             LiStringifyPortFlags(portFlags, ", ", ports, sizeof(ports));
-            emit displayLaunchError(tr("No video received from host.") + "\n\n"+
-                                    tr("Check your firewall and port forwarding rules for port(s): %1").arg(ports));
+            emit displayLaunchError(
+                tr("No video received from host.") + "\n\n" +
+                tr("Check your firewall and port forwarding rules for port(s): %1").arg(ports));
         }
         break;
 
     case ML_ERROR_NO_VIDEO_FRAME:
         m_UnexpectedTermination = true;
-        emit displayLaunchError(tr("Your network connection isn't performing well. Reduce your video bitrate setting or try a faster connection."));
+        emit displayLaunchError(tr("Your network connection isn't performing well. Reduce your "
+                                   "video bitrate setting or try a faster connection."));
         break;
 
     case ML_ERROR_PROTECTED_CONTENT:
     case ML_ERROR_UNEXPECTED_EARLY_TERMINATION:
         m_UnexpectedTermination = true;
-        emit displayLaunchError(tr("Something went wrong on your host PC when starting the stream.") + "\n\n" +
-                                tr("Make sure you don't have any DRM-protected content open on your host PC. You can also try restarting your host PC."));
+        emit displayLaunchError(
+            tr("Something went wrong on your host PC when starting the stream.") + "\n\n" +
+            tr("Make sure you don't have any DRM-protected content open on your host PC. You can "
+               "also try restarting your host PC."));
         break;
 
     case ML_ERROR_FRAME_CONVERSION:
         m_UnexpectedTermination = true;
         emit displayLaunchError(tr("The host PC reported a fatal video encoding error.") + "\n\n" +
-                                tr("Try disabling HDR mode, changing the streaming resolution, or changing your host PC's display resolution."));
+                                tr("Try disabling HDR mode, changing the streaming resolution, or "
+                                   "changing your host PC's display resolution."));
         break;
 
     default:
@@ -689,22 +652,19 @@ void Session::displayTerminationError(int errorCode)
 
         // We'll assume large errors are hex values
         bool hexError = qAbs(errorCode) > 1000;
-        emit displayLaunchError(tr("Connection terminated") + "\n\n" +
-                                tr("Error code: %1").arg(errorCode, hexError ? 8 : 0, hexError ? 16 : 10, QChar('0')));
+        emit displayLaunchError(
+            tr("Connection terminated") + "\n\n" +
+            tr("Error code: %1").arg(errorCode, hexError ? 8 : 0, hexError ? 16 : 10, QChar('0')));
         break;
     }
 }
-
 
 void Session::clLogMessage(const char* format, ...)
 {
     va_list ap;
 
     va_start(ap, format);
-    SDL_LogMessageV(SDL_LOG_CATEGORY_APPLICATION,
-                    SDL_LOG_PRIORITY_INFO,
-                    format,
-                    ap);
+    SDL_LogMessageV(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO, format, ap);
     va_end(ap);
 }
 
@@ -728,7 +688,8 @@ bool Session::queueCursorVisibilityFlush()
     return SDL_PushEvent(&flushEvent) > 0;
 }
 
-void Session::clRumble(unsigned short controllerNumber, unsigned short lowFreqMotor, unsigned short highFreqMotor)
+void Session::clRumble(unsigned short controllerNumber, unsigned short lowFreqMotor,
+                       unsigned short highFreqMotor)
 {
     // We push an event for the main thread to handle in order to properly synchronize
     // with the removal of game controllers that could result in our game controller
@@ -743,9 +704,7 @@ void Session::clRumble(unsigned short controllerNumber, unsigned short lowFreqMo
 
 void Session::clConnectionStatusUpdate(int connectionStatus)
 {
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Connection status update: %d",
-                connectionStatus);
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Connection status update: %d", connectionStatus);
 
     if (!s_ActiveSession->m_Preferences->connectionWarnings) {
         return;
@@ -756,12 +715,12 @@ void Session::clConnectionStatusUpdate(int connectionStatus)
         return;
     }
 
-    switch (connectionStatus)
-    {
+    switch (connectionStatus) {
     case CONN_STATUS_POOR:
-        s_ActiveSession->m_OverlayManager.updateOverlayText(Overlay::OverlayStatusUpdate,
-                                                            s_ActiveSession->m_StreamConfig.bitrate > 5000 ?
-                                                                "Slow connection to PC\nReduce your bitrate" : "Poor connection to PC");
+        s_ActiveSession->m_OverlayManager.updateOverlayText(
+            Overlay::OverlayStatusUpdate, s_ActiveSession->m_StreamConfig.bitrate > 5000
+                                              ? "Slow connection to PC\nReduce your bitrate"
+                                              : "Poor connection to PC");
         s_ActiveSession->m_OverlayManager.setOverlayState(Overlay::OverlayStatusUpdate, true);
         break;
     case CONN_STATUS_OKAY:
@@ -833,9 +792,8 @@ void Session::clCursorUpdate(const LI_CURSOR_UPDATE* update)
     pending->hotspotX = update->hotspotX;
     pending->hotspotY = update->hotspotY;
     if (pending->hasShape && update->pixels != nullptr && update->pixelDataLength != 0) {
-        pending->bgra = QByteArray(
-            reinterpret_cast<const char*>(update->pixels),
-            static_cast<int>(update->pixelDataLength));
+        pending->bgra = QByteArray(reinterpret_cast<const char*>(update->pixels),
+                                   static_cast<int>(update->pixelDataLength));
     }
 
     bool queueCursorEvent = false;
@@ -904,7 +862,8 @@ void Session::clDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
     clRumble(frame->controllerNumber, output.lowFrequency, output.highFrequency);
 }
 
-void Session::clRumbleTriggers(uint16_t controllerNumber, uint16_t leftTrigger, uint16_t rightTrigger)
+void Session::clRumbleTriggers(uint16_t controllerNumber, uint16_t leftTrigger,
+                               uint16_t rightTrigger)
 {
     // We push an event for the main thread to handle in order to properly synchronize
     // with the removal of game controllers that could result in our game controller
@@ -917,7 +876,8 @@ void Session::clRumbleTriggers(uint16_t controllerNumber, uint16_t leftTrigger, 
     pushEventOrWarn(rumbleEvent);
 }
 
-void Session::clSetMotionEventState(uint16_t controllerNumber, uint8_t motionType, uint16_t reportRateHz)
+void Session::clSetMotionEventState(uint16_t controllerNumber, uint8_t motionType,
+                                    uint16_t reportRateHz)
 {
     // We push an event for the main thread to handle in order to properly synchronize
     // with the removal of game controllers that could result in our game controller
@@ -943,7 +903,9 @@ void Session::clSetControllerLED(uint16_t controllerNumber, uint8_t r, uint8_t g
     pushEventOrWarn(setControllerLEDEvent);
 }
 
-void Session::clSetAdaptiveTriggers(uint16_t controllerNumber, uint8_t eventFlags, uint8_t typeLeft, uint8_t typeRight, uint8_t *left, uint8_t *right){
+void Session::clSetAdaptiveTriggers(uint16_t controllerNumber, uint8_t eventFlags, uint8_t typeLeft,
+                                    uint8_t typeRight, uint8_t* left, uint8_t* right)
+{
     // We push an event for the main thread to handle in order to properly synchronize
     // with the removal of game controllers that could result in our game controller
     // going away during this callback.
@@ -954,33 +916,34 @@ void Session::clSetAdaptiveTriggers(uint16_t controllerNumber, uint8_t eventFlag
 
     // Based on the following SDL code:
     // https://github.com/libsdl-org/SDL/blob/120c76c84bbce4c1bfed4e9eb74e10678bd83120/test/testgamecontroller.c#L286-L307
-    DualSenseOutputReport *state = (DualSenseOutputReport *) SDL_malloc(sizeof(DualSenseOutputReport));
+    DualSenseOutputReport* state =
+        (DualSenseOutputReport*)SDL_malloc(sizeof(DualSenseOutputReport));
     if (state == nullptr) {
         SDL_LogError(SDL_LOG_CATEGORY_INPUT,
                      "Unable to allocate DualSense adaptive trigger report");
         return;
     }
     SDL_zero(*state);
-    state->validFlag0 = (eventFlags & DS_EFFECT_RIGHT_TRIGGER) | (eventFlags & DS_EFFECT_LEFT_TRIGGER);
+    state->validFlag0 =
+        (eventFlags & DS_EFFECT_RIGHT_TRIGGER) | (eventFlags & DS_EFFECT_LEFT_TRIGGER);
     state->rightTriggerEffectType = typeRight;
     SDL_memcpy(state->rightTriggerEffect, right, sizeof(state->rightTriggerEffect));
     state->leftTriggerEffectType = typeLeft;
     SDL_memcpy(state->leftTriggerEffect, left, sizeof(state->leftTriggerEffect));
 
-    setControllerLEDEvent.user.data2 = (void *) state;
+    setControllerLEDEvent.user.data2 = (void*)state;
     if (SDL_PushEvent(&setControllerLEDEvent) <= 0) {
         SDL_LogError(SDL_LOG_CATEGORY_INPUT,
-                     "Unable to queue DualSense adaptive trigger effect: %s",
-                     SDL_GetError());
+                     "Unable to queue DualSense adaptive trigger effect: %s", SDL_GetError());
         SDL_free(state);
     }
 }
 
-
 bool Session::chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
-                            StreamingPreferences::RendererSelection renderer,
-                            SDL_Window* window, int videoFormat, int width, int height,
-                            int frameRate, bool enableVsync, bool enableFramePacing, bool enableVideoEnhancement, bool ignoreAspectRatio, bool testOnly, IVideoDecoder*& chosenDecoder)
+                            StreamingPreferences::RendererSelection renderer, SDL_Window* window,
+                            int videoFormat, int width, int height, int frameRate, bool enableVsync,
+                            bool enableFramePacing, bool enableVideoEnhancement,
+                            bool ignoreAspectRatio, bool testOnly, IVideoDecoder*& chosenDecoder)
 {
     DECODER_PARAMETERS params;
 
@@ -998,27 +961,22 @@ bool Session::chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
     params.enableFramePacing = enableFramePacing;
     // Preserve the saved preference while making the effective decoder state
     // match the UI: video enhancement is unavailable with software decoding.
-    params.enableVideoEnhancement = enableVideoEnhancement &&
-                                    vds != StreamingPreferences::VDS_FORCE_SOFTWARE;
+    params.enableVideoEnhancement =
+        enableVideoEnhancement && vds != StreamingPreferences::VDS_FORCE_SOFTWARE;
     params.ignoreAspectRatio = ignoreAspectRatio;
     params.testOnly = testOnly;
     params.vds = vds;
     params.renderer = renderer;
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "V-sync %s",
-                enableVsync ? "enabled" : "disabled");
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "V-sync %s", enableVsync ? "enabled" : "disabled");
 
 #ifdef HAVE_SLVIDEO
     chosenDecoder = new SLVideoDecoder(testOnly);
     if (chosenDecoder->initialize(&params)) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "SLVideo video decoder chosen");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "SLVideo video decoder chosen");
         return true;
-    }
-    else {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "Unable to load SLVideo decoder");
+    } else {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unable to load SLVideo decoder");
         delete chosenDecoder;
         chosenDecoder = nullptr;
     }
@@ -1027,13 +985,10 @@ bool Session::chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
 #ifdef HAVE_FFMPEG
     chosenDecoder = new FFmpegVideoDecoder(testOnly);
     if (chosenDecoder->initialize(&params)) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "FFmpeg-based video decoder chosen");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "FFmpeg-based video decoder chosen");
         return true;
-    }
-    else {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "Unable to load FFmpeg decoder");
+    } else {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unable to load FFmpeg decoder");
         delete chosenDecoder;
         chosenDecoder = nullptr;
     }
@@ -1047,7 +1002,7 @@ bool Session::chooseDecoder(StreamingPreferences::VideoDecoderSelection vds,
     return false;
 }
 
-int Session::drSetup(int videoFormat, int width, int height, int frameRate, void *, int)
+int Session::drSetup(int videoFormat, int width, int height, int frameRate, void*, int)
 {
     s_ActiveSession->m_ActiveVideoFormat = videoFormat;
     s_ActiveSession->m_ActiveVideoWidth = width;
@@ -1058,8 +1013,8 @@ int Session::drSetup(int videoFormat, int width, int height, int frameRate, void
     // don't have to hide and show the SDL window (which seems to
     // cause pointer hiding to break on Windows).
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Video stream is %dx%dx%d (format 0x%x)",
-                width, height, frameRate, videoFormat);
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Video stream is %dx%dx%d (format 0x%x)", width,
+                height, frameRate, videoFormat);
 
     return 0;
 }
@@ -1082,22 +1037,19 @@ int Session::drSubmitDecodeUnit(PDECODE_UNIT du)
             int ret = decoder->submitDecodeUnit(du);
             SDL_UnlockMutex(s_ActiveSession->m_DecoderLock);
             return ret;
-        }
-        else {
+        } else {
             SDL_UnlockMutex(s_ActiveSession->m_DecoderLock);
             return DR_OK;
         }
-    }
-    else {
+    } else {
         // Decoder is going away. Ignore anything coming in until
         // the lock is released.
         return DR_OK;
     }
 }
 
-void Session::getDecoderInfo(SDL_Window* window,
-                             bool& isHardwareAccelerated, bool& isFullScreenOnly,
-                             bool& isHdrSupported, QSize& maxResolution)
+void Session::getDecoderInfo(SDL_Window* window, bool& isHardwareAccelerated,
+                             bool& isFullScreenOnly, bool& isHdrSupported, QSize& maxResolution)
 {
     IVideoDecoder* decoder;
 
@@ -1106,10 +1058,9 @@ void Session::getDecoderInfo(SDL_Window* window,
     // dialog indicating lack of hardware decoding support.
 
     // Try an HEVC Main10 decoder first to see if we have HDR support
-    if (chooseDecoder(StreamingPreferences::VDS_FORCE_HARDWARE,
-                      StreamingPreferences::RS_PROBE_ONLY,
-                      window, VIDEO_FORMAT_H265_MAIN10, 1920, 1080, 60,
-                      false, false, false, false, true, decoder)) {
+    if (chooseDecoder(StreamingPreferences::VDS_FORCE_HARDWARE, StreamingPreferences::RS_PROBE_ONLY,
+                      window, VIDEO_FORMAT_H265_MAIN10, 1920, 1080, 60, false, false, false, false,
+                      true, decoder)) {
         isHardwareAccelerated = decoder->isHardwareAccelerated();
         isFullScreenOnly = decoder->isAlwaysFullScreen();
         isHdrSupported = decoder->isHdrSupported();
@@ -1120,31 +1071,26 @@ void Session::getDecoderInfo(SDL_Window* window,
     }
 
     // Try an AV1 Main10 decoder next to see if we have HDR support
-    if (chooseDecoder(StreamingPreferences::VDS_FORCE_HARDWARE,
-                      StreamingPreferences::RS_PROBE_ONLY,
-                      window, VIDEO_FORMAT_AV1_MAIN10, 1920, 1080, 60,
-                      false, false, false, false, true, decoder)) {
+    if (chooseDecoder(StreamingPreferences::VDS_FORCE_HARDWARE, StreamingPreferences::RS_PROBE_ONLY,
+                      window, VIDEO_FORMAT_AV1_MAIN10, 1920, 1080, 60, false, false, false, false,
+                      true, decoder)) {
         // If we've got a working AV1 Main 10-bit decoder, we'll enable the HDR checkbox
         // but we will still continue probing to get other attributes for HEVC or H.264
         // decoders. See the AV1 comment at the top of the function for more info.
         isHdrSupported = decoder->isHdrSupported();
         delete decoder;
-    }
-    else {
+    } else {
         // If we found no hardware decoders with HDR, check for a renderer
         // that supports HDR rendering with software decoded frames.
         if (chooseDecoder(StreamingPreferences::VDS_FORCE_SOFTWARE,
-                          StreamingPreferences::RS_PROBE_ONLY,
-                          window, VIDEO_FORMAT_H265_MAIN10, 1920, 1080, 60,
-                          false, false, false, false, true, decoder) ||
+                          StreamingPreferences::RS_PROBE_ONLY, window, VIDEO_FORMAT_H265_MAIN10,
+                          1920, 1080, 60, false, false, false, false, true, decoder) ||
             chooseDecoder(StreamingPreferences::VDS_FORCE_SOFTWARE,
-                          StreamingPreferences::RS_PROBE_ONLY,
-                          window, VIDEO_FORMAT_AV1_MAIN10, 1920, 1080, 60,
-                          false, false, false, false, true, decoder)) {
+                          StreamingPreferences::RS_PROBE_ONLY, window, VIDEO_FORMAT_AV1_MAIN10,
+                          1920, 1080, 60, false, false, false, false, true, decoder)) {
             isHdrSupported = decoder->isHdrSupported();
             delete decoder;
-        }
-        else {
+        } else {
             // We weren't compiled with an HDR-capable renderer or we don't
             // have the required GPU driver support for any HDR renderers.
             isHdrSupported = false;
@@ -1152,10 +1098,9 @@ void Session::getDecoderInfo(SDL_Window* window,
     }
 
     // Try a regular hardware accelerated HEVC decoder now
-    if (chooseDecoder(StreamingPreferences::VDS_FORCE_HARDWARE,
-                      StreamingPreferences::RS_PROBE_ONLY,
-                      window, VIDEO_FORMAT_H265, 1920, 1080, 60,
-                      false, false, false, false, true, decoder)) {
+    if (chooseDecoder(StreamingPreferences::VDS_FORCE_HARDWARE, StreamingPreferences::RS_PROBE_ONLY,
+                      window, VIDEO_FORMAT_H265, 1920, 1080, 60, false, false, false, false, true,
+                      decoder)) {
         isHardwareAccelerated = decoder->isHardwareAccelerated();
         isFullScreenOnly = decoder->isAlwaysFullScreen();
         maxResolution = decoder->getDecoderMaxResolution();
@@ -1163,7 +1108,6 @@ void Session::getDecoderInfo(SDL_Window* window,
 
         return;
     }
-
 
 #if 0 // See AV1 comment at the top of this function
     if (chooseDecoder(StreamingPreferences::VDS_FORCE_HARDWARE,
@@ -1181,10 +1125,9 @@ void Session::getDecoderInfo(SDL_Window* window,
 
     // If we still didn't find a hardware decoder, try H.264 now.
     // This will fall back to software decoding, so it should always work.
-    if (chooseDecoder(StreamingPreferences::VDS_AUTO,
-                      StreamingPreferences::RS_PROBE_ONLY,
-                      window, VIDEO_FORMAT_H264, 1920, 1080, 60,
-                      false, false, false, false, true, decoder)) {
+    if (chooseDecoder(StreamingPreferences::VDS_AUTO, StreamingPreferences::RS_PROBE_ONLY, window,
+                      VIDEO_FORMAT_H264, 1920, 1080, 60, false, false, false, false, true,
+                      decoder)) {
         isHardwareAccelerated = decoder->isHardwareAccelerated();
         isFullScreenOnly = decoder->isAlwaysFullScreen();
         maxResolution = decoder->getDecoderMaxResolution();
@@ -1193,21 +1136,17 @@ void Session::getDecoderInfo(SDL_Window* window,
         return;
     }
 
-    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                 "Failed to find ANY working H.264 or HEVC decoder!");
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Failed to find ANY working H.264 or HEVC decoder!");
 }
 
 Session::DecoderAvailability
-Session::getDecoderAvailability(SDL_Window* window,
-                                StreamingPreferences::VideoDecoderSelection vds,
+Session::getDecoderAvailability(SDL_Window* window, StreamingPreferences::VideoDecoderSelection vds,
                                 int videoFormat, int width, int height, int frameRate)
 {
     IVideoDecoder* decoder;
 
-    if (!chooseDecoder(vds,
-                       StreamingPreferences::RS_PROBE_ONLY,
-                       window, videoFormat, width, height, frameRate,
-                       false, false, false, false, true, decoder)) {
+    if (!chooseDecoder(vds, StreamingPreferences::RS_PROBE_ONLY, window, videoFormat, width, height,
+                       frameRate, false, false, false, false, true, decoder)) {
         return DecoderAvailability::None;
     }
 
@@ -1226,14 +1165,10 @@ bool Session::populateDecoderProperties(SDL_Window* window)
     // here because this is operating on the real streaming window, and
     // instantiating Metal or AVSBDL renderers can interfere with MoltenVK's
     // attempt to change the window's colorspace, causing washed out colors.
-    if (!chooseDecoder(m_Preferences->videoDecoderSelection,
-                       m_Preferences->rendererSelection,
-                       window,
-                       m_SupportedVideoFormats.first(),
-                       m_StreamConfig.width,
-                       m_StreamConfig.height,
-                       m_StreamConfig.fps,
-                       false, false, false, false, true, decoder)) {
+    if (!chooseDecoder(m_Preferences->videoDecoderSelection, m_Preferences->rendererSelection,
+                       window, m_SupportedVideoFormats.first(), m_StreamConfig.width,
+                       m_StreamConfig.height, m_StreamConfig.fps, false, false, false, false, true,
+                       decoder)) {
         return false;
     }
 
@@ -1241,26 +1176,21 @@ bool Session::populateDecoderProperties(SDL_Window* window)
     if (m_VideoCallbacks.capabilities & CAPABILITY_PULL_RENDERER) {
         // It is an error to pass a push callback when in pull mode
         m_VideoCallbacks.submitDecodeUnit = nullptr;
-    }
-    else {
+    } else {
         m_VideoCallbacks.submitDecodeUnit = drSubmitDecodeUnit;
     }
 
     if (Utils::getEnvironmentVariableOverride("COLOR_SPACE_OVERRIDE", &m_StreamConfig.colorSpace)) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Using colorspace override: %d",
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Using colorspace override: %d",
                     m_StreamConfig.colorSpace);
-    }
-    else {
+    } else {
         m_StreamConfig.colorSpace = decoder->getDecoderColorspace();
     }
 
     if (Utils::getEnvironmentVariableOverride("COLOR_RANGE_OVERRIDE", &m_StreamConfig.colorRange)) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Using color range override: %d",
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Using color range override: %d",
                     m_StreamConfig.colorRange);
-    }
-    else {
+    } else {
         m_StreamConfig.colorRange = decoder->getDecoderColorRange();
     }
 
@@ -1340,9 +1270,9 @@ void Session::updateRemoteUsbMenuState()
         return;
     }
 
-    m_MenuPanel->updateRemoteUsbState(
-        m_Preferences->usbForwardingEnabled, m_RemoteUsbState,
-        m_RemoteUsbDevices, m_RemoteUsbActiveDeviceId, m_RemoteUsbDetail);
+    m_MenuPanel->updateRemoteUsbState(m_Preferences->usbForwardingEnabled, m_RemoteUsbState,
+                                      m_RemoteUsbDevices, m_RemoteUsbActiveDeviceId,
+                                      m_RemoteUsbDetail);
 }
 
 void Session::refreshRemoteUsbDevices()
@@ -1414,21 +1344,18 @@ void Session::enumerateRemoteUsb()
 
     UsbForwardingBackend* backend = UsbForwardingBackend::get();
     /* devicesChanged is emitted on the Qt thread once the probe finishes. */
-    connect(backend, &UsbForwardingBackend::devicesChanged,
-            this, &Session::refreshRemoteUsbDevices,
-            static_cast<Qt::ConnectionType>(Qt::QueuedConnection |
-                                            Qt::UniqueConnection));
+    connect(backend, &UsbForwardingBackend::devicesChanged, this, &Session::refreshRemoteUsbDevices,
+            static_cast<Qt::ConnectionType>(Qt::QueuedConnection | Qt::UniqueConnection));
     backend->refresh();
 }
 
-void Session::startRemoteUsb(const QString &deviceId)
+void Session::startRemoteUsb(const QString& deviceId)
 {
     if (!m_Preferences->usbForwardingEnabled || deviceId.isEmpty()) {
         return;
     }
     if (m_UsbTunnel != nullptr || m_UsbCapabilityPending) {
-        showStreamingToast(tr("Another USB device is already being forwarded."),
-                           3000);
+        showStreamingToast(tr("Another USB device is already being forwarded."), 3000);
         return;
     }
 
@@ -1449,8 +1376,7 @@ void Session::startRemoteUsb(const QString &deviceId)
 
     IdentityManager* identity = IdentityManager::get();
     if (identity == nullptr || m_Computer == nullptr) {
-        showStreamingToast(tr("USB forwarding is unavailable for this host."),
-                           3000);
+        showStreamingToast(tr("USB forwarding is unavailable for this host."), 3000);
         return;
     }
     NvAddress address;
@@ -1473,7 +1399,8 @@ void Session::startRemoteUsb(const QString &deviceId)
     const auto generation = ++m_UsbCapabilityGeneration;
     updateRemoteUsbMenuState();
 
-    struct Result {
+    struct Result
+    {
         std::optional<UsbForwarding::Capability> capability;
         bool hostUpdateRequired = false;
         QString localError;
@@ -1481,10 +1408,11 @@ void Session::startRemoteUsb(const QString &deviceId)
     auto result = std::make_shared<Result>();
     // Capture a connection snapshot, never Session or NvComputer, on the worker.
     auto worker = QThread::create([result, address, httpsPort, uuid,
-                                  certificate = config.pinnedServerCertificate] {
-        result->localError = UsbForwardingEnvironment::readinessError(
-            UsbForwardingEnvironment::probeServices());
-        if (!result->localError.isEmpty()) return;
+                                   certificate = config.pinnedServerCertificate] {
+        result->localError =
+            UsbForwardingEnvironment::readinessError(UsbForwardingEnvironment::probeServices());
+        if (!result->localError.isEmpty())
+            return;
         try {
             NvHTTP http(address, httpsPort, certificate, true, nullptr, uuid);
             result->capability = http.getUsbForwardingCapability();
@@ -1494,31 +1422,36 @@ void Session::startRemoteUsb(const QString &deviceId)
             // Never surface/log a response body that could contain credentials.
         }
     });
-    connect(worker, &QThread::finished, this,
-            [this, result, generation, config = std::move(config)]() mutable {
-        if (generation != m_UsbCapabilityGeneration) return;
-        m_UsbCapabilityPending = false;
-        if (!m_Preferences->usbForwardingEnabled) {
-            teardownUsbTunnel();
-            return;
-        }
-        if (!result->localError.isEmpty() || !result->capability || !result->capability->available) {
-            const QString message = !result->localError.isEmpty() ? result->localError : result->hostUpdateRequired
-                ? tr("Update Sunshine to use automatic USB forwarding setup.")
-                : !result->capability ? tr("Could not check host USB forwarding. Try again.")
-                : result->capability->reason == QStringLiteral("disabled")
-                    ? tr("Enable USB forwarding in Sunshine settings and restart the host.")
-                    : tr("Host USB forwarding is unavailable. Check its driver and settings.");
-            teardownUsbTunnel();
-            m_RemoteUsbDetail = message;
-            updateRemoteUsbMenuState();
-            showStreamingToast(message, 5000);
-            return;
-        }
-        config.port = result->capability->port;
-        config.sessionToken = result->capability->token;
-        startConfiguredRemoteUsb(std::move(config));
-    });
+    connect(
+        worker, &QThread::finished, this,
+        [this, result, generation, config = std::move(config)]() mutable {
+            if (generation != m_UsbCapabilityGeneration)
+                return;
+            m_UsbCapabilityPending = false;
+            if (!m_Preferences->usbForwardingEnabled) {
+                teardownUsbTunnel();
+                return;
+            }
+            if (!result->localError.isEmpty() || !result->capability ||
+                !result->capability->available) {
+                const QString message =
+                    !result->localError.isEmpty() ? result->localError
+                    : result->hostUpdateRequired
+                        ? tr("Update Sunshine to use automatic USB forwarding setup.")
+                    : !result->capability ? tr("Could not check host USB forwarding. Try again.")
+                    : result->capability->reason == QStringLiteral("disabled")
+                        ? tr("Enable USB forwarding in Sunshine settings and restart the host.")
+                        : tr("Host USB forwarding is unavailable. Check its driver and settings.");
+                teardownUsbTunnel();
+                m_RemoteUsbDetail = message;
+                updateRemoteUsbMenuState();
+                showStreamingToast(message, 5000);
+                return;
+            }
+            config.port = result->capability->port;
+            config.sessionToken = result->capability->token;
+            startConfiguredRemoteUsb(std::move(config));
+        });
     connect(worker, &QThread::finished, worker, &QObject::deleteLater);
     worker->start();
 }
@@ -1533,16 +1466,15 @@ void Session::startConfiguredRemoteUsb(UsbForwarding::TunnelConfig config)
     m_UsbLocalServer = new UsbForwardingLocalServer();
     quint16 helperPort = 0;
     QString helperError;
-    if (!m_UsbLocalServer->start({QString::fromUtf8(config.busId)},
-                                 &helperPort, &helperError)) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "USB helper failed to start: %s",
+    if (!m_UsbLocalServer->start({ QString::fromUtf8(config.busId) }, &helperPort, &helperError)) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "USB helper failed to start: %s",
                     helperError.toUtf8().constData());
-        const QString message = helperError.contains(QLatin1String("device_occupied"))
+        const QString message =
+            helperError.contains(QLatin1String("device_occupied"))
                 ? tr("This USB device is in use by macOS and cannot be forwarded.")
-                : helperError.contains(QLatin1String("device_not_found"))
-                      ? tr("The USB device was unplugged. Refresh the list and try again.")
-                      : tr("Could not start the local USB sharing service.");
+            : helperError.contains(QLatin1String("device_not_found"))
+                ? tr("The USB device was unplugged. Refresh the list and try again.")
+                : tr("Could not start the local USB sharing service.");
         delete m_UsbLocalServer;
         m_UsbLocalServer = nullptr;
         teardownUsbTunnel();
@@ -1562,10 +1494,10 @@ void Session::startConfiguredRemoteUsb(UsbForwarding::TunnelConfig config)
         m_RemoteUsbState = OverlayMenuPanel::RemoteUsbState::Open;
         m_RemoteUsbDetail = tr("Connected");
         updateRemoteUsbMenuState();
-        showStreamingToast(tr("USB tunnel connected. Check device availability on the host."), 4000);
+        showStreamingToast(tr("USB tunnel connected. Check device availability on the host."),
+                           4000);
     });
-    connect(m_UsbTunnel, &UsbForwarding::Tunnel::finished,
-            this, [this](const QString& message) {
+    connect(m_UsbTunnel, &UsbForwarding::Tunnel::finished, this, [this](const QString& message) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "USB tunnel finished: %s",
                     message.toUtf8().constData());
         if (!message.isEmpty()) {
@@ -1635,22 +1567,28 @@ bool Session::initialize(QQuickWindow* qtWindow)
         // (notched or notchless), override the fullscreen mode to ensure it works as expected.
         // - SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES=0 will place the video underneath the notch
         // - SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES=1 will place the video below the notch
-        bool shouldUseFullScreenSpaces = m_Preferences->windowMode != StreamingPreferences::WM_FULLSCREEN;
+        bool shouldUseFullScreenSpaces =
+            m_Preferences->windowMode != StreamingPreferences::WM_FULLSCREEN;
         SDL_DisplayMode desktopMode;
         SDL_Rect safeArea;
-        for (int displayIndex = 0; StreamUtils::getNativeDesktopMode(displayIndex, &desktopMode, &safeArea); displayIndex++) {
+        for (int displayIndex = 0;
+             StreamUtils::getNativeDesktopMode(displayIndex, &desktopMode, &safeArea);
+             displayIndex++) {
             // Check if this display has a notch (safeArea != desktopMode)
             if (desktopMode.h != safeArea.h || desktopMode.w != safeArea.w) {
                 // Check if we're trying to stream at the full native resolution (including notch)
-                if (m_Preferences->width == desktopMode.w && m_Preferences->height == desktopMode.h) {
-                    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                                "Overriding default fullscreen mode for native fullscreen resolution");
+                if (m_Preferences->width == desktopMode.w &&
+                    m_Preferences->height == desktopMode.h) {
+                    SDL_LogInfo(
+                        SDL_LOG_CATEGORY_APPLICATION,
+                        "Overriding default fullscreen mode for native fullscreen resolution");
                     shouldUseFullScreenSpaces = false;
                     break;
-                }
-                else if (m_Preferences->width == safeArea.w && m_Preferences->height == safeArea.h) {
-                    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                                "Overriding default fullscreen mode for native safe area resolution");
+                } else if (m_Preferences->width == safeArea.w &&
+                           m_Preferences->height == safeArea.h) {
+                    SDL_LogInfo(
+                        SDL_LOG_CATEGORY_APPLICATION,
+                        "Overriding default fullscreen mode for native safe area resolution");
                     shouldUseFullScreenSpaces = true;
                     break;
                 }
@@ -1672,8 +1610,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
 #endif
 
     if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "SDL_InitSubSystem(SDL_INIT_VIDEO) failed: %s",
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_InitSubSystem(SDL_INIT_VIDEO) failed: %s",
                      SDL_GetError());
         return false;
     }
@@ -1704,8 +1641,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
     SDL_Window* testWindow = StreamUtils::createTestWindow();
     if (!testWindow) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "Failed to create window for hardware decode test: %s",
-                     SDL_GetError());
+                     "Failed to create window for hardware decode test: %s", SDL_GetError());
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return false;
     }
@@ -1725,17 +1661,14 @@ bool Session::initialize(QQuickWindow* qtWindow)
     // has AES cryptography acceleration instructions and more than 2 cores.
     if (StreamUtils::hasFastAes() && SDL_GetCPUCount() > 2) {
         m_StreamConfig.encryptionFlags = ENCFLG_ALL;
-    }
-    else {
+    } else {
         // Enable audio encryption as long as we're not on Steam Link.
         // That hardware can hardly handle Opus decoding at all.
         m_StreamConfig.encryptionFlags = ENCFLG_AUDIO;
     }
 #endif
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Video bitrate: %d kbps",
-                m_StreamConfig.bitrate);
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Video bitrate: %d kbps", m_StreamConfig.bitrate);
 
     RAND_bytes(reinterpret_cast<unsigned char*>(m_StreamConfig.remoteInputAesKey),
                sizeof(m_StreamConfig.remoteInputAesKey));
@@ -1743,8 +1676,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
     // Only the first 4 bytes are populated in the RI key IV
     RAND_bytes(reinterpret_cast<unsigned char*>(m_StreamConfig.remoteInputAesIv), 4);
 
-    switch (m_Preferences->audioConfig)
-    {
+    switch (m_Preferences->audioConfig) {
     case StreamingPreferences::AC_STEREO:
         m_StreamConfig.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
         break;
@@ -1767,11 +1699,9 @@ bool Session::initialize(QQuickWindow* qtWindow)
     m_AudioCallbacks.decodeAndPlaySample = arDecodeAndPlaySample;
     m_AudioCallbacks.capabilities = getAudioRendererCapabilities(m_StreamConfig.audioConfiguration);
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Audio channel count: %d",
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Audio channel count: %d",
                 CHANNEL_COUNT_FROM_AUDIO_CONFIGURATION(m_StreamConfig.audioConfiguration));
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Audio channel mask: %X",
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Audio channel mask: %X",
                 CHANNEL_MASK_FROM_AUDIO_CONFIGURATION(m_StreamConfig.audioConfiguration));
 
     // Start with all codecs and profiles in priority order
@@ -1786,48 +1716,42 @@ bool Session::initialize(QQuickWindow* qtWindow)
     m_SupportedVideoFormats.append(VIDEO_FORMAT_H264_HIGH8_444);
     m_SupportedVideoFormats.append(VIDEO_FORMAT_H264);
 
-    switch (m_Preferences->videoCodecConfig)
-    {
-    case StreamingPreferences::VCC_AUTO:
-    {
+    switch (m_Preferences->videoCodecConfig) {
+    case StreamingPreferences::VCC_AUTO: {
         // Codecs are checked in order of ascending decode complexity to ensure
         // the the deprioritized list prefers lighter codecs for software decoding
 
         // H.264 is already the lowest priority codec, so we don't need to do
         // any probing for deprioritization for it here.
 
-        auto hevcDA = getDecoderAvailability(testWindow,
-                                             m_Preferences->videoDecoderSelection,
-                                             m_Preferences->enableYUV444 ?
-                                                 (m_Preferences->enableHdr ? VIDEO_FORMAT_H265_REXT10_444 : VIDEO_FORMAT_H265_REXT8_444) :
-                                                 (m_Preferences->enableHdr ? VIDEO_FORMAT_H265_MAIN10 : VIDEO_FORMAT_H265),
-                                             m_StreamConfig.width,
-                                             m_StreamConfig.height,
-                                             m_StreamConfig.fps);
+        auto hevcDA = getDecoderAvailability(
+            testWindow, m_Preferences->videoDecoderSelection,
+            m_Preferences->enableYUV444
+                ? (m_Preferences->enableHdr ? VIDEO_FORMAT_H265_REXT10_444
+                                            : VIDEO_FORMAT_H265_REXT8_444)
+                : (m_Preferences->enableHdr ? VIDEO_FORMAT_H265_MAIN10 : VIDEO_FORMAT_H265),
+            m_StreamConfig.width, m_StreamConfig.height, m_StreamConfig.fps);
         if (hevcDA == DecoderAvailability::None && m_Preferences->enableHdr) {
             // Remove all 10-bit HEVC profiles
             m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_H265 & VIDEO_FORMAT_MASK_10BIT);
 
             // Check if we have 10-bit AV1 support
-            auto av1DA = getDecoderAvailability(testWindow,
-                                                m_Preferences->videoDecoderSelection,
-                                                m_Preferences->enableYUV444 ? VIDEO_FORMAT_AV1_HIGH10_444 : VIDEO_FORMAT_AV1_MAIN10,
-                                                m_StreamConfig.width,
-                                                m_StreamConfig.height,
-                                                m_StreamConfig.fps);
+            auto av1DA = getDecoderAvailability(
+                testWindow, m_Preferences->videoDecoderSelection,
+                m_Preferences->enableYUV444 ? VIDEO_FORMAT_AV1_HIGH10_444 : VIDEO_FORMAT_AV1_MAIN10,
+                m_StreamConfig.width, m_StreamConfig.height, m_StreamConfig.fps);
             if (av1DA == DecoderAvailability::None) {
                 // Remove all 10-bit AV1 profiles
-                m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_AV1 & VIDEO_FORMAT_MASK_10BIT);
+                m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_AV1 &
+                                                     VIDEO_FORMAT_MASK_10BIT);
 
                 // There are no available 10-bit profiles, so reprobe for 8-bit HEVC
                 // and we'll proceed as normal for an SDR streaming scenario.
                 SDL_assert(!(m_SupportedVideoFormats & VIDEO_FORMAT_MASK_10BIT));
-                hevcDA = getDecoderAvailability(testWindow,
-                                                m_Preferences->videoDecoderSelection,
-                                                m_Preferences->enableYUV444 ? VIDEO_FORMAT_H265_REXT8_444 : VIDEO_FORMAT_H265,
-                                                m_StreamConfig.width,
-                                                m_StreamConfig.height,
-                                                m_StreamConfig.fps);
+                hevcDA = getDecoderAvailability(
+                    testWindow, m_Preferences->videoDecoderSelection,
+                    m_Preferences->enableYUV444 ? VIDEO_FORMAT_H265_REXT8_444 : VIDEO_FORMAT_H265,
+                    m_StreamConfig.width, m_StreamConfig.height, m_StreamConfig.fps);
             }
         }
 
@@ -1835,7 +1759,8 @@ bool Session::initialize(QQuickWindow* qtWindow)
             // Deprioritize HEVC unless the user forced software decoding and enabled HDR.
             // We need HEVC in that case because we cannot support 10-bit content with H.264,
             // which would ordinarily be prioritized for software decoding performance.
-            if (m_Preferences->videoDecoderSelection != StreamingPreferences::VDS_FORCE_SOFTWARE || !m_Preferences->enableHdr) {
+            if (m_Preferences->videoDecoderSelection != StreamingPreferences::VDS_FORCE_SOFTWARE ||
+                !m_Preferences->enableHdr) {
                 m_SupportedVideoFormats.deprioritizeByMask(VIDEO_FORMAT_MASK_H265);
             }
         }
@@ -1861,18 +1786,17 @@ bool Session::initialize(QQuickWindow* qtWindow)
         // We want to keep AV1 at the top of the list for HDR with software decoding
         // because dav1d is higher performance than FFmpeg's HEVC software decoder.
         if (hevcDA == DecoderAvailability::Hardware
-#if !defined(Q_OS_WIN32) && (!(defined(Q_OS_UNIX) && !defined(Q_OS_DARWIN)) || defined(Q_PROCESSOR_X86))
+#if !defined(Q_OS_WIN32) &&                                                                        \
+    (!(defined(Q_OS_UNIX) && !defined(Q_OS_DARWIN)) || defined(Q_PROCESSOR_X86))
             || !m_Preferences->enableHdr
 #endif
-            ) {
+        ) {
             m_SupportedVideoFormats.deprioritizeByMask(VIDEO_FORMAT_MASK_AV1);
-        }
-        else if (!m_Preferences->enableHdr &&
-                   getDecoderAvailability(testWindow,
-                                          m_Preferences->videoDecoderSelection,
-                                          m_Preferences->enableYUV444 ? VIDEO_FORMAT_AV1_HIGH8_444 : VIDEO_FORMAT_AV1_MAIN8,
-                                          m_StreamConfig.width,
-                                          m_StreamConfig.height,
+        } else if (!m_Preferences->enableHdr &&
+                   getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                                          m_Preferences->enableYUV444 ? VIDEO_FORMAT_AV1_HIGH8_444
+                                                                      : VIDEO_FORMAT_AV1_MAIN8,
+                                          m_StreamConfig.width, m_StreamConfig.height,
                                           m_StreamConfig.fps) != DecoderAvailability::Hardware) {
             m_SupportedVideoFormats.deprioritizeByMask(VIDEO_FORMAT_MASK_AV1);
         }
@@ -1885,8 +1809,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
             // have fixup code for HEVC, just avoid it if GFE is too old.
             QVector<int> gfeVersion = NvHTTP::parseQuad(m_Computer->gfeVersion);
             if (gfeVersion.isEmpty() || // Very old versions don't have GfeVersion at all
-                    gfeVersion[0] < 3 ||
-                    (gfeVersion[0] == 3 && gfeVersion[1] < 11)) {
+                gfeVersion[0] < 3 || (gfeVersion[0] == 3 && gfeVersion[1] < 11)) {
                 SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                             "Disabling HEVC on macOS due to old GFE version");
                 m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_H265);
@@ -1918,8 +1841,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
     // Mask off YUV 4:4:4 codecs if the option is not enabled
     if (!m_Preferences->enableYUV444) {
         m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_YUV444);
-    }
-    else {
+    } else {
         // Deprioritize YUV 4:2:0 codecs if the user wants YUV 4:4:4
         //
         // NB: Since this happens first before deprioritizing HDR, we will
@@ -1931,8 +1853,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
     // Mask off 10-bit codecs if HDR is not enabled
     if (!m_Preferences->enableHdr) {
         m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_10BIT);
-    }
-    else {
+    } else {
         // Deprioritize 8-bit codecs if HDR is enabled
         m_SupportedVideoFormats.deprioritizeByMask(~VIDEO_FORMAT_MASK_10BIT);
 
@@ -1940,8 +1861,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
         m_StreamConfig.hdrMode = static_cast<int>(m_Preferences->hdrMode);
     }
 
-    switch (m_Preferences->windowMode)
-    {
+    switch (m_Preferences->windowMode) {
     default:
         // Normally we'd default to fullscreen desktop when starting in windowed
         // mode, but in the case of a slow GPU, we want to use real fullscreen
@@ -1963,8 +1883,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
         if (qEnvironmentVariableIntValue("I_WANT_BUGGY_FULLSCREEN") == 0) {
             // Don't use "real" fullscreen on macOS by default. See comments above.
             m_FullScreenFlag = SDL_WINDOW_FULLSCREEN_DESKTOP;
-        }
-        else {
+        } else {
             m_FullScreenFlag = SDL_WINDOW_FULLSCREEN;
         }
 #else
@@ -1978,8 +1897,7 @@ bool Session::initialize(QQuickWindow* qtWindow)
     // GUI environment. Force the session to use windowed mode (which won't
     // really matter anyway because the MMAL renderer always draws full-screen).
     if (qgetenv("DESKTOP_SESSION") == "LXDE-pi") {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Forcing windowed mode on LXDE-Pi");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Forcing windowed mode on LXDE-Pi");
         m_FullScreenFlag = 0;
     }
 #endif
@@ -2019,20 +1937,26 @@ void Session::emitLaunchWarning(QString text)
 bool Session::validateLaunch(SDL_Window* testWindow)
 {
     if (!m_Computer->isSupportedServerVersion) {
-        emit displayLaunchError(tr("The version of GeForce Experience on %1 is not supported by this build of Moonlight. You must update Moonlight to stream from %1.").arg(m_Computer->name));
+        emit displayLaunchError(
+            tr("The version of GeForce Experience on %1 is not supported by this build of "
+               "Moonlight. You must update Moonlight to stream from %1.")
+                .arg(m_Computer->name));
         return false;
     }
 
     if (m_Preferences->absoluteMouseMode && !m_App.isAppCollectorGame) {
-        emitLaunchWarning(tr("Your selection to enable remote desktop mouse mode may cause problems in games."));
+        emitLaunchWarning(
+            tr("Your selection to enable remote desktop mouse mode may cause problems in games."));
     }
 
     if (m_Preferences->videoDecoderSelection == StreamingPreferences::VDS_FORCE_SOFTWARE) {
-        emitLaunchWarning(tr("Your settings selection to force software decoding may cause poor streaming performance."));
+        emitLaunchWarning(tr("Your settings selection to force software decoding may cause poor "
+                             "streaming performance."));
     }
 
     if (m_SupportedVideoFormats & VIDEO_FORMAT_MASK_AV1) {
-        if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport & SCM_MASK_AV1) == 0) {
+        if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport &
+                                                           SCM_MASK_AV1) == 0) {
             if (m_Preferences->videoCodecConfig == StreamingPreferences::VCC_FORCE_AV1) {
                 emitLaunchWarning(tr("Your host software or GPU doesn't support encoding AV1."));
             }
@@ -2041,18 +1965,19 @@ bool Session::validateLaunch(SDL_Window* testWindow)
             // to set this explicitly here so we can do our hardware acceleration
             // check below.
             m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_AV1);
-        }
-        else {
+        } else {
             if (!m_Preferences->enableHdr && // HDR is checked below
-                 m_Preferences->videoDecoderSelection == StreamingPreferences::VDS_AUTO && // Force hardware decoding checked below
-                 m_Preferences->videoCodecConfig != StreamingPreferences::VCC_AUTO && // Auto VCC is already checked in initialize()
-                 getDecoderAvailability(testWindow,
-                                        m_Preferences->videoDecoderSelection,
-                                        VIDEO_FORMAT_AV1_MAIN8,
-                                        m_StreamConfig.width,
-                                        m_StreamConfig.height,
-                                        m_StreamConfig.fps) != DecoderAvailability::Hardware) {
-                emitLaunchWarning(tr("Using software decoding due to your selection to force AV1 without GPU support. This may cause poor streaming performance."));
+                m_Preferences->videoDecoderSelection ==
+                    StreamingPreferences::VDS_AUTO && // Force hardware decoding checked below
+                m_Preferences->videoCodecConfig !=
+                    StreamingPreferences::VCC_AUTO && // Auto VCC is already checked in initialize()
+                getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                                       VIDEO_FORMAT_AV1_MAIN8, m_StreamConfig.width,
+                                       m_StreamConfig.height,
+                                       m_StreamConfig.fps) != DecoderAvailability::Hardware) {
+                emitLaunchWarning(
+                    tr("Using software decoding due to your selection to force AV1 without GPU "
+                       "support. This may cause poor streaming performance."));
             }
 
             if (m_Preferences->videoCodecConfig == StreamingPreferences::VCC_FORCE_AV1) {
@@ -2071,18 +1996,19 @@ bool Session::validateLaunch(SDL_Window* testWindow)
             // to set this explicitly here so we can do our hardware acceleration
             // check below.
             m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_H265);
-        }
-        else {
+        } else {
             if (!m_Preferences->enableHdr && // HDR is checked below
-                 m_Preferences->videoDecoderSelection == StreamingPreferences::VDS_AUTO && // Force hardware decoding checked below
-                 m_Preferences->videoCodecConfig != StreamingPreferences::VCC_AUTO && // Auto VCC is already checked in initialize()
-                 getDecoderAvailability(testWindow,
-                                        m_Preferences->videoDecoderSelection,
-                                        VIDEO_FORMAT_H265,
-                                        m_StreamConfig.width,
-                                        m_StreamConfig.height,
-                                        m_StreamConfig.fps) != DecoderAvailability::Hardware) {
-                emitLaunchWarning(tr("Using software decoding due to your selection to force HEVC without GPU support. This may cause poor streaming performance."));
+                m_Preferences->videoDecoderSelection ==
+                    StreamingPreferences::VDS_AUTO && // Force hardware decoding checked below
+                m_Preferences->videoCodecConfig !=
+                    StreamingPreferences::VCC_AUTO && // Auto VCC is already checked in initialize()
+                getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                                       VIDEO_FORMAT_H265, m_StreamConfig.width,
+                                       m_StreamConfig.height,
+                                       m_StreamConfig.fps) != DecoderAvailability::Hardware) {
+                emitLaunchWarning(
+                    tr("Using software decoding due to your selection to force HEVC without GPU "
+                       "support. This may cause poor streaming performance."));
             }
 
             if (m_Preferences->videoCodecConfig == StreamingPreferences::VCC_FORCE_HEVC) {
@@ -2092,29 +2018,26 @@ bool Session::validateLaunch(SDL_Window* testWindow)
     }
 
     if (!(m_SupportedVideoFormats & ~VIDEO_FORMAT_MASK_H264) &&
-            m_Preferences->videoDecoderSelection == StreamingPreferences::VDS_AUTO &&
-            getDecoderAvailability(testWindow,
-                                   m_Preferences->videoDecoderSelection,
-                                   VIDEO_FORMAT_H264,
-                                   m_StreamConfig.width,
-                                   m_StreamConfig.height,
-                                   m_StreamConfig.fps) != DecoderAvailability::Hardware) {
+        m_Preferences->videoDecoderSelection == StreamingPreferences::VDS_AUTO &&
+        getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection, VIDEO_FORMAT_H264,
+                               m_StreamConfig.width, m_StreamConfig.height,
+                               m_StreamConfig.fps) != DecoderAvailability::Hardware) {
 
         if (m_Preferences->videoCodecConfig == StreamingPreferences::VCC_FORCE_H264) {
-            emitLaunchWarning(tr("Using software decoding due to your selection to force H.264 without GPU support. This may cause poor streaming performance."));
-        }
-        else {
+            emitLaunchWarning(
+                tr("Using software decoding due to your selection to force H.264 without GPU "
+                   "support. This may cause poor streaming performance."));
+        } else {
             if (m_Computer->maxLumaPixelsHEVC == 0 &&
-                    getDecoderAvailability(testWindow,
-                                           m_Preferences->videoDecoderSelection,
-                                           VIDEO_FORMAT_H265,
-                                           m_StreamConfig.width,
-                                           m_StreamConfig.height,
-                                           m_StreamConfig.fps) == DecoderAvailability::Hardware) {
-                emitLaunchWarning(tr("Your host PC and client PC don't support the same video codecs. This may cause poor streaming performance."));
-            }
-            else {
-                emitLaunchWarning(tr("Your client GPU doesn't support H.264 decoding. This may cause poor streaming performance."));
+                getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                                       VIDEO_FORMAT_H265, m_StreamConfig.width,
+                                       m_StreamConfig.height,
+                                       m_StreamConfig.fps) == DecoderAvailability::Hardware) {
+                emitLaunchWarning(tr("Your host PC and client PC don't support the same video "
+                                     "codecs. This may cause poor streaming performance."));
+            } else {
+                emitLaunchWarning(tr("Your client GPU doesn't support H.264 decoding. This may "
+                                     "cause poor streaming performance."));
             }
         }
     }
@@ -2123,61 +2046,67 @@ bool Session::validateLaunch(SDL_Window* testWindow)
         if (m_Preferences->videoCodecConfig == StreamingPreferences::VCC_FORCE_H264) {
             emitLaunchWarning(tr("HDR is not supported using the H.264 codec."));
             m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_10BIT);
-        }
-        else if (!(m_SupportedVideoFormats & VIDEO_FORMAT_MASK_10BIT)) {
-            emitLaunchWarning(tr("This PC's GPU doesn't support 10-bit HEVC or AV1 decoding for HDR streaming."));
+        } else if (!(m_SupportedVideoFormats & VIDEO_FORMAT_MASK_10BIT)) {
+            emitLaunchWarning(
+                tr("This PC's GPU doesn't support 10-bit HEVC or AV1 decoding for HDR streaming."));
         }
         // Check that the server GPU supports HDR
-        else if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport & SCM_MASK_10BIT) == 0) {
+        else if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport &
+                                                                SCM_MASK_10BIT) == 0) {
             emitLaunchWarning(tr("Your host PC doesn't support HDR streaming."));
             m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_10BIT);
-        }
-        else if (m_Preferences->videoCodecConfig != StreamingPreferences::VCC_AUTO) { // Auto was already checked during init
+        } else if (m_Preferences->videoCodecConfig !=
+                   StreamingPreferences::VCC_AUTO) { // Auto was already checked during init
             bool displayedHdrSoftwareDecodeWarning = false;
 
             // Check that the available HDR-capable codecs on the client and server are compatible
-            if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport & SCM_AV1_MAIN10)) {
-                auto da = getDecoderAvailability(testWindow,
-                                                 m_Preferences->videoDecoderSelection,
-                                                 VIDEO_FORMAT_AV1_MAIN10,
-                                                 m_StreamConfig.width,
-                                                 m_StreamConfig.height,
-                                                 m_StreamConfig.fps);
+            if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport &
+                                                               SCM_AV1_MAIN10)) {
+                auto da = getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                                                 VIDEO_FORMAT_AV1_MAIN10, m_StreamConfig.width,
+                                                 m_StreamConfig.height, m_StreamConfig.fps);
                 if (da == DecoderAvailability::None) {
-                    emitLaunchWarning(tr("This PC's GPU doesn't support AV1 Main10 decoding for HDR streaming."));
+                    emitLaunchWarning(
+                        tr("This PC's GPU doesn't support AV1 Main10 decoding for HDR streaming."));
                     m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_AV1_MAIN10);
-                }
-                else if (da == DecoderAvailability::Software &&
-                           m_Preferences->videoDecoderSelection != StreamingPreferences::VDS_FORCE_SOFTWARE &&
+                } else if (da == DecoderAvailability::Software &&
+                           m_Preferences->videoDecoderSelection !=
+                               StreamingPreferences::VDS_FORCE_SOFTWARE &&
                            !displayedHdrSoftwareDecodeWarning) {
-                    emitLaunchWarning(tr("Using software decoding due to your selection to force HDR without GPU support. This may cause poor streaming performance."));
+                    emitLaunchWarning(
+                        tr("Using software decoding due to your selection to force HDR without GPU "
+                           "support. This may cause poor streaming performance."));
                     displayedHdrSoftwareDecodeWarning = true;
                 }
             }
-            if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport & SCM_HEVC_MAIN10)) {
-                auto da = getDecoderAvailability(testWindow,
-                                                 m_Preferences->videoDecoderSelection,
-                                                 VIDEO_FORMAT_H265_MAIN10,
-                                                 m_StreamConfig.width,
-                                                 m_StreamConfig.height,
-                                                 m_StreamConfig.fps);
+            if (m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport &
+                                                               SCM_HEVC_MAIN10)) {
+                auto da = getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                                                 VIDEO_FORMAT_H265_MAIN10, m_StreamConfig.width,
+                                                 m_StreamConfig.height, m_StreamConfig.fps);
                 if (da == DecoderAvailability::None) {
-                    emitLaunchWarning(tr("This PC's GPU doesn't support HEVC Main10 decoding for HDR streaming."));
+                    emitLaunchWarning(tr(
+                        "This PC's GPU doesn't support HEVC Main10 decoding for HDR streaming."));
                     m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_H265_MAIN10);
-                }
-                else if (da == DecoderAvailability::Software &&
-                         m_Preferences->videoDecoderSelection != StreamingPreferences::VDS_FORCE_SOFTWARE &&
-                         !displayedHdrSoftwareDecodeWarning) {
-                    emitLaunchWarning(tr("Using software decoding due to your selection to force HDR without GPU support. This may cause poor streaming performance."));
+                } else if (da == DecoderAvailability::Software &&
+                           m_Preferences->videoDecoderSelection !=
+                               StreamingPreferences::VDS_FORCE_SOFTWARE &&
+                           !displayedHdrSoftwareDecodeWarning) {
+                    emitLaunchWarning(
+                        tr("Using software decoding due to your selection to force HDR without GPU "
+                           "support. This may cause poor streaming performance."));
                     displayedHdrSoftwareDecodeWarning = true;
                 }
             }
         }
 
         // Check for compatibility between server and client codecs
-        if ((m_SupportedVideoFormats & VIDEO_FORMAT_MASK_10BIT) && // Ignore this check if we already failed one above
-            !(m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport) & VIDEO_FORMAT_MASK_10BIT)) {
-            emitLaunchWarning(tr("Your host PC and client PC don't support the same HDR video codecs."));
+        if ((m_SupportedVideoFormats &
+             VIDEO_FORMAT_MASK_10BIT) && // Ignore this check if we already failed one above
+            !(m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport) &
+              VIDEO_FORMAT_MASK_10BIT)) {
+            emitLaunchWarning(
+                tr("Your host PC and client PC don't support the same HDR video codecs."));
             m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_10BIT);
         }
     }
@@ -2186,34 +2115,36 @@ bool Session::validateLaunch(SDL_Window* testWindow)
         if (!(m_Computer->serverCodecModeSupport & SCM_MASK_YUV444)) {
             emitLaunchWarning(tr("Your host PC doesn't support YUV 4:4:4 streaming."));
             m_SupportedVideoFormats.removeByMask(VIDEO_FORMAT_MASK_YUV444);
-        }
-        else {
-            m_SupportedVideoFormats.removeByMask(~m_SupportedVideoFormats.maskByServerCodecModes(m_Computer->serverCodecModeSupport));
+        } else {
+            m_SupportedVideoFormats.removeByMask(~m_SupportedVideoFormats.maskByServerCodecModes(
+                m_Computer->serverCodecModeSupport));
 
             if (!m_SupportedVideoFormats.isEmpty() &&
                 !(m_SupportedVideoFormats.front() & VIDEO_FORMAT_MASK_YUV444)) {
-                emitLaunchWarning(tr("Your host PC doesn't support YUV 4:4:4 streaming for selected video codec."));
-            }
-            else if (m_Preferences->videoDecoderSelection != StreamingPreferences::VDS_FORCE_SOFTWARE) {
+                emitLaunchWarning(tr(
+                    "Your host PC doesn't support YUV 4:4:4 streaming for selected video codec."));
+            } else if (m_Preferences->videoDecoderSelection !=
+                       StreamingPreferences::VDS_FORCE_SOFTWARE) {
                 while (!m_SupportedVideoFormats.isEmpty() &&
                        (m_SupportedVideoFormats.front() & VIDEO_FORMAT_MASK_YUV444) &&
-                       getDecoderAvailability(testWindow,
-                                              m_Preferences->videoDecoderSelection,
-                                              m_SupportedVideoFormats.front(),
-                                              m_StreamConfig.width,
-                                              m_StreamConfig.height,
-                                              m_StreamConfig.fps) != DecoderAvailability::Hardware) {
-                    if (m_Preferences->videoDecoderSelection == StreamingPreferences::VDS_FORCE_HARDWARE) {
+                       getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                                              m_SupportedVideoFormats.front(), m_StreamConfig.width,
+                                              m_StreamConfig.height, m_StreamConfig.fps) !=
+                           DecoderAvailability::Hardware) {
+                    if (m_Preferences->videoDecoderSelection ==
+                        StreamingPreferences::VDS_FORCE_HARDWARE) {
                         m_SupportedVideoFormats.removeFirst();
-                    }
-                    else {
-                        emitLaunchWarning(tr("Using software decoding due to your selection to force YUV 4:4:4 without GPU support. This may cause poor streaming performance."));
+                    } else {
+                        emitLaunchWarning(
+                            tr("Using software decoding due to your selection to force YUV 4:4:4 "
+                               "without GPU support. This may cause poor streaming performance."));
                         break;
                     }
                 }
                 if (!m_SupportedVideoFormats.isEmpty() &&
                     !(m_SupportedVideoFormats.front() & VIDEO_FORMAT_MASK_YUV444)) {
-                    emitLaunchWarning(tr("This PC's GPU doesn't support YUV 4:4:4 decoding for selected video codec."));
+                    emitLaunchWarning(tr("This PC's GPU doesn't support YUV 4:4:4 decoding for "
+                                         "selected video codec."));
                 }
             }
         }
@@ -2233,22 +2164,26 @@ bool Session::validateLaunch(SDL_Window* testWindow)
     bool audioTestPassed = testAudio(m_StreamConfig.audioConfiguration);
 
     // Gracefully degrade to stereo if surround sound doesn't work
-    if (!audioTestPassed && CHANNEL_COUNT_FROM_AUDIO_CONFIGURATION(m_StreamConfig.audioConfiguration) > 2) {
+    if (!audioTestPassed &&
+        CHANNEL_COUNT_FROM_AUDIO_CONFIGURATION(m_StreamConfig.audioConfiguration) > 2) {
         audioTestPassed = testAudio(AUDIO_CONFIGURATION_STEREO);
         if (audioTestPassed) {
             m_StreamConfig.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
-            emitLaunchWarning(tr("Your selected surround sound setting is not supported by the current audio device."));
+            emitLaunchWarning(tr("Your selected surround sound setting is not supported by the "
+                                 "current audio device."));
         }
     }
 
     // If nothing worked, warn the user that audio will not work
     if (!audioTestPassed) {
-        emitLaunchWarning(tr("Failed to open audio device. Audio will be unavailable during this session."));
+        emitLaunchWarning(
+            tr("Failed to open audio device. Audio will be unavailable during this session."));
     }
 
     // Check for unmapped gamepads
     if (!SdlInputHandler::getUnmappedGamepads().isEmpty()) {
-        emitLaunchWarning(tr("An attached gamepad has no mapping and won't be usable. Visit the Moonlight help to resolve this."));
+        emitLaunchWarning(tr("An attached gamepad has no mapping and won't be usable. Visit the "
+                             "Moonlight help to resolve this."));
     }
 
     // If we removed all codecs with the checks above, use H.264 as the codec of last resort.
@@ -2262,32 +2197,38 @@ bool Session::validateLaunch(SDL_Window* testWindow)
     //
     // However, if we aren't using Nvidia hosting software, don't assume anything about
     // encoding capabilities by using HEVC Main 10 support. It will likely be wrong.
-    if ((m_StreamConfig.width > 4096 || m_StreamConfig.height > 4096) && m_Computer->isNvidiaServerSoftware) {
-        // Pascal added support for 8K HEVC encoding support. Maxwell 2 could encode HEVC but only up to 4K.
-        // We can't directly identify Pascal, but we can look for HEVC Main10 which was added in the same generation.
-        if (m_Computer->maxLumaPixelsHEVC == 0 || !(m_Computer->serverCodecModeSupport & SCM_HEVC_MAIN10)) {
-            emit displayLaunchError(tr("Your host PC's GPU doesn't support streaming video resolutions over 4K."));
+    if ((m_StreamConfig.width > 4096 || m_StreamConfig.height > 4096) &&
+        m_Computer->isNvidiaServerSoftware) {
+        // Pascal added support for 8K HEVC encoding support. Maxwell 2 could encode HEVC but only
+        // up to 4K. We can't directly identify Pascal, but we can look for HEVC Main10 which was
+        // added in the same generation.
+        if (m_Computer->maxLumaPixelsHEVC == 0 ||
+            !(m_Computer->serverCodecModeSupport & SCM_HEVC_MAIN10)) {
+            emit displayLaunchError(
+                tr("Your host PC's GPU doesn't support streaming video resolutions over 4K."));
             return false;
-        }
-        else if ((m_SupportedVideoFormats & ~VIDEO_FORMAT_MASK_H264) == 0) {
-            emit displayLaunchError(tr("Video resolutions over 4K are not supported by the H.264 codec."));
+        } else if ((m_SupportedVideoFormats & ~VIDEO_FORMAT_MASK_H264) == 0) {
+            emit displayLaunchError(
+                tr("Video resolutions over 4K are not supported by the H.264 codec."));
             return false;
         }
     }
 
     if (m_Preferences->videoDecoderSelection == StreamingPreferences::VDS_FORCE_HARDWARE &&
-            !(m_SupportedVideoFormats & VIDEO_FORMAT_MASK_10BIT) && // HDR was already checked for hardware decode support above
-            getDecoderAvailability(testWindow,
-                                   m_Preferences->videoDecoderSelection,
-                                   m_SupportedVideoFormats.front(),
-                                   m_StreamConfig.width,
-                                   m_StreamConfig.height,
-                                   m_StreamConfig.fps) != DecoderAvailability::Hardware) {
+        !(m_SupportedVideoFormats &
+          VIDEO_FORMAT_MASK_10BIT) && // HDR was already checked for hardware decode support above
+        getDecoderAvailability(testWindow, m_Preferences->videoDecoderSelection,
+                               m_SupportedVideoFormats.front(), m_StreamConfig.width,
+                               m_StreamConfig.height,
+                               m_StreamConfig.fps) != DecoderAvailability::Hardware) {
         if (m_Preferences->videoCodecConfig == StreamingPreferences::VCC_AUTO) {
-            emit displayLaunchError(tr("Your selection to force hardware decoding cannot be satisfied due to missing hardware decoding support on this PC's GPU."));
-        }
-        else {
-            emit displayLaunchError(tr("Your codec selection and force hardware decoding setting are not compatible. This PC's GPU lacks support for decoding your chosen codec."));
+            emit displayLaunchError(
+                tr("Your selection to force hardware decoding cannot be satisfied due to missing "
+                   "hardware decoding support on this PC's GPU."));
+        } else {
+            emit displayLaunchError(
+                tr("Your codec selection and force hardware decoding setting are not compatible. "
+                   "This PC's GPU lacks support for decoding your chosen codec."));
         }
 
         // Fail the launch, because we won't manage to get a decoder for the actual stream
@@ -2307,12 +2248,10 @@ bool Session::validateLaunch(SDL_Window* testWindow)
     return true;
 }
 
-
 class DeferredSessionCleanupTask : public QRunnable
 {
 public:
-    DeferredSessionCleanupTask(Session* session) :
-        m_Session(session) {}
+    DeferredSessionCleanupTask(Session* session) : m_Session(session) {}
 
 private:
     virtual ~DeferredSessionCleanupTask() override
@@ -2329,14 +2268,12 @@ private:
     {
         // Only quit the running app if our session terminated gracefully
         bool shouldQuit =
-                !m_Session->m_UnexpectedTermination &&
-                m_Session->m_Preferences->quitAppAfter;
+            !m_Session->m_UnexpectedTermination && m_Session->m_Preferences->quitAppAfter;
 
         // Notify the UI
         if (shouldQuit) {
             emit m_Session->quitStarting();
-        }
-        else {
+        } else {
             emit m_Session->sessionFinished(m_Session->m_PortTestResults);
         }
 
@@ -2346,7 +2283,8 @@ private:
         SDL_assert(m_Session->m_VideoDecoder == nullptr);
 
         // Finish cleanup of the connection state
-        QMetaObject::invokeMethod(m_Session, &Session::stopMicrophone, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(m_Session, &Session::stopMicrophone,
+                                  Qt::BlockingQueuedConnection);
         if (m_Session->m_DualSenseHapticsRenderer != nullptr) {
             m_Session->m_DualSenseHapticsRenderer->setControllerTarget(-1);
         }
@@ -2379,8 +2317,7 @@ private:
     Session* m_Session;
 };
 
-void Session::getWindowDimensions(int& x, int& y,
-                                  int& width, int& height)
+void Session::getWindowDimensions(int& x, int& y, int& width, int& height)
 {
     int displayIndex = 0;
 
@@ -2398,7 +2335,7 @@ void Session::getWindowDimensions(int& x, int& y,
 #ifdef Q_OS_WIN32
                 QRect displayRect;
                 const bool hasNativeDisplayRect =
-                        qtWindowNativeMonitorBounds(m_QtWindow, displayRect);
+                    qtWindowNativeMonitorBounds(m_QtWindow, displayRect);
                 if (!hasNativeDisplayRect) {
                     displayRect = screen->geometry();
                 }
@@ -2406,43 +2343,37 @@ void Session::getWindowDimensions(int& x, int& y,
                 QRect displayRect = screen->geometry();
 #endif
 
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Qt UI screen is at (%d,%d) %dx%d",
-                            displayRect.x(), displayRect.y(),
-                            displayRect.width(), displayRect.height());
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Qt UI screen is at (%d,%d) %dx%d",
+                            displayRect.x(), displayRect.y(), displayRect.width(),
+                            displayRect.height());
                 for (int i = 0; i < SDL_GetNumVideoDisplays(); i++) {
                     SDL_Rect displayBounds;
 
                     if (SDL_GetDisplayBounds(i, &displayBounds) == 0) {
 #ifdef Q_OS_WIN32
                         const bool matchesDisplay = hasNativeDisplayRect
-                                ? (displayBounds.x == displayRect.x() &&
-                                   displayBounds.y == displayRect.y() &&
-                                   displayBounds.w == displayRect.width() &&
-                                   displayBounds.h == displayRect.height())
-                                : (displayBounds.x == displayRect.x() &&
-                                   displayBounds.y == displayRect.y());
+                                                        ? (displayBounds.x == displayRect.x() &&
+                                                           displayBounds.y == displayRect.y() &&
+                                                           displayBounds.w == displayRect.width() &&
+                                                           displayBounds.h == displayRect.height())
+                                                        : (displayBounds.x == displayRect.x() &&
+                                                           displayBounds.y == displayRect.y());
 #else
-                        const bool matchesDisplay =
-                                displayBounds.x == displayRect.x() &&
-                                displayBounds.y == displayRect.y();
+                        const bool matchesDisplay = displayBounds.x == displayRect.x() &&
+                                                    displayBounds.y == displayRect.y();
 #endif
                         if (matchesDisplay) {
                             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                                        "SDL found matching display %d",
-                                        i);
+                                        "SDL found matching display %d", i);
                             displayIndex = i;
                             break;
                         }
-                    }
-                    else {
+                    } else {
                         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                                    "SDL_GetDisplayBounds(%d) failed: %s",
-                                    i, SDL_GetError());
+                                    "SDL_GetDisplayBounds(%d) failed: %s", i, SDL_GetError());
                     }
                 }
-            }
-            else {
+            } else {
                 SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                             "Qt window is not associated with a QScreen!");
             }
@@ -2452,8 +2383,7 @@ void Session::getWindowDimensions(int& x, int& y,
     SDL_Rect usableBounds;
     if (SDL_GetDisplayUsableBounds(displayIndex, &usableBounds) == 0) {
         // If the stream resolution fits within the usable display area, use it directly
-        if (m_StreamConfig.width <= usableBounds.w &&
-            m_StreamConfig.height <= usableBounds.h) {
+        if (m_StreamConfig.width <= usableBounds.w && m_StreamConfig.height <= usableBounds.h) {
             width = m_StreamConfig.width;
             height = m_StreamConfig.height;
         } else {
@@ -2463,18 +2393,16 @@ void Session::getWindowDimensions(int& x, int& y,
             src.w = m_StreamConfig.width;
             src.h = m_StreamConfig.height;
 
-            dst.w = ((int)(usableBounds.w * 0.80f)) & ~0x1;  // even width
-            dst.h = ((int)(usableBounds.h * 0.80f)) & ~0x1;  // even height
+            dst.w = ((int)(usableBounds.w * 0.80f)) & ~0x1; // even width
+            dst.h = ((int)(usableBounds.h * 0.80f)) & ~0x1; // even height
 
             StreamUtils::scaleSourceToDestinationSurface(&src, &dst);
 
             width = dst.w;
             height = dst.h;
         }
-    }
-    else {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "SDL_GetDisplayUsableBounds() failed: %s",
+    } else {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_GetDisplayUsableBounds() failed: %s",
                      SDL_GetError());
 
         width = m_StreamConfig.width;
@@ -2507,10 +2435,8 @@ void Session::updateOptimalWindowDisplayMode()
                 return;
             }
         }
-    }
-    else {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "SDL_GetDesktopDisplayMode() failed: %s",
+    } else {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "SDL_GetDesktopDisplayMode() failed: %s",
                     SDL_GetError());
         return;
     }
@@ -2537,8 +2463,8 @@ void Session::updateOptimalWindowDisplayMode()
                 if (mode.w == desktopMode.w && mode.h == desktopMode.h &&
                     mode.refresh_rate % m_StreamConfig.fps == 0) {
                     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                                "Found display mode with desktop resolution: %dx%dx%d",
-                                mode.w, mode.h, mode.refresh_rate);
+                                "Found display mode with desktop resolution: %dx%dx%d", mode.w,
+                                mode.h, mode.refresh_rate);
                     if (mode.refresh_rate > bestMode.refresh_rate) {
                         bestMode = mode;
                     }
@@ -2560,12 +2486,14 @@ void Session::updateOptimalWindowDisplayMode()
             if (SDL_GetDisplayMode(displayIndex, i, &mode) == 0) {
                 float modeAspectRatio = (float)mode.w / (float)mode.h;
                 if (mode.w >= m_ActiveVideoWidth && mode.h >= m_ActiveVideoHeight &&
-                        mode.refresh_rate % m_StreamConfig.fps == 0) {
+                    mode.refresh_rate % m_StreamConfig.fps == 0) {
                     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                                "Found display mode with video resolution: %dx%dx%d",
-                                mode.w, mode.h, mode.refresh_rate);
+                                "Found display mode with video resolution: %dx%dx%d", mode.w,
+                                mode.h, mode.refresh_rate);
                     if (mode.refresh_rate >= bestMode.refresh_rate &&
-                            (bestModeAspectRatio == 0 || fabs(videoAspectRatio - modeAspectRatio) <= fabs(videoAspectRatio - bestModeAspectRatio))) {
+                        (bestModeAspectRatio == 0 ||
+                         fabs(videoAspectRatio - modeAspectRatio) <=
+                             fabs(videoAspectRatio - bestModeAspectRatio))) {
                         bestMode = mode;
                         bestModeAspectRatio = modeAspectRatio;
                     }
@@ -2587,9 +2515,8 @@ void Session::updateOptimalWindowDisplayMode()
     if ((SDL_GetWindowFlags(m_Window) & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN) {
         // Only print when the window is actually in full-screen exclusive mode,
         // otherwise we're not actually using the mode we've set here
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Chosen best display mode: %dx%dx%d",
-                    bestMode.w, bestMode.h, bestMode.refresh_rate);
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Chosen best display mode: %dx%dx%d", bestMode.w,
+                    bestMode.h, bestMode.refresh_rate);
     }
 
     SDL_SetWindowDisplayMode(m_Window, &bestMode);
@@ -2764,8 +2691,10 @@ void Session::syncWaylandSdlWindowState()
 void Session::showQtOverlayMenu(std::optional<QPoint> pointerGlobalPosition,
                                 bool closeWhenPointerOutside)
 {
-    if (!m_MenuPanel || m_MenuPanel->isMenuVisible() || m_MenuPanel->isClosing()) return;
-    if (!isStreamingWindowVisible()) return;
+    if (!m_MenuPanel || m_MenuPanel->isMenuVisible() || m_MenuPanel->isClosing())
+        return;
+    if (!isStreamingWindowVisible())
+        return;
 
     // Wait for decoder initialization on Wayland.
     if (m_WaylandStreamWindow != nullptr && m_VideoDecoder == nullptr) {
@@ -2812,32 +2741,28 @@ void Session::showQtOverlayMenu(std::optional<QPoint> pointerGlobalPosition,
     m_MenuPanel->updateBitrateState(m_Preferences->bitrateKbps);
     m_MenuPanel->updateGamepadMouseState(m_InputHandler->isMouseEmulationActive());
     m_MenuPanel->updateMenuPositionState(
-            menuPlacementActionForPreference(m_Preferences->overlayMenuPosition));
+        menuPlacementActionForPreference(m_Preferences->overlayMenuPosition));
     updateFileMappingMenuState();
     updateRemoteUsbMenuState();
 
     // Show menu based on user preference
     switch (m_Preferences->overlayMenuPosition) {
     case StreamingPreferences::OMP_LEFT_EDGE:
-        m_MenuPanel->showAtLeftEdge(parentRect.x(), parentRect.y(),
-                                    parentRect.width(), parentRect.height(),
-                                    pointerGlobalPosition,
+        m_MenuPanel->showAtLeftEdge(parentRect.x(), parentRect.y(), parentRect.width(),
+                                    parentRect.height(), pointerGlobalPosition,
                                     closeWhenPointerOutside);
         break;
     case StreamingPreferences::OMP_TOP_EDGE:
-        m_MenuPanel->showAtTopEdge(parentRect.x(), parentRect.y(),
-                                   parentRect.width(), parentRect.height(),
-                                   pointerGlobalPosition,
+        m_MenuPanel->showAtTopEdge(parentRect.x(), parentRect.y(), parentRect.width(),
+                                   parentRect.height(), pointerGlobalPosition,
                                    closeWhenPointerOutside);
         break;
-    case StreamingPreferences::OMP_BUTTON:
-    {
+    case StreamingPreferences::OMP_BUTTON: {
         // Open next to the current button position, including after the user drags it.
         const QPoint menuPosition = pointerGlobalPosition.value_or(
-                m_MenuButton ? m_MenuButton->geometry().center() : QCursor::pos());
-        m_MenuPanel->showAtCursor(parentRect.x(), parentRect.y(),
-                                  parentRect.width(), parentRect.height(),
-                                  menuPosition,
+            m_MenuButton ? m_MenuButton->geometry().center() : QCursor::pos());
+        m_MenuPanel->showAtCursor(parentRect.x(), parentRect.y(), parentRect.width(),
+                                  parentRect.height(), menuPosition,
                                   closeWhenPointerOutside && pointerGlobalPosition.has_value());
         // Hide button while menu is visible
         if (m_MenuButton) {
@@ -2847,28 +2772,28 @@ void Session::showQtOverlayMenu(std::optional<QPoint> pointerGlobalPosition,
     }
     case StreamingPreferences::OMP_RIGHT_EDGE:
     default:
-        m_MenuPanel->showAtRightEdge(parentRect.x(), parentRect.y(),
-                                     parentRect.width(), parentRect.height(),
-                                     pointerGlobalPosition,
+        m_MenuPanel->showAtRightEdge(parentRect.x(), parentRect.y(), parentRect.width(),
+                                     parentRect.height(), pointerGlobalPosition,
                                      closeWhenPointerOutside);
         break;
     }
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Qt overlay menu shown at (%d,%d) %dx%d",
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Qt overlay menu shown at (%d,%d) %dx%d",
                 parentRect.x(), parentRect.y(), parentRect.width(), parentRect.height());
 }
 
 void Session::hideQtOverlayMenu()
 {
-    if (!m_MenuPanel || !m_MenuPanel->isMenuVisible()) return;
+    if (!m_MenuPanel || !m_MenuPanel->isMenuVisible())
+        return;
     m_MenuPanel->closeMenu();
     // Note: close callback handles mouse capture restore
 }
 
 void Session::toggleQtOverlayMenu()
 {
-    if (!m_MenuPanel) return;
+    if (!m_MenuPanel)
+        return;
 
     if (m_MenuPanel->isMenuVisible()) {
         hideQtOverlayMenu();
@@ -2948,8 +2873,8 @@ void Session::syncQtOverlayWindowsWithSdlWindowState()
 
     const QRect parentRect = qtOverlayParentGeometry();
     if (parentRect.isValid()) {
-        m_MenuButton->showButton(parentRect.x(), parentRect.y(),
-                                 parentRect.width(), parentRect.height());
+        m_MenuButton->showButton(parentRect.x(), parentRect.y(), parentRect.width(),
+                                 parentRect.height());
     }
 }
 
@@ -2998,38 +2923,31 @@ void Session::dispatchQtMenuAction(OverlayMenuPanel::MenuAction action)
         break;
 
     case OverlayMenuPanel::MenuAction::ShowHostFiles:
-        appendFileMappingDiagnostic(
-                QStringLiteral("overlay.click_host_files"),
-                QStringLiteral("state=%1 detail=%2 mount_path=%3")
-                        .arg(fileMappingStateName(m_FileMappingState),
-                             m_FileMappingDetail,
-                             m_FileMappingMountPath),
-                m_Computer ? m_Computer->uuid : QString(),
-                m_FileMappingSessionId);
+        appendFileMappingDiagnostic(QStringLiteral("overlay.click_host_files"),
+                                    QStringLiteral("state=%1 detail=%2 mount_path=%3")
+                                        .arg(fileMappingStateName(m_FileMappingState),
+                                             m_FileMappingDetail, m_FileMappingMountPath),
+                                    m_Computer ? m_Computer->uuid : QString(),
+                                    m_FileMappingSessionId);
         if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Checking ||
             m_FileMappingState == OverlayMenuPanel::FileMappingState::Unknown) {
             showStreamingToast(tr("Checking host file sharing..."), 2000);
-        }
-        else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Mounting) {
+        } else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Mounting) {
             showStreamingToast(tr("Preparing host files..."), 2000);
-        }
-        else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Open &&
-                 !m_FileMappingMountPath.isEmpty()) {
+        } else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Open &&
+                   !m_FileMappingMountPath.isEmpty()) {
             openFileMappingMountPath();
             showStreamingToast(tr("Opening host files..."), 2000);
-        }
-        else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Available) {
+        } else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Available) {
             startFileMappingMount();
-        }
-        else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Error ||
-                 m_FileMappingState == OverlayMenuPanel::FileMappingState::Unavailable) {
+        } else if (m_FileMappingState == OverlayMenuPanel::FileMappingState::Error ||
+                   m_FileMappingState == OverlayMenuPanel::FileMappingState::Unavailable) {
             showStreamingToast(m_FileMappingToast.isEmpty()
-                               ? tr("Host file sharing is not available. Retrying...")
-                               : m_FileMappingToast + tr(" Retrying..."),
+                                   ? tr("Host file sharing is not available. Retrying...")
+                                   : m_FileMappingToast + tr(" Retrying..."),
                                4500);
             startFileMappingUxProbe();
-        }
-        else {
+        } else {
             showStreamingToast(tr("Host file sharing is not available."), 3000);
         }
         return;
@@ -3042,8 +2960,7 @@ void Session::dispatchQtMenuAction(OverlayMenuPanel::MenuAction action)
 
     // --- Gamepad mouse emulation toggle ---
     // Immediately activates/deactivates mouse emulation on the connected gamepad
-    case OverlayMenuPanel::MenuAction::ToggleGamepadMouse:
-    {
+    case OverlayMenuPanel::MenuAction::ToggleGamepadMouse: {
         if (m_InputHandler) {
             bool nowActive = m_InputHandler->toggleGamepadMouseEmulation();
             if (m_MenuPanel) {
@@ -3062,32 +2979,28 @@ void Session::dispatchQtMenuAction(OverlayMenuPanel::MenuAction action)
         // Developer-only integration boundary: transfer capture ownership,
         // then delegate all test UI and replay behavior to StylusReplayTest.
         m_WasCapturedBeforeStylusReplayPanel =
-                m_WasCapturedBeforeStylusReplayPanel || m_WasCapturedBeforeMenu;
+            m_WasCapturedBeforeStylusReplayPanel || m_WasCapturedBeforeMenu;
         m_WasCapturedBeforeMenu = false;
         if (m_StylusReplayTest) {
             const QRect parentRect = qtOverlayParentGeometry();
             if (parentRect.isValid()) {
                 m_StylusReplayTest->requestShow(parentRect);
-            }
-            else {
+            } else {
                 restoreCaptureAfterStylusReplayPanel();
             }
-        }
-        else {
+        } else {
             restoreCaptureAfterStylusReplayPanel();
         }
         return;
 #endif
 
     // --- Runtime orientation change ---
-    case OverlayMenuPanel::MenuAction::SetLandscape:
-    {
+    case OverlayMenuPanel::MenuAction::SetLandscape: {
         requestRuntimeOrientationChange(false);
         showStreamingToast(tr("Orientation: Landscape"));
         return;
     }
-    case OverlayMenuPanel::MenuAction::SetPortrait:
-    {
+    case OverlayMenuPanel::MenuAction::SetPortrait: {
         requestRuntimeOrientationChange(true);
         showStreamingToast(tr("Orientation: Portrait"));
         return;
@@ -3097,8 +3010,7 @@ void Session::dispatchQtMenuAction(OverlayMenuPanel::MenuAction action)
         return;
     }
 
-    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                "Qt overlay menu action: %d", (int)action);
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Qt overlay menu action: %d", (int)action);
     m_InputHandler->performSpecialKeyCombo(combo);
 
     // Restore mouse capture after window-state-changing actions complete
@@ -3146,14 +3058,14 @@ void Session::restoreCaptureAfterStylusReplayPanel()
 
 void Session::showStreamingToast(const QString& message, int durationMs)
 {
-    if (!m_Toast) return;
+    if (!m_Toast)
+        return;
 
     const QRect parentRect = qtOverlayParentGeometry();
     if (!parentRect.isValid()) {
         return;
     }
-    m_Toast->showToast(parentRect.x(), parentRect.y(),
-                       parentRect.width(), parentRect.height(),
+    m_Toast->showToast(parentRect.x(), parentRect.y(), parentRect.width(), parentRect.height(),
                        message, durationMs);
 }
 
@@ -3186,36 +3098,30 @@ bool Session::openFileMappingMountPath()
 {
     if (m_FileMappingMountPath.isEmpty()) {
         appendFileMappingDiagnostic(
-                QStringLiteral("finder_reveal.skip"),
-                QStringLiteral("empty_mount_path"),
-                m_Computer ? m_Computer->uuid : QString(),
-                m_FileMappingSessionId);
+            QStringLiteral("finder_reveal.skip"), QStringLiteral("empty_mount_path"),
+            m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
         return false;
     }
 
     const QString markerPath = QDir(m_FileMappingMountPath).filePath(QStringLiteral("README.txt"));
     appendFileMappingDiagnostic(
-            QStringLiteral("finder_reveal.start"),
-            QStringLiteral("mount_path=%1 marker=%2 marker_exists=%3")
-                    .arg(m_FileMappingMountPath,
-                         markerPath,
-                         QFileInfo::exists(markerPath) ? QStringLiteral("true") : QStringLiteral("false")),
-            m_Computer ? m_Computer->uuid : QString(),
-            m_FileMappingSessionId);
+        QStringLiteral("finder_reveal.start"),
+        QStringLiteral("mount_path=%1 marker=%2 marker_exists=%3")
+            .arg(m_FileMappingMountPath, markerPath,
+                 QFileInfo::exists(markerPath) ? QStringLiteral("true") : QStringLiteral("false")),
+        m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
 
 #if defined(Q_OS_MACOS)
     if (QFileInfo::exists(markerPath) &&
-            QProcess::startDetached(QStringLiteral("/usr/bin/open"),
-                                    { QStringLiteral("-R"),
-                                      markerPath })) {
+        QProcess::startDetached(QStringLiteral("/usr/bin/open"),
+                                { QStringLiteral("-R"), markerPath })) {
         appendFileMappingDiagnostic(
             QStringLiteral("finder_reveal.open_r"),
             QStringLiteral("launched=true navigation_verified=false marker=%1").arg(markerPath),
             m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
         return true;
     }
-    if (QProcess::startDetached(QStringLiteral("/usr/bin/open"),
-                                { m_FileMappingMountPath })) {
+    if (QProcess::startDetached(QStringLiteral("/usr/bin/open"), { m_FileMappingMountPath })) {
         appendFileMappingDiagnostic(
             QStringLiteral("finder_reveal.open_folder"),
             QStringLiteral("launched=true navigation_verified=false mount_path=%1")
@@ -3267,8 +3173,7 @@ bool Session::openFileMappingMountPath()
 void Session::requestRuntimeOrientationChange(bool portrait)
 {
     if (!m_Computer) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Cannot change orientation: no m_Computer");
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Cannot change orientation: no m_Computer");
         return;
     }
 
@@ -3277,55 +3182,39 @@ void Session::requestRuntimeOrientationChange(bool portrait)
 
         QUrl url = http.m_BaseUrlHttp;
         url.setPort(59723);
-        url.setPath(
-                portrait ?
-                "/api/orientation/PORTRAIT" :
-                "/api/orientation/LANDSCAPE");
+        url.setPath(portrait ? "/api/orientation/PORTRAIT" : "/api/orientation/LANDSCAPE");
 
         QNetworkAccessManager nam;
         QNetworkRequest request(url);
-        request.setHeader(QNetworkRequest::ContentTypeHeader,
-                          "text/plain");
+        request.setHeader(QNetworkRequest::ContentTypeHeader, "text/plain");
 
         QEventLoop loop;
-        QNetworkReply* reply =
-                nam.post(request, QByteArray());
+        QNetworkReply* reply = nam.post(request, QByteArray());
 
-        QObject::connect(reply,
-                         &QNetworkReply::finished,
-                         &loop,
-                         &QEventLoop::quit);
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
 
         loop.exec();
 
         if (reply->error() != QNetworkReply::NoError) {
-            throw QtNetworkReplyException(
-                    reply->error(),
-                    reply->errorString());
+            throw QtNetworkReplyException(reply->error(), reply->errorString());
         }
 
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Orientation changed to %s",
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Orientation changed to %s",
                     portrait ? "PORTRAIT" : "LANDSCAPE");
 
         reply->deleteLater();
-    }
-    catch (const QtNetworkReplyException& e) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "Orientation change failed (Network): %s",
+    } catch (const QtNetworkReplyException& e) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Orientation change failed (Network): %s",
                      e.toQString().toUtf8().constData());
-    }
-    catch (...) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "Orientation change failed: unknown error");
+    } catch (...) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Orientation change failed: unknown error");
     }
 }
 
 void Session::requestRuntimeBitrateChange(int bitrateKbps)
 {
     if (!m_Computer) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Cannot change runtime bitrate: no m_Computer");
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Cannot change runtime bitrate: no m_Computer");
         return;
     }
 
@@ -3364,40 +3253,28 @@ void Session::startRuntimeBitrateWorker()
         }
     }
 
-    auto bitrateToApply = std::make_shared<int>(
-        m_PendingRuntimeBitrateKbps.exchange(0, std::memory_order_acq_rel));
+    auto bitrateToApply =
+        std::make_shared<int>(m_PendingRuntimeBitrateKbps.exchange(0, std::memory_order_acq_rel));
     auto appliedBitrate = std::make_shared<std::atomic_int>(-1);
 
-    auto worker = QThread::create([bitrateToApply, appliedBitrate, address, httpsPort,
-                                   uuid, certificate, clientname] {
+    auto worker = QThread::create([bitrateToApply, appliedBitrate, address, httpsPort, uuid,
+                                   certificate, clientname] {
         try {
             NvHTTP http(address, httpsPort, certificate, true, nullptr, uuid);
-            QString args = QString("bitrate=%1&clientname=%2")
-                               .arg(*bitrateToApply)
-                               .arg(clientname);
-            QString response = http.openConnectionToString(
-                http.m_BaseUrlHttps,
-                "bitrate",
-                args,
-                5000,
-                NvHTTP::NVLL_VERBOSE);
-            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                        "Runtime bitrate change to %d kbps: %s",
-                        *bitrateToApply,
-                        response.toUtf8().constData());
+            QString args = QString("bitrate=%1&clientname=%2").arg(*bitrateToApply).arg(clientname);
+            QString response = http.openConnectionToString(http.m_BaseUrlHttps, "bitrate", args,
+                                                           5000, NvHTTP::NVLL_VERBOSE);
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Runtime bitrate change to %d kbps: %s",
+                        *bitrateToApply, response.toUtf8().constData());
             appliedBitrate->store(*bitrateToApply);
-        }
-        catch (const GfeHttpResponseException& e) {
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                         "Runtime bitrate change failed (HTTP): %s",
+        } catch (const GfeHttpResponseException& e) {
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Runtime bitrate change failed (HTTP): %s",
                          e.toQString().toUtf8().constData());
-        }
-        catch (const QtNetworkReplyException& e) {
+        } catch (const QtNetworkReplyException& e) {
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                          "Runtime bitrate change failed (Network): %s",
                          e.toQString().toUtf8().constData());
-        }
-        catch (...) {
+        } catch (...) {
             SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                          "Runtime bitrate change failed: unknown error");
         }
@@ -3406,15 +3283,13 @@ void Session::startRuntimeBitrateWorker()
         const int applied = appliedBitrate->load();
         if (applied > 0) {
             m_AbrCurrentBitrateKbps->store(applied);
-            showStreamingToast(tr("Bitrate: %1").arg(
-                    OverlayMenuPanel::formatBitrateKbps(applied)));
+            showStreamingToast(tr("Bitrate: %1").arg(OverlayMenuPanel::formatBitrateKbps(applied)));
         }
         // Commits that landed mid-flight are still pending; apply the
         // newest one before going idle.
         if (m_PendingRuntimeBitrateKbps.load(std::memory_order_acquire) != 0) {
             startRuntimeBitrateWorker();
-        }
-        else {
+        } else {
             m_RuntimeBitrateInFlight.store(false, std::memory_order_release);
         }
     });
@@ -3440,14 +3315,10 @@ void Session::startSunshineAbr()
             return;
         }
 
-        QJsonObject configResponse = http.configureAbr(true,
-                                                       0,
-                                                       m_Preferences->bitrateKbps,
-                                                       "balanced",
-                                                       2000);
+        QJsonObject configResponse =
+            http.configureAbr(true, 0, m_Preferences->bitrateKbps, "balanced", 2000);
         if (!configResponse.value("success").toBool(false)) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Sunshine ABR configure rejected by host");
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Sunshine ABR configure rejected by host");
             return;
         }
 
@@ -3458,8 +3329,7 @@ void Session::startSunshineAbr()
         const RTP_VIDEO_STATS* videoStats = LiGetRTPVideoStats();
         if (videoStats != nullptr) {
             memcpy(&m_LastAbrVideoStats, videoStats, sizeof(m_LastAbrVideoStats));
-        }
-        else {
+        } else {
             memset(&m_LastAbrVideoStats, 0, sizeof(m_LastAbrVideoStats));
         }
 
@@ -3468,18 +3338,11 @@ void Session::startSunshineAbr()
 
         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                     "Sunshine ABR enabled: initial=%d Kbps, max=%d Kbps, hostMax=%d Kbps",
-                    initialBitrate,
-                    configResponse.value("maxBitrate").toInt(0),
-                    hostMaxBitrate);
-    }
-    catch (const std::exception& e) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Sunshine ABR unavailable: %s",
-                    e.what());
-    }
-    catch (...) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Sunshine ABR unavailable: unknown error");
+                    initialBitrate, configResponse.value("maxBitrate").toInt(0), hostMaxBitrate);
+    } catch (const std::exception& e) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Sunshine ABR unavailable: %s", e.what());
+    } catch (...) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Sunshine ABR unavailable: unknown error");
     }
 }
 
@@ -3495,25 +3358,19 @@ void Session::stopSunshineAbr()
     try {
         NvHTTP http(m_Computer);
         http.configureAbr(false, 0, 0, "balanced", 1000);
-    }
-    catch (const std::exception& e) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Sunshine ABR disable failed: %s",
-                    e.what());
-    }
-    catch (...) {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Sunshine ABR disable failed: unknown error");
+    } catch (const std::exception& e) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Sunshine ABR disable failed: %s", e.what());
+    } catch (...) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Sunshine ABR disable failed: unknown error");
     }
 }
 
 void Session::startFileMappingUxProbe()
 {
     appendFileMappingDiagnostic(
-            QStringLiteral("ux_probe.request"),
-            QStringLiteral("current_state=%1").arg(fileMappingStateName(m_FileMappingState)),
-            m_Computer ? m_Computer->uuid : QString(),
-            m_FileMappingSessionId);
+        QStringLiteral("ux_probe.request"),
+        QStringLiteral("current_state=%1").arg(fileMappingStateName(m_FileMappingState)),
+        m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
 
     m_FileMappingState = OverlayMenuPanel::FileMappingState::Checking;
     m_FileMappingDetail = tr("Checking");
@@ -3525,11 +3382,8 @@ void Session::startFileMappingUxProbe()
         m_FileMappingState = OverlayMenuPanel::FileMappingState::Unavailable;
         m_FileMappingDetail = tr("Unavailable");
         m_FileMappingToast = tr("Host file sharing is not available.");
-        appendFileMappingDiagnostic(
-                QStringLiteral("ux_probe.no_computer"),
-                m_FileMappingToast,
-                QString(),
-                m_FileMappingSessionId);
+        appendFileMappingDiagnostic(QStringLiteral("ux_probe.no_computer"), m_FileMappingToast,
+                                    QString(), m_FileMappingSessionId);
         updateFileMappingMenuState();
         return;
     }
@@ -3541,9 +3395,7 @@ void Session::startFileMappingUxProbe()
     }
 
     m_FileMappingProbeState = std::make_shared<FileMappingUx::ProbeState>();
-    FileMappingUx::startCapabilityProbe(std::move(computerSnapshot),
-                                        m_FileMappingProbeState,
-                                        2500);
+    FileMappingUx::startCapabilityProbe(std::move(computerSnapshot), m_FileMappingProbeState, 2500);
 }
 
 void Session::processFileMappingUxProbeResult()
@@ -3570,9 +3422,9 @@ void Session::processFileMappingUxProbeResult()
         diagnosticsPath = m_FileMappingProbeState->diagnosticsPath;
     }
 
-    m_FileMappingState = available ? OverlayMenuPanel::FileMappingState::Available :
-                         error ? OverlayMenuPanel::FileMappingState::Error :
-                         OverlayMenuPanel::FileMappingState::Unavailable;
+    m_FileMappingState = available ? OverlayMenuPanel::FileMappingState::Available
+                         : error   ? OverlayMenuPanel::FileMappingState::Error
+                                   : OverlayMenuPanel::FileMappingState::Unavailable;
     m_FileMappingDetail = detail;
     m_FileMappingToast = message;
     m_FileMappingToastPending = available;
@@ -3580,10 +3432,8 @@ void Session::processFileMappingUxProbeResult()
 
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                 "File mapping UX probe: state=%d detail=%s message=%s diagnostics=%s",
-                static_cast<int>(m_FileMappingState),
-                m_FileMappingDetail.toUtf8().constData(),
-                m_FileMappingToast.toUtf8().constData(),
-                diagnosticsPath.toUtf8().constData());
+                static_cast<int>(m_FileMappingState), m_FileMappingDetail.toUtf8().constData(),
+                m_FileMappingToast.toUtf8().constData(), diagnosticsPath.toUtf8().constData());
 
     if (m_FileMappingToastPending) {
         m_FileMappingToastPending = false;
@@ -3594,13 +3444,12 @@ void Session::processFileMappingUxProbeResult()
 void Session::startFileMappingMount()
 {
     appendFileMappingDiagnostic(
-            QStringLiteral("mount.request"),
-            QStringLiteral("current_state=%1 existing_task=%2 mount_path=%3")
-                    .arg(fileMappingStateName(m_FileMappingState),
-                         m_FileMappingMountState ? QStringLiteral("true") : QStringLiteral("false"),
-                         m_FileMappingMountPath),
-            m_Computer ? m_Computer->uuid : QString(),
-            m_FileMappingSessionId);
+        QStringLiteral("mount.request"),
+        QStringLiteral("current_state=%1 existing_task=%2 mount_path=%3")
+            .arg(fileMappingStateName(m_FileMappingState),
+                 m_FileMappingMountState ? QStringLiteral("true") : QStringLiteral("false"),
+                 m_FileMappingMountPath),
+        m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
 
     if (m_FileMappingMountState) {
         showStreamingToast(tr("Preparing host files..."), 2000);
@@ -3624,11 +3473,8 @@ void Session::startFileMappingMount()
         m_FileMappingState = OverlayMenuPanel::FileMappingState::Unavailable;
         m_FileMappingDetail = tr("Unavailable");
         m_FileMappingToast = tr("Host file sharing is not available.");
-        appendFileMappingDiagnostic(
-                QStringLiteral("mount.no_computer"),
-                m_FileMappingToast,
-                QString(),
-                m_FileMappingSessionId);
+        appendFileMappingDiagnostic(QStringLiteral("mount.no_computer"), m_FileMappingToast,
+                                    QString(), m_FileMappingSessionId);
         updateFileMappingMenuState();
         return;
     }
@@ -3640,10 +3486,8 @@ void Session::startFileMappingMount()
     }
 
     m_FileMappingMountState = std::make_shared<FileMappingUx::MountState>();
-    FileMappingUx::startMount(std::move(computerSnapshot),
-                              m_FileMappingSessionId,
-                              m_FileMappingMountState,
-                              8000);
+    FileMappingUx::startMount(std::move(computerSnapshot), m_FileMappingSessionId,
+                              m_FileMappingMountState, 8000);
 }
 
 void Session::processFileMappingMountResult()
@@ -3672,15 +3516,11 @@ void Session::processFileMappingMountResult()
     m_FileMappingMountState.reset();
 
     appendFileMappingDiagnostic(
-            QStringLiteral("mount.result"),
-            QStringLiteral("ok=%1 detail=%2 message=%3 display_path=%4 diagnostics=%5")
-                    .arg(ok ? QStringLiteral("true") : QStringLiteral("false"),
-                         detail,
-                         message,
-                         displayPath,
-                         diagnosticsPath),
-            m_Computer ? m_Computer->uuid : QString(),
-            m_FileMappingSessionId);
+        QStringLiteral("mount.result"),
+        QStringLiteral("ok=%1 detail=%2 message=%3 display_path=%4 diagnostics=%5")
+            .arg(ok ? QStringLiteral("true") : QStringLiteral("false"), detail, message,
+                 displayPath, diagnosticsPath),
+        m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
 
     if (ok && !displayPath.isEmpty()) {
         m_FileMappingMountPath = displayPath;
@@ -3690,11 +3530,11 @@ void Session::processFileMappingMountResult()
         updateFileMappingMenuState();
         const bool opened = openFileMappingMountPath();
         showStreamingToast(opened
-                           ? m_FileMappingToast
-                           : tr("Host files are ready, but the folder did not open. Check %1.").arg(m_FileMappingMountPath),
+                               ? m_FileMappingToast
+                               : tr("Host files are ready, but the folder did not open. Check %1.")
+                                     .arg(m_FileMappingMountPath),
                            3000);
-    }
-    else {
+    } else {
         m_FileMappingMountPath.clear();
         m_FileMappingState = OverlayMenuPanel::FileMappingState::Error;
         m_FileMappingDetail = detail.isEmpty() ? tr("Error") : detail;
@@ -3706,11 +3546,9 @@ void Session::processFileMappingMountResult()
 
 void Session::cleanupFileMappingMount()
 {
-    appendFileMappingDiagnostic(
-            QStringLiteral("mount.cleanup"),
-            QStringLiteral("mount_path=%1").arg(m_FileMappingMountPath),
-            m_Computer ? m_Computer->uuid : QString(),
-            m_FileMappingSessionId);
+    appendFileMappingDiagnostic(QStringLiteral("mount.cleanup"),
+                                QStringLiteral("mount_path=%1").arg(m_FileMappingMountPath),
+                                m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
     m_FileMappingMountState.reset();
     const QString mountPath = m_FileMappingMountPath;
     m_FileMappingMountPath.clear();
@@ -3723,19 +3561,16 @@ void Session::cleanupFileMappingMount()
 #endif
         if (generatedMirrorPath) {
             const bool removed = QDir(mountPath).removeRecursively();
+            appendFileMappingDiagnostic(removed ? QStringLiteral("mount.cleanup.delete")
+                                                : QStringLiteral("mount.cleanup.delete_failed"),
+                                        QStringLiteral("mount_path=%1").arg(mountPath),
+                                        m_Computer ? m_Computer->uuid : QString(),
+                                        m_FileMappingSessionId);
+        } else {
             appendFileMappingDiagnostic(
-                    removed ? QStringLiteral("mount.cleanup.delete")
-                            : QStringLiteral("mount.cleanup.delete_failed"),
-                    QStringLiteral("mount_path=%1").arg(mountPath),
-                    m_Computer ? m_Computer->uuid : QString(),
-                    m_FileMappingSessionId);
-        }
-        else {
-            appendFileMappingDiagnostic(
-                    QStringLiteral("mount.cleanup.skip_delete"),
-                    QStringLiteral("mount_path=%1 reason=outside_moonlight_mirror").arg(mountPath),
-                    m_Computer ? m_Computer->uuid : QString(),
-                    m_FileMappingSessionId);
+                QStringLiteral("mount.cleanup.skip_delete"),
+                QStringLiteral("mount_path=%1 reason=outside_moonlight_mirror").arg(mountPath),
+                m_Computer ? m_Computer->uuid : QString(), m_FileMappingSessionId);
         }
     }
 }
@@ -3747,27 +3582,31 @@ void Session::startFileMappingSmokeProbe()
     }
 
     if (m_Computer == nullptr) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "File mapping smoke skipped: no active computer");
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "File mapping smoke skipped: no active computer");
         return;
     }
 
-    const QString mappingId = QString::fromLocal8Bit(qgetenv("MOONLIGHT_FILE_MAPPING_SMOKE_MAPPING")).trimmed();
-    const QString path = QString::fromLocal8Bit(qgetenv("MOONLIGHT_FILE_MAPPING_SMOKE_PATH")).trimmed();
+    const QString mappingId =
+        QString::fromLocal8Bit(qgetenv("MOONLIGHT_FILE_MAPPING_SMOKE_MAPPING")).trimmed();
+    const QString path =
+        QString::fromLocal8Bit(qgetenv("MOONLIGHT_FILE_MAPPING_SMOKE_PATH")).trimmed();
     if (mappingId.isEmpty() || path.isEmpty()) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "File mapping smoke skipped: set MOONLIGHT_FILE_MAPPING_SMOKE_MAPPING and MOONLIGHT_FILE_MAPPING_SMOKE_PATH");
+                    "File mapping smoke skipped: set MOONLIGHT_FILE_MAPPING_SMOKE_MAPPING and "
+                    "MOONLIGHT_FILE_MAPPING_SMOKE_PATH");
         return;
     }
 
-    const int timeoutMs = readBoundedEnvInt("MOONLIGHT_FILE_MAPPING_SMOKE_TIMEOUT_MS", 5000, 1000, 60000);
-    const int offset = readBoundedEnvInt("MOONLIGHT_FILE_MAPPING_SMOKE_OFFSET", 0, 0, 1024 * 1024 * 1024);
-    const int length = readBoundedEnvInt("MOONLIGHT_FILE_MAPPING_SMOKE_LENGTH", 4096, 1, 1024 * 1024);
+    const int timeoutMs =
+        readBoundedEnvInt("MOONLIGHT_FILE_MAPPING_SMOKE_TIMEOUT_MS", 5000, 1000, 60000);
+    const int offset =
+        readBoundedEnvInt("MOONLIGHT_FILE_MAPPING_SMOKE_OFFSET", 0, 0, 1024 * 1024 * 1024);
+    const int length =
+        readBoundedEnvInt("MOONLIGHT_FILE_MAPPING_SMOKE_LENGTH", 4096, 1, 1024 * 1024);
 
     SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                 "Starting file mapping smoke probe: mapping=%s path=%s",
-                mappingId.toUtf8().constData(),
-                path.toUtf8().constData());
+                mappingId.toUtf8().constData(), path.toUtf8().constData());
 
     NvComputer computerSnapshot;
     {
@@ -3775,12 +3614,9 @@ void Session::startFileMappingSmokeProbe()
         computerSnapshot = *m_Computer;
     }
 
-    QThreadPool::globalInstance()->start(new FileMappingSmokeTask(std::move(computerSnapshot),
-                                                                  mappingId,
-                                                                  path,
-                                                                  static_cast<quint64>(offset),
-                                                                  static_cast<quint32>(length),
-                                                                  timeoutMs));
+    QThreadPool::globalInstance()->start(new FileMappingSmokeTask(
+        std::move(computerSnapshot), mappingId, path, static_cast<quint64>(offset),
+        static_cast<quint32>(length), timeoutMs));
 }
 
 void Session::sendSunshineAbrFeedback()
@@ -3801,31 +3637,31 @@ void Session::sendSunshineAbrFeedback()
 
     const uint32_t deltaVideo = videoStats->packetCountVideo - m_LastAbrVideoStats.packetCountVideo;
     const uint32_t deltaFec = videoStats->packetCountFec - m_LastAbrVideoStats.packetCountFec;
-    const uint32_t deltaFecFailed = videoStats->packetCountFecFailed - m_LastAbrVideoStats.packetCountFecFailed;
+    const uint32_t deltaFecFailed =
+        videoStats->packetCountFecFailed - m_LastAbrVideoStats.packetCountFecFailed;
     const uint32_t deltaOos = videoStats->packetCountOOS - m_LastAbrVideoStats.packetCountOOS;
-    const uint32_t deltaInvalid = videoStats->packetCountInvalid - m_LastAbrVideoStats.packetCountInvalid;
-    const uint32_t deltaFecInvalid = videoStats->packetCountFecInvalid - m_LastAbrVideoStats.packetCountFecInvalid;
+    const uint32_t deltaInvalid =
+        videoStats->packetCountInvalid - m_LastAbrVideoStats.packetCountInvalid;
+    const uint32_t deltaFecInvalid =
+        videoStats->packetCountFecInvalid - m_LastAbrVideoStats.packetCountFecInvalid;
     memcpy(&m_LastAbrVideoStats, videoStats, sizeof(m_LastAbrVideoStats));
 
     const uint64_t packetCount = static_cast<uint64_t>(deltaVideo) + deltaFec;
-    const uint64_t lossIndicators = static_cast<uint64_t>(deltaFecFailed) + deltaOos + deltaInvalid + deltaFecInvalid;
-    const double packetLoss = packetCount > 0 ? qMin(100.0, (static_cast<double>(lossIndicators) * 100.0) / packetCount) : 0.0;
+    const uint64_t lossIndicators =
+        static_cast<uint64_t>(deltaFecFailed) + deltaOos + deltaInvalid + deltaFecInvalid;
+    const double packetLoss =
+        packetCount > 0 ? qMin(100.0, (static_cast<double>(lossIndicators) * 100.0) / packetCount)
+                        : 0.0;
     const int droppedFrames = static_cast<int>(deltaFecFailed + deltaOos + deltaInvalid);
 
     uint32_t rtt = 0;
     uint32_t rttVariance = 0;
     LiGetEstimatedRttInfo(&rtt, &rttVariance);
 
-    QThreadPool::globalInstance()->start(new AbrFeedbackTask(m_Computer->activeAddress,
-                                                             m_Computer->activeHttpsPort,
-                                                             m_Computer->serverCert,
-                                                             m_Computer->uuid,
-                                                             packetLoss,
-                                                             rtt,
-                                                             m_ActiveVideoFrameRate,
-                                                             droppedFrames,
-                                                             m_AbrFeedbackInFlight,
-                                                             m_AbrCurrentBitrateKbps));
+    QThreadPool::globalInstance()->start(new AbrFeedbackTask(
+        m_Computer->activeAddress, m_Computer->activeHttpsPort, m_Computer->serverCert,
+        m_Computer->uuid, packetLoss, rtt, m_ActiveVideoFrameRate, droppedFrames,
+        m_AbrFeedbackInFlight, m_AbrCurrentBitrateKbps));
 }
 
 void Session::notifyMouseEmulationMode(bool enabled)
@@ -3842,8 +3678,7 @@ void Session::notifyMouseEmulationMode(bool enabled)
                 .toUtf8()
                 .constData());
         m_OverlayManager.setOverlayState(Overlay::OverlayStatusUpdate, true);
-    }
-    else {
+    } else {
         m_OverlayManager.setOverlayState(Overlay::OverlayStatusUpdate, false);
     }
 }
@@ -3900,10 +3735,9 @@ void Session::handleSdlUserEvent(const SDL_UserEvent& event)
             m_DualSenseHapticsRenderer->submitEffect((uint16_t)(uintptr_t)event.data1, &report,
                                                      sizeof(report)))
             break;
-        m_InputHandler->setControllerLED((uint16_t)(uintptr_t)event.data1,
-                                         (uint8_t)((uintptr_t)event.data2 >> 16),
-                                         (uint8_t)((uintptr_t)event.data2 >> 8),
-                                         (uint8_t)((uintptr_t)event.data2));
+        m_InputHandler->setControllerLED(
+            (uint16_t)(uintptr_t)event.data1, (uint8_t)((uintptr_t)event.data2 >> 16),
+            (uint8_t)((uintptr_t)event.data2 >> 8), (uint8_t)((uintptr_t)event.data2));
         break;
     }
     case SDL_CODE_GAMECONTROLLER_SET_ADAPTIVE_TRIGGERS:
@@ -3914,7 +3748,7 @@ void Session::handleSdlUserEvent(const SDL_UserEvent& event)
             break;
         }
         m_InputHandler->setAdaptiveTriggers((uint16_t)(uintptr_t)event.data1,
-                                            (DualSenseOutputReport *)event.data2);
+                                            (DualSenseOutputReport*)event.data2);
         break;
     case SDL_CODE_FLUSH_TOUCHPAD_FRAME:
         m_InputHandler->flushPendingTouchpadFrameEvent();
@@ -3924,8 +3758,7 @@ void Session::handleSdlUserEvent(const SDL_UserEvent& event)
             m_InputHandler->flushPendingRemoteCursorHide();
         }
         break;
-    case SDL_CODE_CURSOR_UPDATE:
-    {
+    case SDL_CODE_CURSOR_UPDATE: {
         std::shared_ptr<RemoteCursorUpdate> cursorUpdate;
         {
             std::lock_guard<std::mutex> lock(m_CursorUpdateMutex);
@@ -3937,8 +3770,7 @@ void Session::handleSdlUserEvent(const SDL_UserEvent& event)
         }
         break;
     }
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
     case SDL_CODE_PROCESS_QT_OVERLAY_EVENTS:
         // The actual Qt processing happens after SDL dispatch below.
         // Keeping this event side-effect free also coalesces bursts of
@@ -3953,17 +3785,12 @@ void Session::handleSdlUserEvent(const SDL_UserEvent& event)
 class AsyncConnectionStartThread : public QThread
 {
 public:
-    AsyncConnectionStartThread(Session* session) :
-        QThread(nullptr),
-        m_Session(session)
+    AsyncConnectionStartThread(Session* session) : QThread(nullptr), m_Session(session)
     {
         setObjectName("Async Conn Start");
     }
 
-    void run() override
-    {
-        m_Session->m_AsyncConnectionSuccess = m_Session->startConnectionAsync();
-    }
+    void run() override { m_Session->m_AsyncConnectionSuccess = m_Session->startConnectionAsync(); }
 
     Session* m_Session;
 };
@@ -4035,8 +3862,7 @@ bool Session::tryReconnect()
         }
 
         if (m_InputHandler != nullptr &&
-            (ev.type == SDL_CONTROLLERDEVICEADDED ||
-             ev.type == SDL_CONTROLLERDEVICEREMOVED)) {
+            (ev.type == SDL_CONTROLLERDEVICEADDED || ev.type == SDL_CONTROLLERDEVICEREMOVED)) {
             m_InputHandler->handleControllerDeviceEvent(&ev.cdevice, false);
             updateDualSenseHapticsControllerTarget();
         }
@@ -4053,9 +3879,9 @@ bool Session::tryReconnect()
     while (!cancelled && SDL_GetTicks() - startTicks < graceMs) {
         // Update the on-screen indicator (re-shown each attempt so it stays up)
         Uint32 remainingMs = graceMs - (SDL_GetTicks() - startTicks);
-        showStreamingToast(tr("Connection interrupted. Reconnecting... (%1s)")
-                               .arg((remainingMs + 999) / 1000),
-                           2500);
+        showStreamingToast(
+            tr("Connection interrupted. Reconnecting... (%1s)").arg((remainingMs + 999) / 1000),
+            2500);
 
         // Run the connection start on a worker thread and pump events while we wait
         m_AsyncConnectionSuccess = false;
@@ -4111,8 +3937,7 @@ bool Session::tryReconnect()
         }
 
         Uint32 backoffUntil = SDL_GetTicks() + backoffMs;
-        while (SDL_GetTicks() < backoffUntil &&
-               SDL_GetTicks() - startTicks < graceMs) {
+        while (SDL_GetTicks() < backoffUntil && SDL_GetTicks() - startTicks < graceMs) {
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
                 if (handleReconnectEvent(ev)) {
@@ -4196,8 +4021,7 @@ HostConnectionInfoSnapshot captureHostConnectionInfoSnapshot(NvComputer* compute
     return snapshot;
 }
 
-void updateHostConnectionInfoFromServerInfo(const QString& serverInfo,
-                                            NvComputer* computer,
+void updateHostConnectionInfoFromServerInfo(const QString& serverInfo, NvComputer* computer,
                                             HostConnectionInfoSnapshot* snapshot,
                                             bool resumingSession)
 {
@@ -4211,8 +4035,7 @@ void updateHostConnectionInfoFromServerInfo(const QString& serverInfo,
         if (refreshedServerCodecModeSupport != snapshot->serverCodecModeSupport) {
             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                         "Host codec mode support changed after %s: %d -> %d",
-                        resumingSession ? "resume" : "launch",
-                        snapshot->serverCodecModeSupport,
+                        resumingSession ? "resume" : "launch", snapshot->serverCodecModeSupport,
                         refreshedServerCodecModeSupport);
         }
 
@@ -4243,8 +4066,7 @@ void updateHostConnectionInfoFromServerInfo(const QString& serverInfo,
 }
 
 void prepareServerInformation(const HostConnectionInfoSnapshot& snapshot,
-                              const QString& rtspSessionUrl,
-                              PreparedServerInformation* prepared)
+                              const QString& rtspSessionUrl, PreparedServerInformation* prepared)
 {
     LiInitializeServerInformation(&prepared->info);
 
@@ -4272,8 +4094,7 @@ bool Session::startConnectionAsync()
 {
     // The UI should have ensured the old game was already quit
     // if we decide to stream a different game.
-    Q_ASSERT(m_Computer->currentGameId == 0 ||
-             m_Computer->currentGameId == m_App.id);
+    Q_ASSERT(m_Computer->currentGameId == 0 || m_Computer->currentGameId == m_App.id);
 
     bool enableGameOptimizations;
     if (m_Computer->isNvidiaServerSoftware) {
@@ -4281,18 +4102,15 @@ bool Session::startConnectionAsync()
         // the chosen resolution. Avoid that by disabling SOPS when it
         // is not streaming a supported resolution.
         enableGameOptimizations = false;
-        for (const NvDisplayMode &mode : std::as_const(m_Computer->displayModes)) {
-            if (mode.width == m_StreamConfig.width &&
-                    mode.height == m_StreamConfig.height) {
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Found host supported resolution: %dx%d",
+        for (const NvDisplayMode& mode : std::as_const(m_Computer->displayModes)) {
+            if (mode.width == m_StreamConfig.width && mode.height == m_StreamConfig.height) {
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Found host supported resolution: %dx%d",
                             mode.width, mode.height);
                 enableGameOptimizations = m_Preferences->gameOptimizations;
                 break;
             }
         }
-    }
-    else {
+    } else {
         // Always send SOPS to Sunshine because we may repurpose the
         // option to control whether the display mode is adjusted
         enableGameOptimizations = m_Preferences->gameOptimizations;
@@ -4312,11 +4130,8 @@ bool Session::startConnectionAsync()
     float detectedMaxAverageBrightness = 0, sdrWhiteBrightness = 0;
 #ifdef Q_OS_WIN32
     if (m_StreamConfig.hdrMode != 0) {
-        queryDisplayHdrBrightness(m_ClientDisplayName,
-                                  detectedMaxBrightness,
-                                  detectedMinBrightness,
-                                  detectedMaxAverageBrightness,
-                                  sdrWhiteBrightness);
+        queryDisplayHdrBrightness(m_ClientDisplayName, detectedMaxBrightness, detectedMinBrightness,
+                                  detectedMaxAverageBrightness, sdrWhiteBrightness);
     }
 #endif
     switch (m_Preferences->hdrBrightnessMode) {
@@ -4325,11 +4140,11 @@ bool Session::startConnectionAsync()
         minBrightness = static_cast<float>(m_Preferences->hdrMinBrightness);
         maxAverageBrightness = static_cast<float>(m_Preferences->hdrMaxAverageBrightness);
 
-        if (maxBrightness <= 0 || minBrightness < 0 ||
-                maxAverageBrightness <= 0 || minBrightness > maxAverageBrightness ||
-                maxAverageBrightness > maxBrightness) {
+        if (maxBrightness <= 0 || minBrightness < 0 || maxAverageBrightness <= 0 ||
+            minBrightness > maxAverageBrightness || maxAverageBrightness > maxBrightness) {
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Ignoring invalid manual HDR brightness profile: max=%.3f, min=%.6f, maxAverage=%.3f",
+                        "Ignoring invalid manual HDR brightness profile: max=%.3f, min=%.6f, "
+                        "maxAverage=%.3f",
                         maxBrightness, minBrightness, maxAverageBrightness);
             maxBrightness = minBrightness = maxAverageBrightness = 0;
         }
@@ -4349,47 +4164,28 @@ bool Session::startConnectionAsync()
     try {
         NvHTTP http(m_Computer);
         RemoteStreamConfig remoteStreamConfig(
-            m_Preferences->remoteResolution,
-            m_Preferences->remoteResolutionWidth,
-            m_Preferences->remoteResolutionHeight,
-            m_Preferences->remoteFps,
-            m_Preferences->remoteFpsRate,
-            m_Preferences->width,
-            m_Preferences->height,
-            maxBrightness,
-            minBrightness,
-            maxAverageBrightness,
-            sdrWhiteBrightness
-        );
+            m_Preferences->remoteResolution, m_Preferences->remoteResolutionWidth,
+            m_Preferences->remoteResolutionHeight, m_Preferences->remoteFps,
+            m_Preferences->remoteFpsRate, m_Preferences->width, m_Preferences->height,
+            maxBrightness, minBrightness, maxAverageBrightness, sdrWhiteBrightness);
         m_LastClientSdrWhiteNits = sdrWhiteBrightness;
-        http.startApp(resumingSession ? "resume" : "launch",
-                      m_Computer->isNvidiaServerSoftware,
-                      m_App.id, &m_StreamConfig,
-                      enableGameOptimizations,
-                      m_Preferences->playAudioOnHost,
-                      m_InputHandler->getAttachedGamepadMask(),
-                      !m_Preferences->multiController,
-                      rtspSessionUrl,
-                      m_Preferences->screenCombinationMode,
-                      m_LaunchUseVdd,
-                      m_LaunchDisplayName,
+        http.startApp(resumingSession ? "resume" : "launch", m_Computer->isNvidiaServerSoftware,
+                      m_App.id, &m_StreamConfig, enableGameOptimizations,
+                      m_Preferences->playAudioOnHost, m_InputHandler->getAttachedGamepadMask(),
+                      !m_Preferences->multiController, rtspSessionUrl,
+                      m_Preferences->screenCombinationMode, m_LaunchUseVdd, m_LaunchDisplayName,
                       remoteStreamConfig);
 
         try {
             updateHostConnectionInfoFromServerInfo(http.getServerInfo(NvHTTP::NVLL_NONE, true),
-                                                   m_Computer,
-                                                   &hostConnectionInfo,
+                                                   m_Computer, &hostConnectionInfo,
                                                    resumingSession);
         } catch (const GfeHttpResponseException& e) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Failed to refresh server info after %s: %s",
-                        resumingSession ? "resume" : "launch",
-                        qPrintable(e.toQString()));
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to refresh server info after %s: %s",
+                        resumingSession ? "resume" : "launch", qPrintable(e.toQString()));
         } catch (const QtNetworkReplyException& e) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Failed to refresh server info after %s: %s",
-                        resumingSession ? "resume" : "launch",
-                        qPrintable(e.toQString()));
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to refresh server info after %s: %s",
+                        resumingSession ? "resume" : "launch", qPrintable(e.toQString()));
         }
     } catch (const GfeHttpResponseException& e) {
         if (!m_SuppressConnectionErrorDialog) {
@@ -4411,11 +4207,9 @@ bool Session::startConnectionAsync()
         // NB: Using STREAM_CFG_AUTO will cap our packet size at 1024 for remote hosts.
         m_StreamConfig.streamingRemotely = STREAM_CFG_LOCAL;
         m_StreamConfig.packetSize = m_Preferences->packetSize;
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Using custom packet size: %d bytes",
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Using custom packet size: %d bytes",
                     m_Preferences->packetSize);
-    }
-    else {
+    } else {
         // Use 1392 byte video packets by default
         m_StreamConfig.packetSize = 1392;
 
@@ -4448,19 +4242,15 @@ bool Session::startConnectionAsync()
     // that value and not second guess them.
     if (m_Preferences->enableYUV444 &&
         !(m_StreamConfig.supportedVideoFormats & VIDEO_FORMAT_MASK_YUV444) &&
-        m_StreamConfig.bitrate == StreamingPreferences::getDefaultBitrate(m_StreamConfig.width,
-                                                                          m_StreamConfig.height,
-                                                                          m_StreamConfig.fps,
-                                                                          true)) {
-        m_StreamConfig.bitrate = StreamingPreferences::getDefaultBitrate(m_StreamConfig.width,
-                                                                         m_StreamConfig.height,
-                                                                         m_StreamConfig.fps,
-                                                                         false);
+        m_StreamConfig.bitrate ==
+            StreamingPreferences::getDefaultBitrate(m_StreamConfig.width, m_StreamConfig.height,
+                                                    m_StreamConfig.fps, true)) {
+        m_StreamConfig.bitrate = StreamingPreferences::getDefaultBitrate(
+            m_StreamConfig.width, m_StreamConfig.height, m_StreamConfig.fps, false);
     }
 
     int err = LiStartConnection(&preparedHostInfo.info, &m_StreamConfig, &k_ConnCallbacks,
-                                &m_VideoCallbacks, &m_AudioCallbacks,
-                                NULL, 0, NULL, 0);
+                                &m_VideoCallbacks, &m_AudioCallbacks, NULL, 0, NULL, 0);
     if (err != 0) {
         // We already displayed an error dialog in the stage failure
         // listener.
@@ -4468,12 +4258,9 @@ bool Session::startConnectionAsync()
     }
 
     if (m_InputHandler != nullptr) {
-        const int cursorResult =
-            LiSetCursorMode(m_InputHandler->getLocalCursorMode());
-        if (cursorResult != LI_CURSOR_MODE_OK &&
-            cursorResult != LI_CURSOR_MODE_ERR_UNSUPPORTED) {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "Failed to set initial local cursor mode: %d",
+        const int cursorResult = LiSetCursorMode(m_InputHandler->getLocalCursorMode());
+        if (cursorResult != LI_CURSOR_MODE_OK && cursorResult != LI_CURSOR_MODE_ERR_UNSUPPORTED) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to set initial local cursor mode: %d",
                         cursorResult);
         }
     }
@@ -4560,10 +4347,10 @@ void Session::start()
                 new DualSenseHapticsRenderer(DualSenseHapticsRenderer::Mode::Physical);
         }
 #else
-        emitLaunchWarning(tr("Physical DualSense haptics is only available on Windows in this build."));
+        emitLaunchWarning(
+            tr("Physical DualSense haptics is only available on Windows in this build."));
 #endif
-    }
-    else {
+    } else {
 #ifdef Q_OS_MACOS
         if (m_DualSenseHapticsRenderer == nullptr) {
             m_DualSenseHapticsRenderer =
@@ -4607,15 +4394,13 @@ float Session::queryDisplaySdrWhiteNits(const QString& displayName, bool logFail
 
     UINT32 pathCount = 0;
     UINT32 modeCount = 0;
-    LONG status = GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS,
-                                               &pathCount, &modeCount);
+    LONG status = GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount, &modeCount);
     if (status != ERROR_SUCCESS) {
         if (!logFailures) {
             return 0.0f;
         }
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "GetDisplayConfigBufferSizes() failed for SDR white query: %ld",
-                    status);
+                    "GetDisplayConfigBufferSizes() failed for SDR white query: %ld", status);
         return 0.0f;
     }
 
@@ -4626,12 +4411,10 @@ float Session::queryDisplaySdrWhiteNits(const QString& displayName, bool logFail
         std::vector<DISPLAYCONFIG_MODE_INFO> modes(modeCount);
         UINT32 queriedPathCount = pathCount;
         UINT32 queriedModeCount = modeCount;
-        status = QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS,
-                                    &queriedPathCount, paths.data(),
+        status = QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &queriedPathCount, paths.data(),
                                     &queriedModeCount, modes.data(), nullptr);
         if (status == ERROR_INSUFFICIENT_BUFFER) {
-            status = GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS,
-                                                  &pathCount, &modeCount);
+            status = GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount, &modeCount);
             if (status == ERROR_SUCCESS) {
                 continue;
             }
@@ -4641,8 +4424,7 @@ float Session::queryDisplaySdrWhiteNits(const QString& displayName, bool logFail
                 return 0.0f;
             }
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "QueryDisplayConfig() failed for SDR white query: %ld",
-                        status);
+                        "QueryDisplayConfig() failed for SDR white query: %ld", status);
             return 0.0f;
         }
 
@@ -4654,8 +4436,8 @@ float Session::queryDisplaySdrWhiteNits(const QString& displayName, bool logFail
             sourceName.header.adapterId = path.sourceInfo.adapterId;
             sourceName.header.id = path.sourceInfo.id;
             if (DisplayConfigGetDeviceInfo(&sourceName.header) != ERROR_SUCCESS ||
-                    displayName.compare(QString::fromWCharArray(sourceName.viewGdiDeviceName),
-                                        Qt::CaseInsensitive) != 0) {
+                displayName.compare(QString::fromWCharArray(sourceName.viewGdiDeviceName),
+                                    Qt::CaseInsensitive) != 0) {
                 continue;
             }
 
@@ -4701,9 +4483,8 @@ float Session::queryDisplaySdrWhiteNits(const QString& displayName, bool logFail
     return 0.0f;
 }
 
-void Session::queryDisplayHdrBrightness(const QString& preferredDisplayName,
-                                        float& maxNits, float& minNits,
-                                        float& maxFullNits, float& sdrWhiteNits)
+void Session::queryDisplayHdrBrightness(const QString& preferredDisplayName, float& maxNits,
+                                        float& minNits, float& maxFullNits, float& sdrWhiteNits)
 {
     using Microsoft::WRL::ComPtr;
 
@@ -4714,11 +4495,13 @@ void Session::queryDisplayHdrBrightness(const QString& preferredDisplayName,
 
     ComPtr<IDXGIFactory1> factory;
     if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), (void**)&factory))) {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to create DXGI factory for brightness query");
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "Failed to create DXGI factory for brightness query");
         return;
     }
 
-    struct DisplayBrightness {
+    struct DisplayBrightness
+    {
         QString name;
         float maxNits = 0;
         float minNits = 0;
@@ -4731,7 +4514,8 @@ void Session::queryDisplayHdrBrightness(const QString& preferredDisplayName,
     // Prefer the display that owns the launch UI. If it cannot be matched,
     // retain the previous behavior of selecting the first HDR display.
     ComPtr<IDXGIAdapter1> adapter;
-    for (UINT adapterIdx = 0; SUCCEEDED(factory->EnumAdapters1(adapterIdx, &adapter)); adapterIdx++) {
+    for (UINT adapterIdx = 0; SUCCEEDED(factory->EnumAdapters1(adapterIdx, &adapter));
+         adapterIdx++) {
         ComPtr<IDXGIOutput> output;
         for (UINT outputIdx = 0; SUCCEEDED(adapter->EnumOutputs(outputIdx, &output)); outputIdx++) {
             ComPtr<IDXGIOutput6> output6;
@@ -4752,8 +4536,7 @@ void Session::queryDisplayHdrBrightness(const QString& preferredDisplayName,
                         firstHdr = candidate;
                     }
                     if (!preferredDisplayName.isEmpty() &&
-                            candidate.name.compare(preferredDisplayName,
-                                                   Qt::CaseInsensitive) == 0) {
+                        candidate.name.compare(preferredDisplayName, Qt::CaseInsensitive) == 0) {
                         preferred = candidate;
                     }
                 }
@@ -4763,20 +4546,20 @@ void Session::queryDisplayHdrBrightness(const QString& preferredDisplayName,
         adapter.Reset();
     }
 
-    const DisplayBrightness selected = preferred.isValid() ? preferred :
-                                       (firstHdr.isValid() ? firstHdr : firstDisplay);
+    const DisplayBrightness selected =
+        preferred.isValid() ? preferred : (firstHdr.isValid() ? firstHdr : firstDisplay);
     if (selected.isValid()) {
         maxNits = selected.maxNits;
         minNits = selected.minNits;
         maxFullNits = selected.maxFullNits;
         sdrWhiteNits = queryDisplaySdrWhiteNits(selected.name);
         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Client display brightness (%s): max=%.1f nits, min=%.4f nits, maxFull=%.1f nits, SDR white=%.1f nits (HDR: %s)",
-                    qPrintable(selected.name), maxNits, minNits, maxFullNits,
-                    sdrWhiteNits, selected.hdr ? "yes" : "no");
+                    "Client display brightness (%s): max=%.1f nits, min=%.4f nits, maxFull=%.1f "
+                    "nits, SDR white=%.1f nits (HDR: %s)",
+                    qPrintable(selected.name), maxNits, minNits, maxFullNits, sdrWhiteNits,
+                    selected.hdr ? "yes" : "no");
     } else {
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "No display brightness information available");
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "No display brightness information available");
     }
 }
 #endif
@@ -4893,8 +4676,7 @@ void Session::exec()
         // Qt 5.9 only supports a single state at a time
         if (m_QtWindow->windowState() == Qt::WindowMaximized) {
             defaultWindowFlags |= SDL_WINDOW_MAXIMIZED;
-        }
-        else if (m_QtWindow->windowState() == Qt::WindowMinimized) {
+        } else if (m_QtWindow->windowState() == Qt::WindowMinimized) {
             defaultWindowFlags |= SDL_WINDOW_MINIMIZED;
         }
 #endif
@@ -4967,12 +4749,9 @@ void Session::exec()
 
     QPainter svgPainter(&svgImage);
     svgIconRenderer.render(&svgPainter);
-    SDL_Surface* iconSurface = SDL_CreateRGBSurfaceWithFormatFrom((void*)svgImage.constBits(),
-                                                                  svgImage.width(),
-                                                                  svgImage.height(),
-                                                                  32,
-                                                                  4 * svgImage.width(),
-                                                                  SDL_PIXELFORMAT_RGBA32);
+    SDL_Surface* iconSurface = SDL_CreateRGBSurfaceWithFormatFrom(
+        (void*)svgImage.constBits(), svgImage.width(), svgImage.height(), 32, 4 * svgImage.width(),
+        SDL_PIXELFORMAT_RGBA32);
 #ifndef Q_OS_DARWIN
     // Other platforms seem to preserve our Qt icon when creating a new window.
     if (iconSurface != nullptr) {
@@ -4991,10 +4770,8 @@ void Session::exec()
     if (m_IsFullScreen && m_WaylandStreamWindow == nullptr) {
         if (SDL_SetWindowFullscreen(m_Window, m_FullScreenFlag) == 0) {
             awaitingFullScreenEntry = true;
-        }
-        else {
-            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                        "SDL_SetWindowFullscreen() failed: %s",
+        } else {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "SDL_SetWindowFullscreen() failed: %s",
                         SDL_GetError());
         }
     }
@@ -5016,8 +4793,7 @@ void Session::exec()
     if (m_QtWindow != nullptr) {
         if (awaitingFullScreenEntry) {
             qtWindowHideDeadline = SDL_GetTicks() + k_FullScreenEntryTimeoutMs;
-        }
-        else {
+        } else {
             // 没有全屏切换要等：窗口化会话，或者上面那次请求失败了。
             // 失败也照样藏 —— 界面窗口在串流期间没有任何作用，留着它只会把一张
             // 停在加载页的窗口压在串流窗口后面。
@@ -5040,8 +4816,7 @@ void Session::exec()
         if (strcmp(SDL_GetCurrentVideoDriver(), "wayland") == 0) {
             // Native Wayland: Capture on SDL_WINDOWEVENT_ENTER
             needsFirstEnterCapture = true;
-        }
-        else {
+        } else {
             // X11/XWayland: Capture after decoder creation
             needsPostDecoderCreationCapture = true;
         }
@@ -5089,23 +4864,15 @@ void Session::exec()
     // Developer-only harness: Session supplies integration callbacks while
     // the test class owns the panel, picker, replay scheduler, and cleanup.
     m_StylusReplayTest = std::make_unique<StylusReplayTest>(
-            m_Window,
-            [this](const QString& message, int durationMs) {
-                showStreamingToast(message, durationMs);
-            },
-            [this]() {
-                restoreCaptureAfterStylusReplayPanel();
-            });
+        m_Window,
+        [this](const QString& message, int durationMs) { showStreamingToast(message, durationMs); },
+        [this]() { restoreCaptureAfterStylusReplayPanel(); });
 #endif
-    m_MenuPanel->setActionCallback([this](OverlayMenuPanel::MenuAction action) {
-        dispatchQtMenuAction(action);
-    });
-    m_MenuPanel->setRemoteUsbDeviceCallback([this](const QString& deviceId) {
-        startRemoteUsb(deviceId);
-    });
-    m_MenuPanel->setRemoteUsbReleaseCallback([this] {
-        stopRemoteUsb();
-    });
+    m_MenuPanel->setActionCallback(
+        [this](OverlayMenuPanel::MenuAction action) { dispatchQtMenuAction(action); });
+    m_MenuPanel->setRemoteUsbDeviceCallback(
+        [this](const QString& deviceId) { startRemoteUsb(deviceId); });
+    m_MenuPanel->setRemoteUsbReleaseCallback([this] { stopRemoteUsb(); });
     m_MenuPanel->setBitrateChangeCallback([this](int bitrateKbps) {
         // Manual adjustment takes over from the settings page auto-recompute.
         m_Preferences->autoAdjustBitrate = false;
@@ -5133,20 +4900,17 @@ void Session::exec()
 
         syncQtOverlayWindowsWithSdlWindowState();
 
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "Qt overlay menu closed, capture %s",
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Qt overlay menu closed, capture %s",
                     m_DeferCaptureRestore ? "deferred" : "restored");
     });
 
     // Keep a hidden button ready so placement can switch during a stream
     // without creating a window from inside an input callback.
 #ifdef Q_OS_DARWIN
-    m_MacQtEventPumpInputGuard =
-            std::make_unique<MacQtEventPumpInputGuard>(m_Window);
+    m_MacQtEventPumpInputGuard = std::make_unique<MacQtEventPumpInputGuard>(m_Window);
 #endif
     m_MenuButton = new OverlayMenuButton(m_WaylandStreamWindow, overlayWindowMode);
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
     m_MenuButton->setEventWakeCallback([]() {
         SDL_Event wakeEvent = {};
         wakeEvent.type = SDL_USEREVENT;
@@ -5154,17 +4918,17 @@ void Session::exec()
         pushEventOrWarn(wakeEvent);
     });
 #endif
-    m_MenuButton->setClickCallback([this](const QPoint& globalPosition,
-                                          bool closeWhenPointerOutside) {
-        showQtOverlayMenu(globalPosition, closeWhenPointerOutside);
-    });
+    m_MenuButton->setClickCallback(
+        [this](const QPoint& globalPosition, bool closeWhenPointerOutside) {
+            showQtOverlayMenu(globalPosition, closeWhenPointerOutside);
+        });
 
     if (m_Preferences->overlayMenuPosition == StreamingPreferences::OMP_BUTTON) {
         // Show button at initial position
         const QRect parentRect = qtOverlayParentGeometry();
         if (parentRect.isValid()) {
-            m_MenuButton->showButton(parentRect.x(), parentRect.y(),
-                                     parentRect.width(), parentRect.height());
+            m_MenuButton->showButton(parentRect.x(), parentRect.y(), parentRect.width(),
+                                     parentRect.height());
         }
     }
 
@@ -5250,7 +5014,7 @@ void Session::exec()
     Uint32 lastSdrWhiteCheckTicks = 0;
     auto processClientSdrWhiteUpdate = [this, &lastSdrWhiteCheckTicks]() {
         if (m_StreamConfig.hdrMode == 0 ||
-                (LiGetHostFeatureFlags() & LI_FF_DYNAMIC_SDR_WHITE) == 0) {
+            (LiGetHostFeatureFlags() & LI_FF_DYNAMIC_SDR_WHITE) == 0) {
             return;
         }
 
@@ -5261,8 +5025,8 @@ void Session::exec()
         lastSdrWhiteCheckTicks = now;
 
         const int displayIndex = SDL_GetWindowDisplayIndex(m_Window);
-        QScreen* clientScreen = qtScreenForSdlDisplay(
-            displayIndex, SdlDisplayMatchPolicy::ExactOnly);
+        QScreen* clientScreen =
+            qtScreenForSdlDisplay(displayIndex, SdlDisplayMatchPolicy::ExactOnly);
         if (clientScreen == nullptr || clientScreen->name().isEmpty()) {
             return;
         }
@@ -5280,8 +5044,7 @@ void Session::exec()
             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
                         "Updated host client SDR white level: %.1f nits", nits);
             m_LastClientSdrWhiteNits = nits;
-        }
-        else if (result != LI_DYNAMIC_SDR_WHITE_ERR_UNSUPPORTED) {
+        } else if (result != LI_DYNAMIC_SDR_WHITE_ERR_UNSUPPORTED) {
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
                         "Failed to update host client SDR white level: %d", result);
         }
@@ -5326,21 +5089,21 @@ void Session::exec()
         // NB: This behavior was introduced in SDL 2.0.16, but had a few critical
         // issues that could cause indefinite timeouts, delayed joystick detection,
         // and other problems.
-        int waitTimeoutMs = (m_ClipboardHelper != nullptr && m_ClipboardHelper->isRunning()) ? 100 : 1000;
+        int waitTimeoutMs =
+            (m_ClipboardHelper != nullptr && m_ClipboardHelper->isRunning()) ? 100 : 1000;
         if (qtUiNeedsEventProcessing()) {
             waitTimeoutMs = qMin(waitTimeoutMs, static_cast<int>(QT_UI_EVENT_PUMP_INTERVAL_MS));
         }
         if (const int toastDelayMs = m_Toast ? m_Toast->nextEventDelayMs() : -1;
-                toastDelayMs >= 0) {
+            toastDelayMs >= 0) {
             // Avoid relying on platform-specific zero-timeout behavior. Once
             // due, a 1 ms wake is sufficient and prevents a busy loop if the
             // native dispatcher needs one more turn to deliver the update.
             waitTimeoutMs = qMin(waitTimeoutMs, qMax(toastDelayMs, 1));
         }
 #ifdef MOONLIGHT_ENABLE_FUNCTION_TESTS
-        if (const int replayDelayMs = m_StylusReplayTest ?
-                    m_StylusReplayTest->nextDelayMs() : -1;
-                replayDelayMs >= 0) {
+        if (const int replayDelayMs = m_StylusReplayTest ? m_StylusReplayTest->nextDelayMs() : -1;
+            replayDelayMs >= 0) {
             waitTimeoutMs = qMin(waitTimeoutMs, replayDelayMs);
         }
 #endif
@@ -5377,8 +5140,8 @@ void Session::exec()
 #endif
 #ifdef MOONLIGHT_ENABLE_FUNCTION_TESTS
         // Developer-only replay isolation state, evaluated once per SDL event.
-        const bool filterLocalMouseForStylusReplay = m_StylusReplayTest &&
-                m_StylusReplayTest->shouldFilterLocalMouseInput();
+        const bool filterLocalMouseForStylusReplay =
+            m_StylusReplayTest && m_StylusReplayTest->shouldFilterLocalMouseInput();
 #endif
         switch (event.type) {
         case SDL_QUIT:
@@ -5406,8 +5169,7 @@ void Session::exec()
                     displayTerminationError(m_LastTerminationErrorCode);
                 }
             }
-            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                        "Quit event received");
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Quit event received");
             goto DispatchDeferredCleanup;
 
         case SDL_USEREVENT:
@@ -5464,9 +5226,10 @@ void Session::exec()
                 needsFirstEnterCapture = false;
             }
 
-            // We want to recreate the decoder for resizes (full-screen toggles) and the initial shown event.
-            // We use SDL_WINDOWEVENT_SIZE_CHANGED rather than SDL_WINDOWEVENT_RESIZED because the latter doesn't
-            // seem to fire when switching from windowed to full-screen on X11.
+            // We want to recreate the decoder for resizes (full-screen toggles) and the initial
+            // shown event. We use SDL_WINDOWEVENT_SIZE_CHANGED rather than SDL_WINDOWEVENT_RESIZED
+            // because the latter doesn't seem to fire when switching from windowed to full-screen
+            // on X11.
             if (event.window.event != SDL_WINDOWEVENT_SIZE_CHANGED &&
                 (event.window.event != SDL_WINDOWEVENT_SHOWN || m_VideoDecoder != nullptr)) {
                 // Check that the window display hasn't changed. If it has, we want
@@ -5485,10 +5248,11 @@ void Session::exec()
 #endif
             }
 #ifdef Q_OS_WIN32
-            // We can get a resize event after being minimized. Recreating the renderer at that time can cause
-            // us to start drawing on the screen even while our window is minimized. Minimizing on Windows also
-            // moves the window to -32000, -32000 which can cause a false window display index change. Avoid
-            // that whole mess by never recreating the decoder if we're minimized.
+            // We can get a resize event after being minimized. Recreating the renderer at that time
+            // can cause us to start drawing on the screen even while our window is minimized.
+            // Minimizing on Windows also moves the window to -32000, -32000 which can cause a false
+            // window display index change. Avoid that whole mess by never recreating the decoder if
+            // we're minimized.
             else if (SDL_GetWindowFlags(m_Window) & SDL_WINDOW_MINIMIZED) {
                 break;
             }
@@ -5497,10 +5261,8 @@ void Session::exec()
             if (m_FlushingWindowEventsRef > 0) {
                 // Ignore window events for renderer reset if flushing
                 SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Dropping window event during flush: %d (%d %d)",
-                            event.window.event,
-                            event.window.data1,
-                            event.window.data2);
+                            "Dropping window event during flush: %d (%d %d)", event.window.event,
+                            event.window.data1, event.window.data2);
                 break;
             }
 
@@ -5533,10 +5295,11 @@ void Session::exec()
                     // this display.
                     SDL_DisplayMode oldMode, newMode;
                     if (SDL_GetCurrentDisplayMode(currentDisplayIndex, &oldMode) < 0 ||
-                            SDL_GetCurrentDisplayMode(newDisplayIndex, &newMode) < 0 ||
-                            oldMode.refresh_rate != newMode.refresh_rate) {
+                        SDL_GetCurrentDisplayMode(newDisplayIndex, &newMode) < 0 ||
+                        oldMode.refresh_rate != newMode.refresh_rate) {
                         SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                                    "Forcing renderer recreation due to refresh rate change between displays");
+                                    "Forcing renderer recreation due to refresh rate change "
+                                    "between displays");
                         forceRecreation = true;
                     }
                 }
@@ -5554,18 +5317,15 @@ void Session::exec()
             }
 
             SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                        "Recreating renderer for window event: %d (%d %d)",
-                        event.window.event,
-                        event.window.data1,
-                        event.window.data2);
+                        "Recreating renderer for window event: %d (%d %d)", event.window.event,
+                        event.window.data1, event.window.data2);
 
             // Fall through
         case SDL_RENDER_DEVICE_RESET:
 
             if (event.type != SDL_WINDOWEVENT) {
                 SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                            "Recreating renderer by internal request: %d",
-                            event.type);
+                            "Recreating renderer by internal request: %d", event.type);
             }
 
             SDL_LockMutex(m_DecoderLock);
@@ -5607,20 +5367,17 @@ void Session::exec()
 
                 // Choose a new decoder (hopefully the same one, but possibly
                 // not if a GPU was removed or something).
-                if (!chooseDecoder(m_Preferences->videoDecoderSelection,
-                                   m_Preferences->rendererSelection,
-                                   m_Window, m_ActiveVideoFormat, m_ActiveVideoWidth,
-                                   m_ActiveVideoHeight, m_ActiveVideoFrameRate,
-                                   enableVsync,
-                                   enableVsync && m_Preferences->framePacing,
-                                   m_Preferences->videoEnhancement,
-                                   m_Preferences->ignoreAspectRatio,
-                                   false,
-                                   s_ActiveSession->m_VideoDecoder)) {
+                if (!chooseDecoder(
+                        m_Preferences->videoDecoderSelection, m_Preferences->rendererSelection,
+                        m_Window, m_ActiveVideoFormat, m_ActiveVideoWidth, m_ActiveVideoHeight,
+                        m_ActiveVideoFrameRate, enableVsync,
+                        enableVsync && m_Preferences->framePacing, m_Preferences->videoEnhancement,
+                        m_Preferences->ignoreAspectRatio, false, s_ActiveSession->m_VideoDecoder)) {
                     SDL_UnlockMutex(m_DecoderLock);
                     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                                  "Failed to recreate decoder after reset");
-                    emit displayLaunchError(tr("Unable to initialize video decoder. Please check your streaming settings and try again."));
+                    emit displayLaunchError(tr("Unable to initialize video decoder. Please check "
+                                               "your streaming settings and try again."));
                     goto DispatchDeferredCleanup;
                 }
 
@@ -5698,8 +5455,7 @@ void Session::exec()
             break;
         }
         case SDL_MOUSEBUTTONDOWN:
-        case SDL_MOUSEBUTTONUP:
-        {
+        case SDL_MOUSEBUTTONUP: {
             presence.runCallbacks();
 
 #ifdef MOONLIGHT_ENABLE_FUNCTION_TESTS
@@ -5745,8 +5501,7 @@ void Session::exec()
             m_InputHandler->handleMouseButtonEvent(&event.button);
             break;
         }
-        case SDL_MOUSEMOTION:
-        {
+        case SDL_MOUSEMOTION: {
 #ifdef MOONLIGHT_ENABLE_FUNCTION_TESTS
             if (filterLocalMouseForStylusReplay) {
                 break;
@@ -5957,8 +5712,7 @@ void Session::exec()
                 SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Microphone stopped via overlay menu");
             } else {
                 startMicrophone();
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "Microphone %s via overlay menu",
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "Microphone %s via overlay menu",
                             m_MicStream ? "started" : "failed to start");
             }
             // Update the toggle state in menu
@@ -5994,8 +5748,7 @@ DispatchDeferredCleanup:
     // Destroy the Qt overlay menu button
     if (m_MenuButton) {
         m_MenuButton->hideButton();
-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || \
-        defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
+#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(HAVE_LINUX_DISPLAY_EVENT_MONITOR)
         m_MenuButton->setEventWakeCallback({});
 #endif
         delete m_MenuButton;
