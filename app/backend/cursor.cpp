@@ -40,7 +40,8 @@ typedef int socklen_t;
 
 namespace {
 
-struct CursorMessage {
+struct CursorMessage
+{
     uint32_t seq = 0;
     std::vector<uint8_t> data;
 };
