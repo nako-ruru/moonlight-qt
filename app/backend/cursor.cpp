@@ -52,17 +52,19 @@ std::mutex g_mtx;
 std::condition_variable g_cv;
 CursorMessage g_current;
 CursorMessage g_newest;
-std::atomic<bool> g_running{false};
-CursorSink g_sink;  // guarded by g_mtx
+std::atomic<bool> g_running{ false };
+CursorSink g_sink; // guarded by g_mtx
 
-void setCursorSink(CursorSink sink) {
+void setCursorSink(CursorSink sink)
+{
     std::lock_guard<std::mutex> lock(g_mtx);
     g_sink = std::move(sink);
 }
 
 // 把一条位图消息转成 LI_CURSOR_UPDATE 喂给 qiin 的链。
 // clCursorUpdate 在调用内立即拷贝像素，这里栈上的数据是安全的。
-void feedCursorMessage(const CursorMessage& msg) {
+void feedCursorMessage(const CursorMessage& msg)
+{
     CursorSink sink;
     {
         std::lock_guard<std::mutex> lock(g_mtx);
@@ -73,7 +75,7 @@ void feedCursorMessage(const CursorMessage& msg) {
     }
 
     if (msg.data[0] != 1) {
-        static std::atomic<bool> warned{false};
+        static std::atomic<bool> warned{ false };
         if (!warned.exchange(true)) {
             std::cout << "[CursorUDP] ignore name-typed cursor; "
                          "sender should send bitmaps"
@@ -88,15 +90,13 @@ void feedCursorMessage(const CursorMessage& msg) {
     const uint16_t hotX = uint16_t(msg.data[1]) | (uint16_t(msg.data[2]) << 8);
     const uint16_t hotY = uint16_t(msg.data[3]) | (uint16_t(msg.data[4]) << 8);
     const uint32_t imgLen = uint32_t(msg.data[5]) | (uint32_t(msg.data[6]) << 8) |
-                            (uint32_t(msg.data[7]) << 16) |
-                            (uint32_t(msg.data[8]) << 24);
+                            (uint32_t(msg.data[7]) << 16) | (uint32_t(msg.data[8]) << 24);
     if (imgLen == 0 || msg.data.size() < size_t(9) + imgLen) {
         return;
     }
 
     QImage img;
-    if (!img.loadFromData(QByteArray(reinterpret_cast<const char*>(&msg.data[9]),
-                                     int(imgLen)),
+    if (!img.loadFromData(QByteArray(reinterpret_cast<const char*>(&msg.data[9]), int(imgLen)),
                           "PNG")) {
         std::cout << "[CursorUDP] PNG decode failed, len=" << imgLen << std::endl;
         return;
@@ -117,8 +117,8 @@ void feedCursorMessage(const CursorMessage& msg) {
     } else {
         pixels.resize(w * h * 4);
         for (int y = 0; y < h; ++y) {
-            std::memcpy(pixels.data() + size_t(y) * size_t(w) * 4,
-                        img.constScanLine(y), size_t(w) * 4);
+            std::memcpy(pixels.data() + size_t(y) * size_t(w) * 4, img.constScanLine(y),
+                        size_t(w) * 4);
         }
     }
 
@@ -136,7 +136,8 @@ void feedCursorMessage(const CursorMessage& msg) {
     sink(update);
 }
 
-void udpThreadFunc(uint16_t port) {
+void udpThreadFunc(uint16_t port)
+{
 #ifdef _WIN32
     WSADATA wsa;
     WSAStartup(MAKEWORD(2, 2), &wsa);
@@ -166,8 +167,8 @@ void udpThreadFunc(uint16_t port) {
     while (g_running) {
         sockaddr_in from{};
         socklen_t fromLen = sizeof(from);
-        const int n = recvfrom(sock, reinterpret_cast<char*>(buffer), sizeof(buffer),
-                               0, reinterpret_cast<sockaddr*>(&from), &fromLen);
+        const int n = recvfrom(sock, reinterpret_cast<char*>(buffer), sizeof(buffer), 0,
+                               reinterpret_cast<sockaddr*>(&from), &fromLen);
         if (n < 5) {
             continue;
         }
@@ -193,7 +194,8 @@ void udpThreadFunc(uint16_t port) {
 #endif
 }
 
-void processThreadFunc() {
+void processThreadFunc()
+{
     while (g_running) {
         CursorMessage msg;
         {
@@ -209,12 +211,13 @@ void processThreadFunc() {
     }
 }
 
-}  // namespace
+} // namespace
 
 // —— 对外接口：session.cpp 在 Session::start() 里调用 ——
 
 // 进程内只启动一次；两次会话间服务保持存活（发送端只在会话期发包）。
-void startCursorServer(uint16_t port) {
+void startCursorServer(uint16_t port)
+{
     static std::once_flag once;
     std::call_once(once, [port] {
         g_running = true;
