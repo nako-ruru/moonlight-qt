@@ -18,12 +18,15 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <functional>
 #include <iostream>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -56,6 +59,19 @@ CursorMessage g_newest;
 std::atomic<bool> g_running{ false };
 CursorSink g_sink; // guarded by g_mtx
 
+// 被控端桌面物理尺寸（发送端元数据包 "desktop:WxH" 提供）
+std::atomic<int> g_hostW{ 0 };
+std::atomic<int> g_hostH{ 0 };
+// 本次视频流的尺寸（session.cpp 在 Session::start 时设置）
+std::atomic<int> g_streamW{ 0 };
+std::atomic<int> g_streamH{ 0 };
+
+void setCursorStreamSize(int w, int h)
+{
+    g_streamW = w;
+    g_streamH = h;
+}
+
 void setCursorSink(CursorSink sink)
 {
     std::lock_guard<std::mutex> lock(g_mtx);
@@ -76,6 +92,20 @@ void feedCursorMessage(const CursorMessage& msg)
     }
 
     if (msg.data[0] != 1) {
+        // type0 = 名字型。保留一个元数据约定："desktop:WxH" 携带被控端桌面
+        // 物理尺寸（渲染端据此缩放光标）。其他名字没有对应渲染概念，忽略。
+        if (msg.data.size() > 9 && msg.data.size() <= 5 + 64) {
+            const std::string name(reinterpret_cast<const char*>(&msg.data[5]), msg.data[4]);
+            if (name.rfind("desktop:", 0) == 0) {
+                int w = 0, h = 0;
+                if (std::sscanf(name.c_str() + 8, "%dx%d", &w, &h) == 2 && w > 0 && h > 0) {
+                    g_hostW = w;
+                    g_hostH = h;
+                    std::cout << "[CursorUDP] host desktop " << w << "x" << h << std::endl;
+                    return;
+                }
+            }
+        }
         static std::atomic<bool> warned{ false };
         if (!warned.exchange(true)) {
             std::cout << "[CursorUDP] ignore name-typed cursor; "
@@ -105,9 +135,37 @@ void feedCursorMessage(const CursorMessage& msg)
     // LE 上 Format_ARGB32 的内存布局就是 BGRA8888，正好是 qiin 链要求的格式
     img = img.convertToFormat(QImage::Format_ARGB32);
 
-    const int w = img.width();
-    const int h = img.height();
-    if (w <= 0 || h <= 0 || w > 0xFFFF || h > 0xFFFF) {
+    int w = img.width();
+    int h = img.height();
+    int hx = hotX;
+    int hy = hotY;
+    if (w <= 0 || h <= 0) {
+        return;
+    }
+
+    // 视频是被控端桌面缩到客户端分辨率后的画面，光标位图却是桌面原始像素。
+    // 不缩放会明显偏大。宿主桌面尺寸由元数据包提供，按"等比适配"缩放。
+    const int hostW = g_hostW.load();
+    const int hostH = g_hostH.load();
+    const int streamW = g_streamW.load();
+    const int streamH = g_streamH.load();
+    if (hostW > 0 && hostH > 0 && streamW > 0 && streamH > 0) {
+        const double sx = double(streamW) / hostW;
+        const double sy = double(streamH) / hostH;
+        const double sc = std::min(sx, sy);
+        if (sc > 0.05 && sc < 3.0) {
+            const int nw = std::max(1, int(std::lround(w * sc)));
+            const int nh = std::max(1, int(std::lround(h * sc)));
+            if (nw != w || nh != h) {
+                img = img.scaled(nw, nh, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+                hx = int(std::lround(hx * sc));
+                hy = int(std::lround(hy * sc));
+                w = nw;
+                h = nh;
+            }
+        }
+    }
+    if (w > 0xFFFF || h > 0xFFFF) {
         return;
     }
 
@@ -129,8 +187,8 @@ void feedCursorMessage(const CursorMessage& msg)
     update.width = uint16_t(w);
     update.height = uint16_t(h);
     // updateRemoteCursor 校验热点必须落在 [0,w-1]x[0,h-1]，越界钳掉
-    update.hotspotX = int16_t(std::min<int>(hotX, w - 1));
-    update.hotspotY = int16_t(std::min<int>(hotY, h - 1));
+    update.hotspotX = int16_t(std::min<int>(hx, w - 1));
+    update.hotspotY = int16_t(std::min<int>(hy, h - 1));
     update.pixels = reinterpret_cast<const uint8_t*>(pixels.constData());
     update.pixelDataLength = uint32_t(pixels.size());
 

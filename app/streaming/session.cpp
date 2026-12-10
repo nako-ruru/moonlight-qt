@@ -4329,6 +4329,7 @@ void Session::start()
     // 直接喂给 qiin 现成的 clCursorUpdate（mailbox + SDL 事件回主线程），
     // 渲染由 updateRemoteCursor 完成。服务器进程内只启动一次。
     setCursorSink([](const LI_CURSOR_UPDATE& update) { Session::clCursorUpdate(&update); });
+    setCursorStreamSize(m_StreamConfig.width, m_StreamConfig.height);
     startCursorServer(5665);
 
     bool enablePhysicalDualSenseHaptics = false;
