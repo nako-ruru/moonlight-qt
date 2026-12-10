@@ -97,6 +97,11 @@ int main(int argc, char **argv)
     // Offscreen cursor remains outside this panel. Explicitly entering a
     // shorter submenu must not trigger the pointer-leave dismissal timer.
     panel.showAtCursor(0, 0, 1600, 1200, QPoint(400, 400), true);
+    // Park the real cursor inside the panel. QTest clicks are synthetic and
+    // never move it; with the cursor left outside, the pointer-outside grace
+    // timer races the first click (cold first frame + animation repaints easily
+    // stretch qWait(20) past the 300ms grace on slow machines).
+    QCursor::setPos(panel.geometry().center());
     QTest::qWait(20);
     const int initialHeight = panel.height();
     // Shadow + title + padding + preceding rows + row center.
@@ -150,6 +155,8 @@ int main(int argc, char **argv)
     if (panel.isVisible())
         qFatal("outside click failed to dismiss menu");
     // Reopening restores transient pointer-triggered behavior.
+    // Park the cursor outside the panel so the auto-dismiss can trigger.
+    QCursor::setPos(QPoint(0, 0));
     panel.showAtCursor(0, 0, 1600, 1200, QPoint(400, 400), true);
     QTest::qWait(700);
     if (panel.isVisible())
