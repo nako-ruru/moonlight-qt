@@ -229,10 +229,10 @@ void OverlayMenuPanel::buildMenuLevels()
     top.title = tr("Overlay Menu");
     top.items.push_back({tr("Quick Actions"), QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 1, true, false, false});
-    top.items.push_back({tr("Menu Position"), QString(), MenuItemType::SubMenu,
-                         MenuAction::MenuActionMax, 4, true, false, false});
-    top.items.push_back({tr("Orientation"),    QString(),  MenuItemType::SubMenu,
-                         MenuAction::MenuActionMax, 3, true, false, false});
+    top.items.push_back({ tr("Menu Position"), QString(), MenuItemType::SubMenu,
+                          MenuAction::MenuActionMax, 4, true, false, false });
+    top.items.push_back({ tr("Orientation"), QString(), MenuItemType::SubMenu,
+                          MenuAction::MenuActionMax, 3, true, false, false });
     top.items.push_back({tr("Bitrate"),       QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 2, true, false, false});
     const bool separatorAfterHostFiles =
@@ -330,26 +330,10 @@ void OverlayMenuPanel::buildMenuLevels()
     {
         MenuLevel orientation;
         orientation.title = tr("Orientation");
-        orientation.items.push_back({
-                                            tr("Landscape"),
-                                            QString(),
-                                            MenuItemType::Action,
-                                            MenuAction::SetLandscape,
-                                            0,
-                                            true,
-                                            false,
-                                            false
-                                    });
-        orientation.items.push_back({
-                                            tr("Portrait"),
-                                            QString(),
-                                            MenuItemType::Action,
-                                            MenuAction::SetPortrait,
-                                            0,
-                                            true,
-                                            false,
-                                            false
-                                    });
+        orientation.items.push_back({ tr("Landscape"), QString(), MenuItemType::Action,
+                                      MenuAction::SetLandscape, 0, true, false, false });
+        orientation.items.push_back({ tr("Portrait"), QString(), MenuItemType::Action,
+                                      MenuAction::SetPortrait, 0, true, false, false });
         m_MenuLevels.push_back(orientation);
     }
 

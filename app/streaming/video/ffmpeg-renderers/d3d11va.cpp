@@ -838,9 +838,10 @@ bool D3D11VARenderer::prepareDecoderContextInGetFormat(AVCodecContext *context, 
     // 4:2:0), which is what SDR H.264/HEVC streams from Sunshine use.
     if (framesContext->sw_format == AV_PIX_FMT_NONE) {
         framesContext->sw_format = AV_PIX_FMT_NV12;
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "hwframes sw_format was AV_PIX_FMT_NONE (avctx->sw_pix_fmt=%d); defaulting to NV12",
-                    (int)context->sw_pix_fmt);
+        SDL_LogWarn(
+            SDL_LOG_CATEGORY_APPLICATION,
+            "hwframes sw_format was AV_PIX_FMT_NONE (avctx->sw_pix_fmt=%d); defaulting to NV12",
+            (int)context->sw_pix_fmt);
     }
 
     // If we're binding output textures directly, we need to add the SRV bind flag
