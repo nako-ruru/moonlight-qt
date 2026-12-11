@@ -1,12 +1,7 @@
 name: Build Moonlight V+ for PC
 
 on:
-  push:
-    branches: [ master, main ]
-  pull_request:
-    branches: [ master, main ]
-  release:
-    types: [ published ]
+  # 主动 CI：不再随 push/PR/release 自动跑，只在手动 dispatch 时执行
   workflow_dispatch:
     inputs:
       publish_release:
