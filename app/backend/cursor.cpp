@@ -25,6 +25,7 @@
 #include <cstring>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -65,6 +66,19 @@ void setCursorSink(CursorSink sink)
     g_sink = std::move(sink);
 }
 
+// 标准形状 ID 表（与 input.cpp 的 nativeShapeFromCursorId 保持一致）：
+// 1=arrow 2=ibeam 3=hand 4=wait 5=appstarting 6=size-we 7=size-ns 8=size-nwse 9=size-nesw
+uint32_t cursorShapeIdFromName(const std::string& name)
+{
+    static const std::map<std::string, uint32_t> table = {
+        { "default", 1 },   { "text", 2 },       { "pointer", 3 },
+        { "wait", 4 },      { "progress", 5 },   { "ew-resize", 6 },
+        { "ns-resize", 7 }, { "nwse-resize", 8 }, { "nesw-resize", 9 },
+    };
+    const auto it = table.find(name);
+    return it != table.end() ? it->second : 0;
+}
+
 // 把一条位图消息转成 LI_CURSOR_UPDATE 喂给 qiin 的链。
 // clCursorUpdate 在调用内立即拷贝像素，这里栈上的数据是安全的。
 void feedCursorMessage(const CursorMessage& msg)
@@ -91,16 +105,41 @@ void feedCursorMessage(const CursorMessage& msg)
         return;
     }
 
-    const uint16_t hotX = uint16_t(msg.data[1]) | (uint16_t(msg.data[2]) << 8);
-    const uint16_t hotY = uint16_t(msg.data[3]) | (uint16_t(msg.data[4]) << 8);
-    const uint32_t imgLen = uint32_t(msg.data[5]) | (uint32_t(msg.data[6]) << 8) |
-                            (uint32_t(msg.data[7]) << 16) | (uint32_t(msg.data[8]) << 24);
-    if (imgLen == 0 || msg.data.size() < size_t(9) + imgLen) {
-        return;
+    // 帧格式（两端自有约定，见 orbital-client encodeCursor）：
+    //   type2: [seq:u32][2:u8][hotX:u16][hotY:u16][nameLen:u8][name][imgLen:u32][png]
+    //   type1: [seq:u32][1:u8][hotX:u16][hotY:u16][imgLen:u32][png]   (旧格式，兼容)
+    size_t imgLenOff = 0;
+    uint32_t shapeId = 0;
+    if (msg.data[0] == 2) {
+        if (msg.data.size() < 6) {
+            return;
+        }
+        const size_t nameLen = msg.data[5];
+        if (msg.data.size() < 6 + nameLen + 4) {
+            return;
+        }
+        const std::string name(reinterpret_cast<const char*>(&msg.data[6]), nameLen);
+        shapeId = cursorShapeIdFromName(name);
+        imgLenOff = 6 + nameLen;
+    } else if (msg.data[0] == 1) {
+        imgLenOff = 5;
+    } else {
+        return; // type0 名字型已废弃
     }
 
+    const uint16_t hotX = uint16_t(msg.data[1]) | (uint16_t(msg.data[2]) << 8);
+    const uint16_t hotY = uint16_t(msg.data[3]) | (uint16_t(msg.data[4]) << 8);
+    const uint32_t imgLen = uint32_t(msg.data[imgLenOff]) |
+                            (uint32_t(msg.data[imgLenOff + 1]) << 8) |
+                            (uint32_t(msg.data[imgLenOff + 2]) << 16) |
+                            (uint32_t(msg.data[imgLenOff + 3]) << 24);
+    if (imgLen == 0 || msg.data.size() < imgLenOff + 4 + imgLen) {
+        return;
+    }
+    const size_t pngOff = imgLenOff + 4;
+
     QImage img;
-    if (!img.loadFromData(QByteArray(reinterpret_cast<const char*>(&msg.data[9]), int(imgLen)),
+    if (!img.loadFromData(QByteArray(reinterpret_cast<const char*>(&msg.data[pngOff]), int(imgLen)),
                           "PNG")) {
         std::cout << "[CursorUDP] PNG decode failed, len=" << imgLen << std::endl;
         return;
@@ -128,7 +167,7 @@ void feedCursorMessage(const CursorMessage& msg)
 
     LI_CURSOR_UPDATE update{};
     update.flags = LI_CURSOR_UPDATE_FLAG_SHAPE | LI_CURSOR_UPDATE_FLAG_VISIBLE;
-    update.shapeId = msg.seq;
+    update.shapeId = shapeId;
     update.width = uint16_t(w);
     update.height = uint16_t(h);
     // updateRemoteCursor 校验热点必须落在 [0,w-1]x[0,h-1]，越界钳掉
