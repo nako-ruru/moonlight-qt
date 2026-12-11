@@ -577,39 +577,45 @@ void SdlInputHandler::installRemoteCursor(SDL_Cursor* cursor)
     SDL_FreeCursor(old);
 }
 
+// 标准形状 ID 表（与 orbital-client 发送端、cursor.cpp 的 cursorShapeIdFromName 一致）：
+// 1=arrow 2=ibeam 3=hand 4=wait 5=appstarting 6=size-we 7=size-ns 8=size-nwse 9=size-nesw
+NativeCursorShape nativeShapeFromCursorId(uint32_t id)
+{
+    switch (id) {
+    case 1:
+        return NativeCursorShape::Arrow;
+    case 2:
+        return NativeCursorShape::IBeam;
+    case 3:
+        return NativeCursorShape::Hand;
+    case 4:
+        return NativeCursorShape::Wait;
+    case 5:
+        return NativeCursorShape::AppStarting;
+    case 6:
+        return NativeCursorShape::SizeWE;
+    case 7:
+        return NativeCursorShape::SizeNS;
+    case 8:
+        return NativeCursorShape::SizeNWSE;
+    case 9:
+        return NativeCursorShape::SizeNESW;
+    default:
+        return NativeCursorShape::Unknown;
+    }
+}
+
 bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
 {
-    const CursorShapeMetrics metrics =
-        nativeCursorSubstitutionEnabled()
-            ? measureCursorShape(update.width, update.height,
-                                 update.hotspotX, update.hotspotY, update.bgra)
-            : CursorShapeMetrics();
-    const NativeCursorShape shape = classifyCursorShape(metrics);
+    // 形状由发送端以标准 ID 告知（shapeId），不再对像素做启发式猜测。
+    // ID 未知（游戏自绘等）→ 返回 false，走位图兜底。
+    const NativeCursorShape shape = nativeCursorSubstitutionEnabled()
+                                        ? nativeShapeFromCursorId(update.shapeId)
+                                        : NativeCursorShape::Unknown;
 
     if (shape != m_LastCursorClass) {
-        // 认不出来的时候把度量全量打出来，好照着实测数字调阈值——否则只知道"没认
-        // 出来"，看不出被哪条判据挡掉了。走 verbose，默认日志级别下不出现；只在结果
-        // 变化时打，所以游戏里逐帧变的自绘光标也不会刷屏。
-        if (shape == NativeCursorShape::Unknown && metrics.valid) {
-            SDL_LogVerbose(SDL_LOG_CATEGORY_APPLICATION,
-                           "Unclassified remote cursor %ux%u: "
-                           "box=%dx%d fill=%.3f hotspot=(%.2f,%.2f) "
-                           "symV=%.3f symH=%.3f symRot180=%.3f corr=%.3f "
-                           "centerFill=%.3f firstRow=%.3f widestRow=%.3f "
-                           "topWidth=%.3f violations=%d",
-                           update.width, update.height,
-                           metrics.boxWidth, metrics.boxHeight, metrics.fill,
-                           metrics.hotspotX, metrics.hotspotY,
-                           metrics.symV, metrics.symH, metrics.symRot180,
-                           metrics.diagonalCorrelation,
-                           metrics.centerFill,
-                           metrics.firstRowRatio, metrics.widestRowPosition,
-                           metrics.topWidthRatio, metrics.topMonotoneViolations);
-        }
-
         m_LastCursorClass = shape;
-    }
-    else if (shape != NativeCursorShape::Unknown && m_RemoteCursor != nullptr) {
+    } else if (shape != NativeCursorShape::Unknown && m_RemoteCursor != nullptr) {
         // 同一种系统光标已经装着了。主机会反复推同一个形状，这里挡掉重建。
         return true;
     }
