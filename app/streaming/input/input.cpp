@@ -80,6 +80,15 @@ bool toSdlSystemCursor(NativeCursorShape shape, SDL_SystemCursor& systemCursor)
     case NativeCursorShape::SizeNESW:
         systemCursor = SDL_SYSTEM_CURSOR_SIZENESW;
         return true;
+    case NativeCursorShape::Crosshair:
+        systemCursor = SDL_SYSTEM_CURSOR_CROSSHAIR;
+        return true;
+    case NativeCursorShape::SizeAll:
+        systemCursor = SDL_SYSTEM_CURSOR_SIZEALL;
+        return true;
+    case NativeCursorShape::No:
+        systemCursor = SDL_SYSTEM_CURSOR_NO;
+        return true;
     case NativeCursorShape::Unknown:
         break;
     }
@@ -579,6 +588,7 @@ void SdlInputHandler::installRemoteCursor(SDL_Cursor* cursor)
 
 // 标准形状 ID 表（与 orbital-client 发送端、cursor.cpp 的 cursorShapeIdFromName 一致）：
 // 1=arrow 2=ibeam 3=hand 4=wait 5=appstarting 6=size-we 7=size-ns 8=size-nwse 9=size-nesw
+// 10=crosshair 11=size-all(move) 12=no(not-allowed)
 NativeCursorShape nativeShapeFromCursorId(uint32_t id)
 {
     switch (id) {
@@ -600,6 +610,12 @@ NativeCursorShape nativeShapeFromCursorId(uint32_t id)
         return NativeCursorShape::SizeNWSE;
     case 9:
         return NativeCursorShape::SizeNESW;
+    case 10:
+        return NativeCursorShape::Crosshair;
+    case 11:
+        return NativeCursorShape::SizeAll;
+    case 12:
+        return NativeCursorShape::No;
     default:
         return NativeCursorShape::Unknown;
     }

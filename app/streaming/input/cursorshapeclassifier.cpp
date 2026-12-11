@@ -342,6 +342,12 @@ const char* nativeCursorShapeName(NativeCursorShape shape)
     case NativeCursorShape::SizeNS:   return "size-ns";
     case NativeCursorShape::SizeNWSE: return "size-nwse";
     case NativeCursorShape::SizeNESW: return "size-nesw";
+    case NativeCursorShape::Crosshair:
+        return "crosshair";
+    case NativeCursorShape::SizeAll:
+        return "size-all";
+    case NativeCursorShape::No:
+        return "no";
     case NativeCursorShape::Unknown:  break;
     }
     return "unknown";

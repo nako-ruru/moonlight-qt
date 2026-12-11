@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -79,12 +80,16 @@ void setCursorSink(CursorSink sink)
 
 // 标准形状 ID 表（与 input.cpp 的 nativeShapeFromCursorId 保持一致）：
 // 1=arrow 2=ibeam 3=hand 4=wait 5=appstarting 6=size-we 7=size-ns 8=size-nwse 9=size-nesw
+// 10=crosshair 11=size-all(move) 12=no(not-allowed)
+// 10-12 是 SDL 系统光标在 Win/Linux/macOS 三端的共同预设（SDL_SYSTEM_CURSOR_CROSSHAIR /
+// SIZEALL / NO），发送端 cursor_windows.go 的 cursorMap 早就在发这三个名字，此前因表里
+// 没有而落到 shapeId=0 走位图。
 uint32_t cursorShapeIdFromName(const std::string& name)
 {
     static const std::map<std::string, uint32_t> table = {
-        { "default", 1 },   { "text", 2 },        { "pointer", 3 },
-        { "wait", 4 },      { "progress", 5 },    { "ew-resize", 6 },
-        { "ns-resize", 7 }, { "nwse-resize", 8 }, { "nesw-resize", 9 },
+        { "default", 1 },     { "text", 2 },       { "pointer", 3 },   { "wait", 4 },
+        { "progress", 5 },    { "ew-resize", 6 },  { "ns-resize", 7 }, { "nwse-resize", 8 },
+        { "nesw-resize", 9 }, { "crosshair", 10 }, { "move", 11 },     { "not-allowed", 12 },
     };
     const auto it = table.find(name);
     return it != table.end() ? it->second : 0;
@@ -249,22 +254,39 @@ void udpThreadFunc(uint16_t port)
     WSAStartup(MAKEWORD(2, 2), &wsa);
 #endif
 
-    int sock = socket(AF_INET, SOCK_DGRAM, 0);
-    if (sock < 0) {
-        return;
-    }
-
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
     addr.sin_addr.s_addr = INADDR_ANY;
-    if (bind(sock, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) {
-        std::cout << "[CursorUDP] bind " << port << " failed" << std::endl;
+    // bind 失败通常只是上一个会话的 moonlight 实例还没退出、端口被它占着。
+    // 旧实现直接放弃，整个会话就再也收不到光标包（光标僵死/不变形）。
+    // 这里重试等旧实例退出：每 0.5s 一次，最多 20 次（10s 足够进程收尾）。
+    int sock = -1;
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        if (sock >= 0) {
 #ifdef _WIN32
-        closesocket(sock);
+            closesocket(sock);
 #else
-        close(sock);
+            close(sock);
 #endif
+        }
+        sock = socket(AF_INET, SOCK_DGRAM, 0);
+        if (sock < 0) {
+            std::cout << "[CursorUDP] socket() failed" << std::endl;
+            return;
+        }
+        if (bind(sock, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
+            break;
+        }
+        if (attempt == 0) {
+            std::cout << "[CursorUDP] bind " << port
+                      << " failed, retrying until the previous instance exits..." << std::endl;
+        }
+        sock = -1; // will be recreated next iteration
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
+    if (sock < 0) {
+        std::cout << "[CursorUDP] bind " << port << " failed after retries" << std::endl;
         return;
     }
     std::cout << "[CursorUDP] listening on :" << port << std::endl;
