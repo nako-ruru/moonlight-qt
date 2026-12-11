@@ -15,7 +15,8 @@
 // 对称 + 细线"，几何上挤在一起分不干净，故意不认，让它们走位图。判不准就返回
 // Unknown，调用方回退到画主机位图——宁可回退，不要给错形状。
 
-enum class NativeCursorShape {
+enum class NativeCursorShape
+{
     Unknown,
     Arrow,
     // IDC_APPSTARTING：箭头右上角挂个转圈。macOS 有对应的原生货（HIServices 里的

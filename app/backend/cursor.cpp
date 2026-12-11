@@ -12,6 +12,14 @@
 // 发送端约定（orbital-client）：type=1 位图（PNG + 热点）。
 // type=0 名字型是旧 orbitd 的遗留，渲染端没有名字概念，忽略并提示一次。
 
+// windows.h 的 min/max 宏会吃掉 std::min/std::max（MSVC C2589），
+// 必须在包含 Limelight.h/winsock2.h 之前定义（与 dxva2.cpp 等一致）。
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#endif
+
 #include <Limelight.h>
 
 #include <QImage>
