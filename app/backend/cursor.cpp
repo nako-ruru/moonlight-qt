@@ -92,12 +92,11 @@ void feedCursorMessage(const CursorMessage& msg)
         return;
     }
 
-    if (msg.data[0] != 1) {
+    if (msg.data[0] != 1 && msg.data[0] != 2) {
+        // type0 = 旧 orbitd 的纯名字帧，两端早已废弃
         static std::atomic<bool> warned{ false };
         if (!warned.exchange(true)) {
-            std::cout << "[CursorUDP] ignore name-typed cursor; "
-                         "sender should send bitmaps"
-                      << std::endl;
+            std::cout << "[CursorUDP] ignore legacy type0 cursor frame" << std::endl;
         }
         return;
     }
@@ -110,6 +109,7 @@ void feedCursorMessage(const CursorMessage& msg)
     //   type1: [seq:u32][1:u8][hotX:u16][hotY:u16][imgLen:u32][png]   (旧格式，兼容)
     size_t imgLenOff = 0;
     uint32_t shapeId = 0;
+    std::string name;
     if (msg.data[0] == 2) {
         if (msg.data.size() < 6) {
             return;
@@ -118,13 +118,21 @@ void feedCursorMessage(const CursorMessage& msg)
         if (msg.data.size() < 6 + nameLen + 4) {
             return;
         }
-        const std::string name(reinterpret_cast<const char*>(&msg.data[6]), nameLen);
+        name.assign(reinterpret_cast<const char*>(&msg.data[6]), nameLen);
         shapeId = cursorShapeIdFromName(name);
         imgLenOff = 6 + nameLen;
+
+        // 每种形状只打一次日志，用来确认发送端到底把名字发上来了没有
+        static std::mutex seenMtx;
+        static std::map<uint32_t, bool> seen;
+        std::lock_guard<std::mutex> seenLock(seenMtx);
+        if (!seen[shapeId]) {
+            seen[shapeId] = true;
+            std::cout << "[CursorUDP] shapeId=" << shapeId << " name=\"" << name << "\""
+                      << std::endl;
+        }
     } else if (msg.data[0] == 1) {
         imgLenOff = 5;
-    } else {
-        return; // type0 名字型已废弃
     }
 
     const uint16_t hotX = uint16_t(msg.data[1]) | (uint16_t(msg.data[2]) << 8);
