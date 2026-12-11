@@ -94,8 +94,8 @@ void feedCursorMessage(const CursorMessage& msg)
     if (msg.data[0] != 1) {
         // type0 = 名字型。保留一个元数据约定："desktop:WxH" 携带被控端桌面
         // 物理尺寸（渲染端据此缩放光标）。其他名字没有对应渲染概念，忽略。
-        if (msg.data.size() > 9 && msg.data.size() <= 5 + 64) {
-            const std::string name(reinterpret_cast<const char*>(&msg.data[5]), msg.data[4]);
+        if (msg.data.size() > 10 && msg.data.size() <= 6 + 64) {
+            const std::string name(reinterpret_cast<const char*>(&msg.data[6]), msg.data[5]);
             if (name.rfind("desktop:", 0) == 0) {
                 int w = 0, h = 0;
                 if (std::sscanf(name.c_str() + 8, "%dx%d", &w, &h) == 2 && w > 0 && h > 0) {
