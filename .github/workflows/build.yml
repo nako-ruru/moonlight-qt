@@ -199,7 +199,11 @@ jobs:
         elif [ "$EVENT_NAME" = "push" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
           BASE=$BEFORE
         else
-          BASE=$(git merge-base origin/master HEAD)
+          # workflow_dispatch on a branch with no merge-base against
+          # origin/master yields an empty BASE, which makes git clang-format
+          # diff the whole tree. Fall back to the nearest tag so only the
+          # commits on top of it are checked.
+          BASE=$(git merge-base origin/master HEAD 2>/dev/null || git rev-parse "$(git describe --tags --abbrev=0 HEAD)^{commit}")
         fi
         echo "格式检查基线: $BASE (event=$EVENT_NAME)"
         # Run the same preflight used by contributors before pushing.
