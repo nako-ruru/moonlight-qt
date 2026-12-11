@@ -71,8 +71,8 @@ void setCursorSink(CursorSink sink)
 uint32_t cursorShapeIdFromName(const std::string& name)
 {
     static const std::map<std::string, uint32_t> table = {
-        { "default", 1 },   { "text", 2 },       { "pointer", 3 },
-        { "wait", 4 },      { "progress", 5 },   { "ew-resize", 6 },
+        { "default", 1 },   { "text", 2 },        { "pointer", 3 },
+        { "wait", 4 },      { "progress", 5 },    { "ew-resize", 6 },
         { "ns-resize", 7 }, { "nwse-resize", 8 }, { "nesw-resize", 9 },
     };
     const auto it = table.find(name);
@@ -129,10 +129,9 @@ void feedCursorMessage(const CursorMessage& msg)
 
     const uint16_t hotX = uint16_t(msg.data[1]) | (uint16_t(msg.data[2]) << 8);
     const uint16_t hotY = uint16_t(msg.data[3]) | (uint16_t(msg.data[4]) << 8);
-    const uint32_t imgLen = uint32_t(msg.data[imgLenOff]) |
-                            (uint32_t(msg.data[imgLenOff + 1]) << 8) |
-                            (uint32_t(msg.data[imgLenOff + 2]) << 16) |
-                            (uint32_t(msg.data[imgLenOff + 3]) << 24);
+    const uint32_t imgLen =
+        uint32_t(msg.data[imgLenOff]) | (uint32_t(msg.data[imgLenOff + 1]) << 8) |
+        (uint32_t(msg.data[imgLenOff + 2]) << 16) | (uint32_t(msg.data[imgLenOff + 3]) << 24);
     if (imgLen == 0 || msg.data.size() < imgLenOff + 4 + imgLen) {
         return;
     }

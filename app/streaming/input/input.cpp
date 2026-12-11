@@ -257,8 +257,8 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
 
     // STREAM_IGNORE_DEVICE_GUIDS allows to specify additional devices to be ignored when starting
     // the stream in case the scope of STREAM_GAMECONTROLLER_IGNORE_DEVICES is too broad. One such
-    // case is "Steam Virtual Gamepad" where everything is under the same VID/PID, but different GUIDs.
-    // Multiple GUIDs can be provided, but need to be separated by commas:
+    // case is "Steam Virtual Gamepad" where everything is under the same VID/PID, but different
+    // GUIDs. Multiple GUIDs can be provided, but need to be separated by commas:
     //
     //     <GUID>,<GUID>,<GUID>,...
     //
@@ -269,9 +269,10 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     m_IgnoreDeviceGuids = streamIgnoreDeviceGuids.split(',', QString::SkipEmptyParts);
 #endif
 
-    // For SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, we use the union of SDL_GAMECONTROLLER_IGNORE_DEVICES
-    // and STREAM_GAMECONTROLLER_IGNORE_DEVICES while streaming. STREAM_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT
-    // overrides SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT while streaming.
+    // For SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, we use the union of
+    // SDL_GAMECONTROLLER_IGNORE_DEVICES and STREAM_GAMECONTROLLER_IGNORE_DEVICES while streaming.
+    // STREAM_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT overrides
+    // SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT while streaming.
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, streamIgnoreDevices.toUtf8());
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, streamIgnoreDevicesExcept.toUtf8());
 
@@ -283,8 +284,7 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     SDL_assert(!SDL_WasInit(SDL_INIT_JOYSTICK));
     if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) != 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "SDL_InitSubSystem(SDL_INIT_JOYSTICK) failed: %s",
-                     SDL_GetError());
+                     "SDL_InitSubSystem(SDL_INIT_JOYSTICK) failed: %s", SDL_GetError());
     }
 
     MappingManager mappingManager;
@@ -301,15 +301,13 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     SDL_assert(!SDL_WasInit(SDL_INIT_GAMECONTROLLER));
     if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) failed: %s",
-                     SDL_GetError());
+                     "SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) failed: %s", SDL_GetError());
     }
 
 #if !SDL_VERSION_ATLEAST(2, 0, 9)
     SDL_assert(!SDL_WasInit(SDL_INIT_HAPTIC));
     if (SDL_InitSubSystem(SDL_INIT_HAPTIC) != 0) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
-                     "SDL_InitSubSystem(SDL_INIT_HAPTIC) failed: %s",
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_InitSubSystem(SDL_INIT_HAPTIC) failed: %s",
                      SDL_GetError());
     }
 #endif
@@ -392,7 +390,7 @@ SdlInputHandler::~SdlInputHandler()
 #endif
 }
 
-void SdlInputHandler::setWindow(SDL_Window *window)
+void SdlInputHandler::setWindow(SDL_Window* window)
 {
     m_Window = window;
     m_DisabledTouchFeedback = false;
@@ -562,16 +560,26 @@ void SdlInputHandler::installRemoteCursor(SDL_Cursor* cursor)
 NativeCursorShape nativeShapeFromCursorId(uint32_t id)
 {
     switch (id) {
-    case 1: return NativeCursorShape::Arrow;
-    case 2: return NativeCursorShape::IBeam;
-    case 3: return NativeCursorShape::Hand;
-    case 4: return NativeCursorShape::Wait;
-    case 5: return NativeCursorShape::AppStarting;
-    case 6: return NativeCursorShape::SizeWE;
-    case 7: return NativeCursorShape::SizeNS;
-    case 8: return NativeCursorShape::SizeNWSE;
-    case 9: return NativeCursorShape::SizeNESW;
-    default: return NativeCursorShape::Unknown;
+    case 1:
+        return NativeCursorShape::Arrow;
+    case 2:
+        return NativeCursorShape::IBeam;
+    case 3:
+        return NativeCursorShape::Hand;
+    case 4:
+        return NativeCursorShape::Wait;
+    case 5:
+        return NativeCursorShape::AppStarting;
+    case 6:
+        return NativeCursorShape::SizeWE;
+    case 7:
+        return NativeCursorShape::SizeNS;
+    case 8:
+        return NativeCursorShape::SizeNWSE;
+    case 9:
+        return NativeCursorShape::SizeNESW;
+    default:
+        return NativeCursorShape::Unknown;
     }
 }
 
@@ -579,9 +587,9 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
 {
     // 形状由发送端以标准 ID 告知（shapeId），不再对像素做启发式猜测。
     // ID 未知（游戏自绘等）→ 返回 false，走位图兜底。
-    const NativeCursorShape shape =
-        nativeCursorSubstitutionEnabled() ? nativeShapeFromCursorId(update.shapeId)
-                                          : NativeCursorShape::Unknown;
+    const NativeCursorShape shape = nativeCursorSubstitutionEnabled()
+                                        ? nativeShapeFromCursorId(update.shapeId)
+                                        : NativeCursorShape::Unknown;
 
     if (shape != m_LastCursorClass) {
         m_LastCursorClass = shape;
@@ -891,8 +899,7 @@ void SdlInputHandler::setCaptureActive(bool active)
                 handleMouseMotionEvent(&motionEvent);
             }
         }
-    }
-    else {
+    } else {
         // A capture transition can happen without a window focus event (for
         // example, when the user explicitly releases input). Ensure Sunshine
         // never retains contacts from the previous capture state.
