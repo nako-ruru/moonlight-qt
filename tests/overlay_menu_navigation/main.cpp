@@ -85,10 +85,17 @@ int main(int argc, char **argv)
     // Offscreen cursor remains outside this panel. Explicitly entering a
     // shorter submenu must not trigger the pointer-leave dismissal timer.
     panel.showAtCursor(0, 0, 1600, 1200, QPoint(400, 400), true);
+    // Park the real cursor inside the panel. QTest clicks are synthetic and
+    // never move it; with the cursor left outside, the pointer-outside grace
+    // timer races the first click (cold first frame + animation repaints easily
+    // stretch qWait(20) past the 300ms grace on slow machines).
+    QCursor::setPos(panel.geometry().center());
     QTest::qWait(20);
     const int initialHeight = panel.height();
-    // Shadow + title + padding + four preceding rows + row center.
-    QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier, QPoint(140, 8 + 32 + 4 + 4 * 38 + 19));
+    // Shadow + title + padding + preceding rows + row center.
+    // Top-level rows: Quick Actions, Menu Position, Orientation, Bitrate,
+    // Host Files, USB Devices -> USB is row index 5.
+    QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier, QPoint(140, 8 + 32 + 4 + 5 * 38 + 19));
     if (panel.height() >= initialHeight) qFatal("USB submenu did not open");
     QTest::qWait(700);
     if (!panel.isVisible()) qFatal("submenu closed while moving toward its devices");
@@ -123,6 +130,8 @@ int main(int argc, char **argv)
     for (int i = 0; i < 40 && panel.isVisible(); i++) QTest::qWait(50);
     if (panel.isVisible()) qFatal("outside click failed to dismiss menu");
     // Reopening restores transient pointer-triggered behavior.
+    // Park the cursor outside the panel so the auto-dismiss can trigger.
+    QCursor::setPos(QPoint(0, 0));
     panel.showAtCursor(0, 0, 1600, 1200, QPoint(400, 400), true);
     QTest::qWait(700);
     if (panel.isVisible()) qFatal("fresh pointer-triggered menu lost auto-dismiss");
@@ -142,9 +151,9 @@ int main(int argc, char **argv)
     panel.updateBitrateState(10000);
     panel.showAtCursor(0, 0, 1600, 1200, QPoint(400, 400), false);
     QTest::qWait(240);
-    // Enter the Bitrate submenu (row 2), then tap the 5 Mbps preset (row 3).
+    // Enter the Bitrate submenu (row 3), then tap the 5 Mbps preset (row 3).
     QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier,
-                      QPoint(140, 8 + 32 + 4 + 2 * 38 + 19));
+                      QPoint(140, 8 + 32 + 4 + 3 * 38 + 19));
     QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier,
                       QPoint(140, 8 + 32 + 4 + 3 * 38 + 19));
     if (lastBitrate != 5000 || bitrateCommits != 1) qFatal("preset tap did not commit");
