@@ -223,6 +223,8 @@ void OverlayMenuPanel::buildMenuLevels()
     top.items.push_back({tr("Quick Actions"), QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 1, true, false, false});
     top.items.push_back({tr("Menu Position"), QString(), MenuItemType::SubMenu,
+                         MenuAction::MenuActionMax, 4, true, false, false});
+    top.items.push_back({tr("Orientation"),    QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 3, true, false, false});
     top.items.push_back({tr("Bitrate"),       QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 2, true, false, false});
@@ -241,7 +243,7 @@ void OverlayMenuPanel::buildMenuLevels()
         top.items.push_back(
             { tr("USB Devices"),
               m_RemoteUsbNeedsActivation ? tr("Activate device") : m_RemoteUsbDetail,
-              MenuItemType::SubMenu, MenuAction::MenuActionMax, 4, true, false,
+              MenuItemType::SubMenu, MenuAction::MenuActionMax, 5, true, false,
 #ifdef MOONLIGHT_ENABLE_FUNCTION_TESTS
               false });
 #else
@@ -313,7 +315,34 @@ void OverlayMenuPanel::buildMenuLevels()
     }
     m_MenuLevels.push_back(bitrate);
 
-    // === Level 3: Overlay menu placement ===
+    // === Level 3: Orientation ===
+    {
+        MenuLevel orientation;
+        orientation.title = tr("Orientation");
+        orientation.items.push_back({
+                                            tr("Landscape"),
+                                            QString(),
+                                            MenuItemType::Action,
+                                            MenuAction::SetLandscape,
+                                            0,
+                                            true,
+                                            false,
+                                            false
+                                    });
+        orientation.items.push_back({
+                                            tr("Portrait"),
+                                            QString(),
+                                            MenuItemType::Action,
+                                            MenuAction::SetPortrait,
+                                            0,
+                                            true,
+                                            false,
+                                            false
+                                    });
+        m_MenuLevels.push_back(orientation);
+    }
+
+    // === Level 4: Overlay menu placement ===
     MenuLevel placement;
     placement.title = tr("Menu Position");
     placement.items.push_back({tr("Top edge"), QString(), MenuItemType::Action,
@@ -670,8 +699,8 @@ void OverlayMenuPanel::updateRemoteUsbState(
     m_RemoteUsbDetail = detail;
     const int previousLevel = m_CurrentLevel;
     buildMenuLevels();
-    if (m_Visible && previousLevel == 4 && m_MenuLevels.size() > 4) {
-        m_CurrentLevel = 4;
+    if (m_Visible && previousLevel == 5 && m_MenuLevels.size() > 5) {
+        m_CurrentLevel = 5;
     }
     if (m_Visible) {
         repositionWindow();
