@@ -11,6 +11,7 @@
 #endif
 
 #include <QtGlobal>
+#include <QDateTime>
 #include <QDir>
 #include <QGuiApplication>
 #ifdef Q_OS_MACOS
@@ -20,6 +21,8 @@
 // Include SDL_syswm.h after Qt headers to avoid X11 macro conflicts on Linux
 #include <SDL_syswm.h>
 
+#include <iostream>
+
 #ifdef Q_OS_WIN32
 #include <Windows.h>
 #include <Imm.h>
@@ -27,6 +30,12 @@
 #endif
 
 namespace {
+
+// 诊断插桩：墙钟时间戳（与 host 端 gui.out.log 的毫秒时间直接对齐）
+std::string diagTs()
+{
+    return QDateTime::currentDateTime().toString("HH:mm:ss.zzz").toStdString();
+}
 
 // 主机推来的标准光标默认换成本机的系统光标。设 MOONLIGHT_NATIVE_CURSOR=0 可以不
 // 重编就退回旧行为，用来确认某个形状是不是被认错了。
@@ -512,6 +521,10 @@ void SdlInputHandler::cancelPendingRemoteCursorHide()
 
 void SdlInputHandler::updateRemoteCursorVisibility(bool visible)
 {
+    // 诊断插桩：可见性请求与当前状态
+    std::cout << "[CursorDiag " << diagTs() << "] visibility req=" << (visible ? 1 : 0)
+              << " cur=" << (m_RemoteCursorVisible ? 1 : 0)
+              << " hideTimer=" << (m_RemoteCursorHideTimer != 0 ? 1 : 0) << std::endl;
     if (visible) {
         // 显示立即生效，同时把还没到期的隐藏作废
         cancelPendingRemoteCursorHide();
@@ -542,6 +555,9 @@ void SdlInputHandler::flushPendingRemoteCursorHide()
 
     m_RemoteCursorHideTimer = 0;
     m_RemoteCursorVisible = false;
+    // 诊断插桩：隐藏定时器坐实
+    std::cout << "[CursorDiag " << diagTs() << "] visibility HIDDEN (hide timer flushed)"
+              << std::endl;
 
     if (isCaptureActive()) {
         applyCapturedCursorState();
@@ -550,6 +566,9 @@ void SdlInputHandler::flushPendingRemoteCursorHide()
 
 void SdlInputHandler::resetRemoteCursor()
 {
+    // 诊断插桩：远端光标被销毁（此后显示的是本地默认光标）
+    std::cout << "[CursorDiag " << diagTs() << "] resetRemoteCursor (remote="
+              << (m_RemoteCursor != nullptr ? 1 : 0) << ")" << std::endl;
     cancelPendingRemoteCursorHide();
 
     if (m_RemoteCursor == nullptr) {
@@ -585,6 +604,12 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
                                  update.hotspotX, update.hotspotY, update.bgra)
             : CursorShapeMetrics();
     const NativeCursorShape shape = classifyCursorShape(metrics);
+    // 诊断插桩：分类结果与状态机输入
+    std::cout << "[CursorDiag " << diagTs() << "] tryNative cls=" << int(shape)
+              << " valid=" << (metrics.valid ? 1 : 0)
+              << " lastCls=" << int(m_LastCursorClass)
+              << " remote=" << (m_RemoteCursor != nullptr ? 1 : 0)
+              << " subst=" << (nativeCursorSubstitutionEnabled() ? 1 : 0) << std::endl;
 
     if (shape != m_LastCursorClass) {
         // 认不出来的时候把度量全量打出来，好照着实测数字调阈值——否则只知道"没认
@@ -611,6 +636,9 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
     }
     else if (shape != NativeCursorShape::Unknown && m_RemoteCursor != nullptr) {
         // 同一种系统光标已经装着了。主机会反复推同一个形状，这里挡掉重建。
+        // 诊断插桩：同形状短路
+        std::cout << "[CursorDiag " << diagTs() << "] tryNative SAME-SHAPE skip"
+                  << std::endl;
         return true;
     }
 
@@ -631,6 +659,9 @@ bool SdlInputHandler::tryUseNativeRemoteCursor(const RemoteCursorUpdate& update)
 
     // 热点由系统光标自带，主机推来的热点在这条路径上忽略
     installRemoteCursor(cursor);
+    // 诊断插桩：原生系统光标已安装
+    std::cout << "[CursorDiag " << diagTs() << "] tryNative INSTALLED systemCursor="
+              << int(systemCursor) << std::endl;
 
     // 系统光标的尺寸由系统自己管，不受窗口 backing 比例影响，所以不必留着形状
     // 等换屏时重建 —— 顺带让 refreshRemoteCursorScale() 直接短路掉。
@@ -645,6 +676,9 @@ int SdlInputHandler::synchronizeLocalCursorMode()
                                ? LI_CURSOR_MODE_LOCAL
                                : LI_CURSOR_MODE_VIDEO;
     m_LocalCursorMode.store(cursorMode, std::memory_order_relaxed);
+    // 诊断插桩：光标模式同步（VIDEO 模式会 reset 远端光标）
+    std::cout << "[CursorDiag " << diagTs() << "] cursorMode="
+              << (cursorMode == LI_CURSOR_MODE_LOCAL ? "LOCAL" : "VIDEO") << std::endl;
     const int result = LiSetCursorMode(cursorMode);
     if (result != LI_CURSOR_MODE_OK &&
         result != LI_CURSOR_MODE_ERR_UNSUPPORTED &&
@@ -719,6 +753,13 @@ void SdlInputHandler::refreshRemoteCursorScale()
 void SdlInputHandler::updateRemoteCursor(const RemoteCursorUpdate& update)
 {
     updateRemoteCursorVisibility(update.visible);
+    // 诊断插桩：渲染入口全字段
+    std::cout << "[CursorDiag " << diagTs() << "] renderEntry shapeId=" << update.shapeId
+              << " vis=" << (update.visible ? 1 : 0)
+              << " hasShape=" << (update.hasShape ? 1 : 0)
+              << " " << update.width << "x" << update.height
+              << " hot=(" << update.hotspotX << "," << update.hotspotY << ")"
+              << " bgra=" << update.bgra.size() << std::endl;
 
     if (update.hasShape) {
         const qint64 expectedSize =
@@ -732,6 +773,9 @@ void SdlInputHandler::updateRemoteCursor(const RemoteCursorUpdate& update)
                         update.shapeId);
         }
         else if (!tryUseNativeRemoteCursor(update)) {
+            // 诊断插桩：走位图兜底（自绘光标）
+            std::cout << "[CursorDiag " << diagTs()
+                      << "] render FALLBACK custom-cursor from pixels" << std::endl;
             int cursorWidth = update.width;
             int cursorHeight = update.height;
             int hotspotX = update.hotspotX;

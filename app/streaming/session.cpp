@@ -27,6 +27,8 @@
 
 #include <Limelight.h>
 #include <DynamicHdr.h>
+#include <QDateTime>
+#include <iostream>
 // UDP5665 光标口子（纯协议适配器；渲染走 qiin 的 RemoteCursorUpdate 链）
 #include "backend/cursor.cpp"
 #include "SDL_compat.h"
@@ -833,6 +835,12 @@ void Session::stopClipboardHelper()
     delete helper;
 }
 
+// 诊断插桩：墙钟时间戳（与 host 端 gui.out.log 的毫秒时间直接对齐）
+static std::string cursorDiagTs()
+{
+    return QDateTime::currentDateTime().toString("HH:mm:ss.zzz").toStdString();
+}
+
 void Session::clCursorUpdate(const LI_CURSOR_UPDATE* update)
 {
     Session* session = s_ActiveSession;
@@ -867,6 +875,10 @@ void Session::clCursorUpdate(const LI_CURSOR_UPDATE* update)
             queueCursorEvent = true;
         }
     }
+    // 诊断插桩：mailbox 入队/合并（queued=1 表示本次会推 SDL 事件）
+    std::cout << "[CursorDiag " << cursorDiagTs() << "] mailbox shapeId="
+              << update->shapeId << " queuedEvent=" << (queueCursorEvent ? 1 : 0)
+              << std::endl;
 
     if (!queueCursorEvent) {
         return;
@@ -880,6 +892,9 @@ void Session::clCursorUpdate(const LI_CURSOR_UPDATE* update)
         // Keep the latest mailbox value. A subsequent callback will enqueue
         // another wakeup after observing the cleared flag.
         session->m_CursorUpdateEventQueued = false;
+        // 诊断插桩：SDL 事件队列满，投递失败
+        std::cout << "[CursorDiag " << cursorDiagTs()
+                  << "] SDL_PushEvent FAILED -> flag reset (event lost)" << std::endl;
     }
 }
 

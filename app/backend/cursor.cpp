@@ -31,6 +31,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <functional>
 #include <iostream>
 #include <map>
@@ -73,6 +74,20 @@ std::atomic<int> g_hostH{ 0 };
 // 本次视频流的尺寸（session.cpp 在 Session::start 时设置）
 std::atomic<int> g_streamW{ 0 };
 std::atomic<int> g_streamH{ 0 };
+
+// 诊断插桩：墙钟时间戳（与 host 端 gui.out.log 的毫秒时间直接对齐）
+std::string diagTs()
+{
+    using namespace std::chrono;
+    const auto now = system_clock::now();
+    const auto t = system_clock::to_time_t(now);
+    const auto ms = duration_cast<milliseconds>(now.time_since_epoch()).count() % 1000;
+    char buf[24];
+    std::strftime(buf, sizeof(buf), "%H:%M:%S", std::localtime(&t));
+    const std::string msStr =
+        (ms < 10 ? "00" : ms < 100 ? "0" : "") + std::to_string(ms);
+    return std::string(buf) + "." + msStr;
+}
 
 void setCursorStreamSize(int w, int h)
 {
@@ -229,6 +244,13 @@ void feedCursorMessage(const CursorMessage& msg)
         return;
     }
 
+    // 诊断插桩：帧进入渲染链前的全量字段（到达时间 ≈ 本行时间）
+    std::cout << "[CursorDiag " << diagTs() << "] frame seq=" << msg.seq
+              << " type=" << int(msg.data[0]) << " shapeId=" << shapeId
+              << " name=\"" << name << "\" img=" << imgLen
+              << " " << w << "x" << h << " hot=(" << hx << "," << hy << ")"
+              << " -> sink" << std::endl;
+
     // qiin 链校验 bgra.size() == w*h*4 且按 w*4 步长读取：必须紧凑打包
     QByteArray pixels;
     if (img.bytesPerLine() == w * 4) {
@@ -318,6 +340,12 @@ void udpThreadFunc(uint16_t port)
             if (msg.seq > g_current.seq && msg.seq > g_newest.seq) {
                 g_newest = std::move(msg);
                 g_cv.notify_one();
+            }
+            else {
+                // 诊断插桩：被 seq 门丢弃的帧（乱序/重放）
+                std::cout << "[CursorDiag " << diagTs() << "] gate REJECT seq=" << msg.seq
+                          << " cur=" << g_current.seq << " newest=" << g_newest.seq
+                          << std::endl;
             }
         }
     }
