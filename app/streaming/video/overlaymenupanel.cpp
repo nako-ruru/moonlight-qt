@@ -14,9 +14,20 @@
 namespace {
 constexpr qint64 PointerGracePeriodMs = 300;
 constexpr int PointerCheckIntervalMs = 150;
-constexpr int VolumeLevel = 5;
+// Menu level indices. MUST match the push order in buildMenuLevels():
+// top, quick actions, bitrate, orientation, resolution, menu placement,
+// mouse, playback volume, [usb devices]. Using named constants everywhere
+// prevents the stale-index class of bug (submenu targets pointing at the
+// wrong level after a level is inserted).
+constexpr int QuickActionsLevel = 1;
+constexpr int BitrateLevel = 2;
+constexpr int OrientationLevel = 3;
+constexpr int ResolutionLevel = 4;
+constexpr int PlacementLevel = 5;
+constexpr int MouseLevel = 6;
+constexpr int VolumeLevel = 7;
+constexpr int UsbLevel = 8;
 constexpr int SystemVolumeLoading = -2; // -1 is a completed, unsuccessful read.
-constexpr int UsbLevel = 6;
 constexpr int NormalRowHeight = 38;
 constexpr int CompactRowHeight = 28;
 // Raster counterpart of gui/theme/Theme.qml (same palette and hard edges).
@@ -230,9 +241,11 @@ void OverlayMenuPanel::buildMenuLevels()
     top.items.push_back({tr("Quick Actions"), QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 1, true, false, false});
     top.items.push_back({tr("Menu Position"), QString(), MenuItemType::SubMenu,
-                         MenuAction::MenuActionMax, 4, true, false, false});
+                         MenuAction::MenuActionMax, PlacementLevel, true, false, false});
     top.items.push_back({tr("Orientation"),    QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 3, true, false, false});
+    top.items.push_back({ tr("Resolution"), QString(), MenuItemType::SubMenu,
+                          MenuAction::MenuActionMax, ResolutionLevel, true, false, false });
     top.items.push_back({tr("Bitrate"),       QString(),  MenuItemType::SubMenu,
                          MenuAction::MenuActionMax, 2, true, false, false});
     const bool separatorAfterHostFiles =
@@ -264,7 +277,7 @@ void OverlayMenuPanel::buildMenuLevels()
                          MenuAction::OpenStylusReplayPanel, 0, true, false, true});
 #endif
     top.items.push_back({ tr("Mouse"), QString(), MenuItemType::SubMenu, MenuAction::MenuActionMax,
-                          4, true, false, false });
+                          MouseLevel, true, false, false });
     top.items.push_back({tr("Toggle Fullscreen"), QString(), MenuItemType::Action,
                          MenuAction::ToggleFullScreen, 0, true, false, false});
     top.items.push_back({ tr("Playback volume"),
@@ -353,7 +366,26 @@ void OverlayMenuPanel::buildMenuLevels()
         m_MenuLevels.push_back(orientation);
     }
 
-    // === Level 4: Overlay menu placement ===
+    // === Level 4: Host desktop resolution ===
+    // The host applies the nearest monitor-supported mode and reports the
+    // result back (toast shows what was actually applied).
+    {
+        MenuLevel resolution;
+        resolution.title = tr("Resolution");
+        static const char* kResolutionPresets[] = {
+            "2560x1600", "2560x1440", "1920x1200", "1920x1080",
+            "1600x900", "1366x768", "1280x800", "1280x720"
+        };
+        for (const char* spec : kResolutionPresets) {
+            resolution.items.push_back({ QString::fromLatin1(spec), QString(),
+                                         MenuItemType::Action,
+                                         MenuAction::SetResolution, 0, true, false, false,
+                                         QString::fromLatin1(spec) });
+        }
+        m_MenuLevels.push_back(std::move(resolution));
+    }
+
+    // === Level 5: Overlay menu placement ===
     MenuLevel placement;
     placement.title = tr("Menu Position");
     placement.items.push_back({tr("Top edge"), QString(), MenuItemType::Action,
@@ -368,7 +400,7 @@ void OverlayMenuPanel::buildMenuLevels()
                                MenuAction::SetMenuPlacementDisabled, 0, true, false, false});
     m_MenuLevels.push_back(placement);
 
-    // === Level 4: Mouse actions. Shortcut details are rendered as a second line. ===
+    // === Level 6: Mouse actions. Shortcut details are rendered as a second line. ===
     MenuLevel mouse;
     mouse.title = tr("Mouse");
     mouse.items.push_back({ MouseModeStatus::mouseMode(m_AbsoluteMouse), "Ctrl+Alt+Shift+M",
@@ -770,12 +802,12 @@ void OverlayMenuPanel::gamepadAdjustSlider(int direction)
 
 void OverlayMenuPanel::updateMenuPositionState(MenuAction activePlacementAction)
 {
-    if (m_MenuLevels.size() <= 3) {
+    if (m_MenuLevels.size() <= PlacementLevel) {
         return;
     }
 
     QString activeLabel;
-    for (auto& item : m_MenuLevels[3].items) {
+    for (auto& item : m_MenuLevels[PlacementLevel].items) {
         const bool active = item.action == activePlacementAction;
         item.detail = active ? QString::fromUtf8("\342\234\223") : QString();
         if (active) {
@@ -784,7 +816,7 @@ void OverlayMenuPanel::updateMenuPositionState(MenuAction activePlacementAction)
     }
 
     for (auto& item : m_MenuLevels[0].items) {
-        if (item.type == MenuItemType::SubMenu && item.targetLevel == 3) {
+        if (item.type == MenuItemType::SubMenu && item.targetLevel == PlacementLevel) {
             item.detail = activeLabel;
             break;
         }
@@ -845,6 +877,13 @@ void OverlayMenuPanel::dispatchActionItem(const MenuItem& item)
         beginInteraction();
         if (m_RemoteUsbReleaseCallback) {
             m_RemoteUsbReleaseCallback();
+        }
+        return;
+    }
+    if (item.action == MenuAction::SetResolution) {
+        closeMenu();
+        if (m_ResolutionChangeCallback) {
+            m_ResolutionChangeCallback(payload);
         }
         return;
     }
@@ -1305,15 +1344,14 @@ void OverlayMenuPanel::paintOverlay(QPainter& p)
     auto iconForItem = [](const MenuItem& item) -> QString {
         if (item.type == MenuItemType::SubMenu) {
             switch (item.targetLevel) {
-            case 1: return QStringLiteral("tb-settings");
-            case 2: return QStringLiteral("menu-bitrate");
-            case 3: return QStringLiteral("menu-position");
-            case 4:
-                return QStringLiteral("cat-input");
-            case VolumeLevel:
-                return QStringLiteral("cat-audio");
-            case UsbLevel:
-                return QStringLiteral("cat-peripherals");
+            case QuickActionsLevel: return QStringLiteral("tb-settings");
+            case BitrateLevel: return QStringLiteral("menu-bitrate");
+            case OrientationLevel: return QStringLiteral("tb-display");
+            case ResolutionLevel: return QStringLiteral("cat-display");
+            case PlacementLevel: return QStringLiteral("menu-position");
+            case MouseLevel: return QStringLiteral("cat-input");
+            case VolumeLevel: return QStringLiteral("cat-audio");
+            case UsbLevel: return QStringLiteral("cat-peripherals");
             }
         }
         switch (item.action) {

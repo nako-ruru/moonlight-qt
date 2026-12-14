@@ -3595,6 +3595,58 @@ void Session::requestRuntimeOrientationChange(bool portrait)
     }
 }
 
+void Session::requestRuntimeResolutionChange(const QString& spec)
+{
+    if (!m_Computer) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Cannot change resolution: no m_Computer");
+        showStreamingToast(tr("Resolution change failed"));
+        return;
+    }
+
+    try {
+        NvHTTP http(m_Computer);
+
+        QUrl url = http.m_BaseUrlHttp;
+        url.setPort(59723);
+        url.setPath("/api/resolution/" + spec);
+
+        QNetworkAccessManager nam;
+        QNetworkRequest request(url);
+        request.setHeader(QNetworkRequest::ContentTypeHeader, "text/plain");
+
+        QEventLoop loop;
+        QNetworkReply* reply = nam.post(request, QByteArray());
+
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+
+        loop.exec();
+
+        if (reply->error() != QNetworkReply::NoError) {
+            throw QtNetworkReplyException(reply->error(), reply->errorString());
+        }
+
+        // The host answers with the mode it actually applied (it snaps to
+        // the nearest monitor-supported mode), so the toast shows reality.
+        const QString applied =
+                QString::fromUtf8(reply->readAll()).trimmed();
+        reply->deleteLater();
+
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "Runtime resolution change to %s: applied %s",
+                    spec.toUtf8().constData(),
+                    applied.toUtf8().constData());
+        showStreamingToast(tr("Resolution: %1").arg(applied.isEmpty() ? spec : applied),
+                           3000);
+    } catch (const QtNetworkReplyException& e) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Resolution change failed (Network): %s",
+                     e.toQString().toUtf8().constData());
+        showStreamingToast(tr("Resolution change failed"));
+    } catch (...) {
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Resolution change failed: unknown error");
+        showStreamingToast(tr("Resolution change failed"));
+    }
+}
+
 void Session::requestRuntimeBitrateChange(int bitrateKbps)
 {
     if (!m_Computer) {
@@ -5418,6 +5470,9 @@ void Session::exec()
         // Applied asynchronously; the toast confirms the value the host
         // actually accepted (see startRuntimeBitrateWorker()).
         requestRuntimeBitrateChange(bitrateKbps);
+    });
+    m_MenuPanel->setResolutionChangeCallback([this](const QString& spec) {
+        requestRuntimeResolutionChange(spec);
     });
     updateRemoteUsbMenuState();
     m_MenuPanel->setCloseCallback([this]() {

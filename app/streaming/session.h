@@ -259,6 +259,7 @@ private:
     void showStreamingToast(const QString& message, int durationMs = 2000);
     bool supportsSunshineCursorShortcut() const;
     void requestRuntimeOrientationChange(bool portrait);
+    void requestRuntimeResolutionChange(const QString& spec);
     void processQtOverlayEvents();
     void updateFileMappingMenuState();
     void updateRemoteUsbMenuState();

@@ -69,6 +69,10 @@ public:
         // Runtime orientation change
         SetLandscape,
         SetPortrait,
+        // Runtime host desktop resolution change. Handled inside the panel
+        // (payload carries "WxH"); dispatched through the resolution callback,
+        // never through the generic action callback.
+        SetResolution,
         // Set bitrate to the kbps value carried in MenuItem::payload.
         // Handled inside the panel (slider row + presets); never dispatched.
         SetBitrate,
@@ -125,6 +129,9 @@ public:
     // Fired when a bitrate adjustment settles (debounced while scrubbing,
     // immediate for preset taps). The value is in kbps.
     using BitrateChangeCallback = std::function<void(int)>;
+    // Fired when a resolution preset is selected. The value is the "WxH"
+    // spec carried in the item payload.
+    using ResolutionChangeCallback = std::function<void(const QString&)>;
 
     explicit OverlayMenuPanel(QWindow* parent = nullptr,
                               OverlayWindowMode windowMode = OverlayWindowMode::Detached);
@@ -140,6 +147,9 @@ public:
     }
     void setBitrateChangeCallback(BitrateChangeCallback cb) {
         m_BitrateChangeCallback = std::move(cb);
+    }
+    void setResolutionChangeCallback(ResolutionChangeCallback cb) {
+        m_ResolutionChangeCallback = std::move(cb);
     }
 
     // Human-readable bitrate label shared with toast/log formatting.
@@ -329,6 +339,7 @@ private:
     RemoteUsbDeviceCallback m_RemoteUsbDeviceCallback;
     RemoteUsbReleaseCallback m_RemoteUsbReleaseCallback;
     BitrateChangeCallback m_BitrateChangeCallback;
+    ResolutionChangeCallback m_ResolutionChangeCallback;
 
     // Bitrate slider state. m_BitrateKbps is the on-screen value;
     // m_CommittedBitrateKbps is the last value sent to the callback.
