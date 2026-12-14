@@ -66,6 +66,9 @@ public:
         ToggleMicrophone,
         // Gamepad mouse emulation
         ToggleGamepadMouse,
+        // Runtime orientation change
+        SetLandscape,
+        SetPortrait,
         // Set bitrate to the kbps value carried in MenuItem::payload.
         // Handled inside the panel (slider row + presets); never dispatched.
         SetBitrate,

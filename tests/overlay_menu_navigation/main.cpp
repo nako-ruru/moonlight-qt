@@ -89,8 +89,11 @@ int main(int argc, char **argv)
     panel.showAtCursor(0, 0, 1600, 1200, QPoint(400, 400), true);
     QTest::qWait(20);
     const int initialHeight = panel.height();
-    // Shadow + title + padding + four preceding rows + row center.
-    QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier, QPoint(140, 8 + 32 + 4 + 4 * 38 + 19));
+    // Shadow + title + padding + preceding rows + row center.
+    // Top-level rows: Quick Actions, Menu Position, Orientation, Bitrate,
+    // Host Files, USB Devices -> USB is row index 5.
+    QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier,
+                      QPoint(140, 8 + 32 + 4 + 5 * 38 + 19));
     if (panel.height() >= initialHeight) qFatal("USB submenu did not open");
     QTest::qWait(700);
     if (!panel.isVisible()) qFatal("submenu closed while moving toward its devices");
@@ -144,9 +147,9 @@ int main(int argc, char **argv)
     panel.updateBitrateState(10000);
     panel.showAtCursor(0, 0, 1600, 1200, QPoint(400, 400), false);
     QTest::qWait(240);
-    // Enter the Bitrate submenu (row 2), then tap the 5 Mbps preset (row 3).
+    // Enter the Bitrate submenu (row 3), then tap the 5 Mbps preset (row 3).
     QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier,
-                      QPoint(140, 8 + 32 + 4 + 2 * 38 + 19));
+                      QPoint(140, 8 + 32 + 4 + 3 * 38 + 19));
     QTest::mouseClick(&panel, Qt::LeftButton, Qt::NoModifier,
                       QPoint(140, 8 + 32 + 4 + 3 * 38 + 19));
     if (lastBitrate != 5000 || bitrateCommits != 1) qFatal("preset tap did not commit");
