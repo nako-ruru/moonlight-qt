@@ -29,6 +29,12 @@ enum class NativeCursorShape {
     SizeNS,
     SizeNWSE,
     SizeNESW,
+    // 以下三个是 SDL 系统光标在 Win/Linux/macOS 三端的共同预设
+    // （SDL_SYSTEM_CURSOR_CROSSHAIR / SIZEALL / NO），由发送端 shapeId 直选，
+    // 不进像素分类器（分类器对十字/四向箭头几何上分不开，见上方注释）。
+    Crosshair,
+    SizeAll,
+    No,
 };
 
 // 分类用到的中间量。单独暴露出来是为了能在单测里断言，以及在流里按日志打出来——
