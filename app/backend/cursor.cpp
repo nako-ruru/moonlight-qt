@@ -9,8 +9,13 @@
 // 本文件只做传输：收包、seq 去重、PNG 解码、转 BGRA8888。
 // 不调用任何 SDL 渲染接口——那是 qiin 链在主线程的事。
 //
-// 发送端约定（orbital-client）：type=1 位图（PNG + 热点）。
-// type=0 名字型是旧 orbitd 的遗留，渲染端没有名字概念，忽略并提示一次。
+// 发送端约定（orbital-client encodeCursor）：
+//   type=2 位图帧（现行）：[seq:u32][2:u8][hotX:u16][hotY:u16][nameLen:u8][name]
+//                          [imgLen:u32][PNG][desktopW:u16][desktopH:u16]
+//     尾部4字节 = 被控端桌面物理尺寸（渲染端据此缩放光标；随帧自愈，
+//     分辨率切换后的下一个形状变化帧即携带新尺寸）。
+//   type=1 旧位图格式（兼容）；type=0 已废弃（尺寸不再走独立包，
+//   仅对旧发送端保留 "desktop:WxH" 解析作为过渡兜底）。
 
 // windows.h 的 min/max 宏会吃掉 std::min/std::max（MSVC C2589），
 // 必须在包含 Limelight.h/winsock2.h 之前定义（与 dxva2.cpp 等一致）。
@@ -68,7 +73,7 @@ CursorMessage g_newest;
 std::atomic<bool> g_running{ false };
 CursorSink g_sink; // guarded by g_mtx
 
-// 被控端桌面物理尺寸（发送端元数据包 "desktop:WxH" 提供）
+// 被控端桌面物理尺寸（type2 帧尾提供；旧 type0 "desktop:WxH" 过渡兜底）
 std::atomic<int> g_hostW{ 0 };
 std::atomic<int> g_hostH{ 0 };
 // 本次视频流的尺寸（session.cpp 在 Session::start 时设置）
@@ -159,6 +164,7 @@ void feedCursorMessage(const CursorMessage& msg)
 
     // 帧格式（两端自有约定，见 orbital-client encodeCursor）：
     //   type2: [seq:u32][2:u8][hotX:u16][hotY:u16][nameLen:u8][name][imgLen:u32][png]
+    //          [desktopW:u16][desktopH:u16]  ← 帧尾桌面尺寸（新）
     //   type1: [seq:u32][1:u8][hotX:u16][hotY:u16][imgLen:u32][png]   (旧格式，兼容)
     size_t imgLenOff = 0;
     uint32_t shapeId = 0;
@@ -197,6 +203,21 @@ void feedCursorMessage(const CursorMessage& msg)
         return;
     }
     const size_t pngOff = imgLenOff + 4;
+
+    // 帧尾桌面尺寸（type2 新格式）：[PNG 之后 u16 LE width][u16 LE height]。
+    // 随帧自愈：分辨率切换后的下一个形状变化帧即携带新尺寸。
+    // 旧发送端无此尾巴 → 保持已知值（过渡期由旧 type0 路径兜底）。
+    const size_t tailOff = pngOff + imgLen;
+    if (msg.data.size() >= tailOff + 4) {
+        const int dw = int(msg.data[tailOff]) | (int(msg.data[tailOff + 1]) << 8);
+        const int dh = int(msg.data[tailOff + 2]) | (int(msg.data[tailOff + 3]) << 8);
+        if (dw > 0 && dh > 0 && (dw != g_hostW.load() || dh != g_hostH.load())) {
+            g_hostW = dw;
+            g_hostH = dh;
+            std::cout << "[CursorUDP] host desktop " << dw << "x" << dh
+                      << " (frame tail)" << std::endl;
+        }
+    }
 
     QImage img;
     if (!img.loadFromData(QByteArray(reinterpret_cast<const char*>(&msg.data[pngOff]), int(imgLen)),
